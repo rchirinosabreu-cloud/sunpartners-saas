@@ -1,3 +1,4 @@
+import PageHeader from '../components/ui/PageHeader';
 import { useState, useEffect, useMemo } from 'react';
 import SharedUserAvatar from '../components/SharedUserAvatar';
 import axios from 'axios';
@@ -250,7 +251,7 @@ const NewQuotation = () => {
   if (loading) return <div className="p-8 text-center text-zinc-500 animate-pulse uppercase tracking-wide">Sincronizando recursos...</div>;
 
   return (
-    <div className="p-8 max-w-7xl mx-auto font-body bg-background-light min-h-screen">
+    <div className="ui-page font-body">
       <Modal isOpen={modal.isOpen} onClose={() => setModal({ ...modal, isOpen: false })} title={modal.title} type={modal.type}>{modal.content}</Modal>
       <Modal
         isOpen={deleteConfirm.isOpen}
@@ -290,30 +291,29 @@ const NewQuotation = () => {
         onSave={(item) => setFormData((p) => ({ ...p, items: saveCustomItem(p.items, editingCustomItem, item) }))}
       />
 
-      <div className="flex flex-col gap-6 sm:flex-row sm:justify-between sm:items-center mb-8 sm:mb-6 bg-white p-6 sm:p-6 rounded-lg shadow-sm border border-zinc-100">
-        <h1 className="ui-page-title">Constructor de cotizaciones</h1>
-        <div className="bg-primary/5 border border-primary/20 text-primary px-6 sm:px-5 py-4 rounded-lg text-right">
-           <p className="text-xs font-semibold  text-primary tracking-wide">TOTAL</p>
-           <p className="text-2xl font-semibold tracking-tighter ml-8">$ {financials.total.toLocaleString()}</p>
+      <PageHeader title="Constructor de cotizaciones" subtitle="Cliente, logística, inventario y cierre en cuatro pasos.">
+        <div className="ui-card flex items-baseline gap-3 px-4 py-2">
+          <span className="ui-label">Total</span>
+          <span className="text-xl font-semibold text-text-dark tabular-nums">$ {financials.total.toLocaleString()}</span>
         </div>
-      </div>
+      </PageHeader>
 
-      <div className="bg-white border border-zinc-200 rounded-lg shadow-md overflow-hidden">
-        <div className="flex border-b border-zinc-100 bg-zinc-50/30">
+      <div className="ui-card overflow-hidden">
+        <div className="flex border-b border-border-color">
           {[
-            { n: 1, l: '01. CLIENTE', i: 'apartment' },
-            { n: 2, l: '02. LOGÍSTICA', i: 'styler' },
-            { n: 3, l: '03. INVENTARIO', i: 'inventory_2' },
-            { n: 4, l: '04. CIERRE', i: 'verified_user' }
+            { n: 1, l: '01. Cliente', i: 'apartment' },
+            { n: 2, l: '02. Logística', i: 'styler' },
+            { n: 3, l: '03. Inventario', i: 'inventory_2' },
+            { n: 4, l: '04. Cierre', i: 'verified_user' }
           ].map(tab => (
             <button
               key={tab.n}
               type="button"
               onClick={() => setActiveTab(tab.n)}
-              className={`flex-1 py-8 flex flex-col items-center gap-2 transition-all relative ${activeTab === tab.n ? 'text-primary bg-primary/5' : 'text-zinc-500 hover:bg-zinc-50'}`}
+              className={`flex-1 py-3 flex items-center justify-center gap-2 transition-colors relative ${activeTab === tab.n ? 'text-primary bg-background-light' : 'text-text-muted hover:bg-zinc-50'}`}
             >
-              <span className="material-symbols-outlined text-[24px]">{tab.i}</span>
-              <span className="text-xs font-semibold  tracking-widest">{tab.l}</span>
+              <span className="material-symbols-outlined text-[20px]">{tab.i}</span>
+              <span className="text-sm font-semibold">{tab.l}</span>
               {activeTab === tab.n && <div className="absolute bottom-0 left-0 w-full h-1 bg-primary"></div>}
             </button>
           ))}

@@ -311,38 +311,38 @@ const Planner = () => {
     <div className="flex flex-col min-h-screen bg-background-light font-body text-zinc-900">
       <Modal isOpen={uiModal.isOpen} onClose={() => setUiModal({ ...uiModal, isOpen: false })} title={uiModal.title} type={uiModal.type}>{uiModal.content}</Modal>
 
-      <header className="bg-white border-b border-zinc-200 px-5 py-6 sticky top-0 z-40 shadow-sm">
+      <header className="bg-white border-b border-border-color px-4 md:px-8 py-4 sticky top-0 z-40">
         <div className="flex items-center justify-between">
-           <div className="flex items-center gap-6">
-              <button onClick={() => navigate(`/cotizaciones/${id}`)} className="size-10 rounded-full border border-zinc-200 flex items-center justify-center text-zinc-500 hover:text-zinc-900 transition-all">
+           <div className="flex items-center gap-4">
+              <button onClick={() => navigate(`/cotizaciones/${id}`)} className="ui-btn ui-btn-secondary" style={{ padding: 0, width: 40 }} aria-label="Volver">
                 <span className="material-symbols-outlined">arrow_back</span>
               </button>
               <div>
                 <div className="flex items-center gap-3">
                    <h1 className="ui-page-title">Mesa de Trabajo Logística</h1>
-                   <span className="px-2 py-1 bg-primary text-white text-xs font-semibold rounded tracking-widest uppercase">
+                   <span className="ui-badge ui-badge-info">
                      {quotation.consecutivo ? `SS-${quotation.consecutivo}` : `#Q-${quotation.id.substring(0,6).toUpperCase()}`}
                    </span>
                 </div>
-                <p className="text-xs text-zinc-500 font-bold uppercase tracking-widest mt-1">{quotation.nombre_evento} • {quotation.client.razon_social}</p>
+                <p className="ui-page-subtitle">{quotation.nombre_evento} · {quotation.client.razon_social}</p>
               </div>
            </div>
-           <div className="flex gap-3">
-             <button onClick={() => generatePlannerPDF(quotation, 'ROUTER', { materiales, personal, viaticos, presupuesto, observaciones, footer })} className="bg-white border border-zinc-200 text-zinc-600 px-6 py-3 rounded-lg text-xs font-semibold tracking-widest hover:bg-zinc-50 transition-all flex items-center gap-2">
+           <div className="flex flex-wrap gap-2">
+             <button onClick={() => generatePlannerPDF(quotation, 'ROUTER', { materiales, personal, viaticos, presupuesto, observaciones, footer })} className="ui-btn ui-btn-secondary">
                <span className="material-symbols-outlined text-[18px]">print</span>
-               REMISIÓN
+               Remisión
              </button>
-             <button onClick={() => generatePlannerPDF(quotation, 'REPORT', { materiales, personal, viaticos, presupuesto, totalPresupuesto, observaciones, footer })} className="bg-white border border-zinc-200 text-zinc-600 px-6 py-3 rounded-lg text-xs font-semibold tracking-widest hover:bg-zinc-50 transition-all flex items-center gap-2">
+             <button onClick={() => generatePlannerPDF(quotation, 'REPORT', { materiales, personal, viaticos, presupuesto, totalPresupuesto, observaciones, footer })} className="ui-btn ui-btn-secondary">
                <span className="material-symbols-outlined text-[18px]">analytics</span>
-               SS
+               Solicitud de servicio
              </button>
-             <button onClick={handleSync} className={`px-8 py-3 rounded-lg text-xs font-semibold tracking-widest shadow-sm transition-all flex items-center gap-2 ml-4 ${hasDiscrepancy ? 'bg-alert text-white animate-pulse shadow-yellow-900/20' : 'bg-primary text-white shadow-blue-900/10 hover:opacity-90'}`}>
+             <button onClick={handleSync} className={`ui-btn ${hasDiscrepancy ? 'bg-alert text-white animate-pulse' : 'ui-btn-secondary'}`}>
                <span className="material-symbols-outlined text-[20px]">{hasDiscrepancy ? 'warning' : 'sync'}</span>
-               {hasDiscrepancy ? 'ACTUALIZACIÓN DISPONIBLE' : 'SINCRONIZAR DATOS'}
+               {hasDiscrepancy ? 'Actualización disponible' : 'Sincronizar datos'}
              </button>
-             <button onClick={handleSave} disabled={saving} className="bg-primary text-white px-8 py-3 rounded-lg text-xs font-semibold tracking-widest shadow-sm shadow-zinc-900/10 hover:opacity-90 transition-all flex items-center gap-2">
+             <button onClick={handleSave} disabled={saving} className="ui-btn ui-btn-primary">
                <span className="material-symbols-outlined text-[20px]">{saving ? 'refresh' : 'cloud_upload'}</span>
-               {saving ? 'GUARDANDO...' : 'GUARDAR CAMBIOS'}
+               {saving ? 'Guardando...' : 'Guardar cambios'}
              </button>
            </div>
         </div>

@@ -236,7 +236,7 @@ const QuotationDetail = () => {
           <div className="flex items-start gap-4 lg:gap-6 min-w-0">
             <button
               onClick={() => navigate('/cotizaciones')}
-              className="size-10 flex items-center justify-center rounded-lg border border-zinc-200 text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50 transition-all bg-white"
+              className="ui-btn ui-btn-secondary" style={{ padding: 0, width: 40 }} aria-label="Volver"
             >
               <span className="material-symbols-outlined text-[20px]">arrow_back</span>
             </button>
@@ -258,23 +258,23 @@ const QuotationDetail = () => {
                 <div className="flex flex-col gap-1.5">
                   <div className="flex flex-wrap items-center gap-3">
                     <h1 className="ui-page-title">{quotation.nombre_evento}</h1>
-                    <span className="text-xs font-semibold text-zinc-500 bg-zinc-50 px-2 py-1 rounded border border-zinc-100 tracking-widest uppercase">
+                    <span className="ui-badge ui-badge-off">
                       {quotation.consecutivo ? `SP-${quotation.consecutivo}` : `#Q-${quotation.id.substring(0,6).toUpperCase()}`}
                     </span>
                   </div>
                   <div className="flex flex-col gap-1">
-                     <p className="text-xs text-zinc-500 font-medium tracking-tight">
+                     <p className="text-sm text-text-muted">
                         {quotation.client.razon_social} • {quotation.client.documentType || 'NIT'}: {quotation.client.nit_id}
                      </p>
                      <div className="flex flex-wrap gap-x-3 gap-y-1">
-                        <p className="text-xs text-zinc-500 font-medium">
+                        <p className="text-sm text-text-muted">
                            Email: <span className="text-zinc-500">{displayEmail}</span>
                         </p>
-                        <p className="text-xs text-zinc-500 font-medium">
+                        <p className="text-sm text-text-muted">
                            Teléfono: <span className="text-zinc-500">{displayPhone}</span>
                         </p>
                      </div>
-                     <p className="text-xs text-zinc-500 font-medium flex items-center gap-1">
+                     <p className="text-sm text-text-muted flex items-center gap-1">
                         <span className="material-symbols-outlined text-[12px]">location_on</span>
                         {quotation.ubicacion || 'Lugar por definir'}
                      </p>
@@ -293,12 +293,12 @@ const QuotationDetail = () => {
                         setShowStatusPopover(!showStatusPopover);
                       }
                     }}
-                    className={`badge-status ${
-                      quotation.estado === 'APROBADA' ? 'bg-green-50 border-green-200 text-green-700' :
-                      quotation.estado === 'ENVIADA' ? 'bg-blue-50 border-blue-200 text-blue-700' :
-                      quotation.estado === 'REVISION_SOLICITADA' ? 'bg-red-50 border-red-200 text-red-600' :
-                      quotation.estado === 'ACCEPTED_PENDING_OC' ? 'bg-amber-50 border-amber-200 text-amber-600' :
-                      'bg-zinc-50 border-zinc-200 text-zinc-500'
+                    className={`ui-badge ${
+                      quotation.estado === 'APROBADA' ? 'ui-badge-ok' :
+                      quotation.estado === 'ENVIADA' ? 'ui-badge-info' :
+                      quotation.estado === 'REVISION_SOLICITADA' ? 'ui-badge-bad' :
+                      quotation.estado === 'ACCEPTED_PENDING_OC' ? 'ui-badge-warn' :
+                      'ui-badge-off'
                     } ${ (can(user, 'cotizaciones-todas') || user?.id === quotation.consultantId) ? 'cursor-pointer hover:ring-2 ring-primary/20 transition-all' : '' }`}
                   >
                     {
@@ -308,17 +308,17 @@ const QuotationDetail = () => {
                     }
                   </span>
                   {quotation.client.isTaxExempt && (
-                    <span className="badge-status bg-zinc-50 text-zinc-500 border-zinc-200">
+                    <span className="ui-badge ui-badge-off">
                       EXENTO
                     </span>
                   )}
                   {quotation.archivedAt && (
-                    <span className="badge-status bg-amber-50 text-amber-700 border-amber-200">
+                    <span className="ui-badge ui-badge-warn">
                       ARCHIVADA
                     </span>
                   )}
                   {linkData && (
-                    <div className="badge-status bg-blue-50 border-blue-100 text-blue-700">
+                    <div className="ui-badge ui-badge-info">
                       PORTAL ACTIVO
                     </div>
                   )}
@@ -328,14 +328,14 @@ const QuotationDetail = () => {
           </div>
 
           {/* Unified Action Buttons (RIGHT SIDE) */}
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
              <button
                 onClick={() => generateQuotationPDF(quotation)}
-                className="btn-action border border-zinc-200 text-zinc-600 bg-white hover:bg-zinc-50"
+                className="ui-btn ui-btn-secondary"
                 aria-label="Descargar PDF"
              >
                <span className="material-symbols-outlined">picture_as_pdf</span>
-               PDF INTERNO
+               PDF interno
              </button>
 
              {(quotation.purchaseOrderUrl || quotation.purchaseOrderKey) && (
@@ -348,20 +348,20 @@ const QuotationDetail = () => {
                     setModal({ isOpen: true, title: 'Error', content: 'No se pudo generar el acceso temporal a la orden.', type: 'error' });
                   }
                 }}
-                className="btn-action border border-primary/20 bg-primary/5 text-primary hover:bg-primary/10"
+                className="ui-btn ui-btn-secondary"
                >
                  <span className="material-symbols-outlined">attachment</span>
-                 VER ORDEN
+                 Ver orden
                </button>
              )}
 
              {quotation.estado === 'APROBADA' && (
                 <button
                    onClick={() => navigate(`/cotizaciones/${id}/planeador`)}
-                   className="btn-action bg-primary text-white hover:bg-primary-hover"
+                   className="ui-btn ui-btn-secondary"
                 >
                    <span className="material-symbols-outlined">analytics</span>
-                   PLANEADOR
+                   Mesa de trabajo
                 </button>
              )}
 
@@ -369,28 +369,28 @@ const QuotationDetail = () => {
                <button
                 onClick={handleGenerateLink}
                 disabled={updating}
-                className="btn-action bg-primary text-white hover:bg-primary-hover"
+                className="ui-btn ui-btn-secondary"
                >
                  <span className="material-symbols-outlined">send</span>
-                 {quotation.estado === 'REVISION_SOLICITADA' ? 'REENVIAR AJUSTES' : 'ENVIAR PORTAL'}
+                 {quotation.estado === 'REVISION_SOLICITADA' ? 'Reenviar ajustes' : 'Enviar al portal'}
                </button>
              ) : (
                <button
                 onClick={() => window.open(linkData.url, '_blank')}
-                className="btn-action bg-primary text-white hover:opacity-90"
+                className="ui-btn ui-btn-secondary"
                >
                  <span className="material-symbols-outlined">open_in_new</span>
-                 VER PORTAL
+                 Ver portal
                </button>
              )}
 
              <button
               disabled={!!quotation.archivedAt || (!can(user, 'cotizaciones-todas') && quotation.consultantId !== user?.id)}
               onClick={() => navigate(`/cotizaciones/editar/${id}`)}
-              className={`btn-action bg-primary text-white hover:opacity-90 ${(quotation.archivedAt || (!can(user, 'cotizaciones-todas') && quotation.consultantId !== user?.id)) ? 'opacity-50 cursor-not-allowed' : ''}`}
+              className={`ui-btn ui-btn-primary ${(quotation.archivedAt || (!can(user, 'cotizaciones-todas') && quotation.consultantId !== user?.id)) ? 'opacity-50 cursor-not-allowed' : ''}`}
              >
                <span className="material-symbols-outlined">edit</span>
-               EDITAR
+               Editar
              </button>
           </div>
         </div>
