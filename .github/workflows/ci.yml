@@ -55,3 +55,15 @@ jobs:
       # Revisión de estilo del cliente: ningún error; los avisos no frenan.
       - run: npm run lint
       - run: npm run build
+      # Recorridos reales en navegador: tablero, historial de tareas, PDF y el flujo completo de una cotización
+      # contra el servidor y la base de este trabajo.
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: recorridos
+          path: |
+            output/
+            artifacts/*.png
+          retention-days: 7

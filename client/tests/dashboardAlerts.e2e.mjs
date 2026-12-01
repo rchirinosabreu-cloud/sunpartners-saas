@@ -1,4 +1,4 @@
-import { chromium } from 'playwright';
+import { launchBrowser } from './fixtures/browser.mjs';
 import { createServer } from 'vite';
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -80,7 +80,7 @@ function matches(record, where) {
 let lastQuery;
 let hideAllAlerts = false;
 const db = {
-  user: { findUnique: async () => ({ isActive: true, email: 'test@example.com', username: 'test' }) },
+  user: { findUnique: async () => ({ isActive: true, email: 'test@example.com', username: 'test', role: 'ADMIN', modulePermissions: null }) },
   inventoryAlert: { findMany: async query => {
     lastQuery = query;
     return hideAllAlerts ? [] : storedAlerts.filter(alert => matches(alert, query.where));
@@ -124,7 +124,7 @@ try {
   const base = `http://127.0.0.1:${vite.httpServer.address().port}`;
   const unauthorized = await fetch(`${base}/api/inventory/alerts`);
   assert.equal(unauthorized.status, 401);
-  browser = await chromium.launch({ headless: true, channel: process.env.DASHBOARD_BROWSER_CHANNEL || undefined });
+  browser = await launchBrowser(process.env.DASHBOARD_BROWSER_CHANNEL);
   const context = await browser.newContext({ viewport: { width: 1600, height: 1400 }, timezoneId: 'America/Bogota' });
   await context.addCookies([{ name: 'token', value: jwt.sign({ userId: author.id, role: 'ADMIN' }, process.env.JWT_SECRET || 'dev-secret-key'), url: base, httpOnly: true }]);
   const page = await context.newPage();
@@ -133,6 +133,9 @@ try {
   await page.clock.install({ time: new Date(now) });
   await page.clock.pauseAt(new Date(now));
   await page.goto(base);
+  // El reloj está detenido: se avanza un poco para que React muestre la pantalla que carga de forma diferida.
+  await page.waitForLoadState('networkidle');
+  await page.clock.runFor(1000);
   const announceSection = page.getByRole('region', { name: 'Anuncios', exact: true });
   const inventorySection = page.getByRole('region', { name: 'Alertas de Inventario Comprometido', exact: true });
   const achievements = page.getByRole('region', { name: 'Logros Recientes', exact: true });

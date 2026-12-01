@@ -1,4 +1,4 @@
-import { chromium } from 'playwright';
+import { launchBrowser } from './fixtures/browser.mjs';
 import { createServer } from 'vite';
 import { mkdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -21,7 +21,7 @@ let browser;
 try {
   await server.listen();
   const port = server.httpServer.address().port;
-  browser = await chromium.launch({ headless: true, channel: process.env.PDF_BROWSER_CHANNEL || undefined });
+  browser = await launchBrowser(process.env.PDF_BROWSER_CHANNEL);
   const page = await browser.newPage({
     viewport: { width: 1600, height: 1100 },
     timezoneId: 'America/Bogota',

@@ -137,3 +137,8 @@ dist
 # Vite logs files
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
+
+# Lo que dejan los recorridos de navegador
+output/e2e/
+output/pdf/quotation-multipage.pdf
+output/pdf/quotation-natural-person.pdf
