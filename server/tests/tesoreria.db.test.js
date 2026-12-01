@@ -232,4 +232,30 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     expect(a).toMatchObject({ billetera: 1000, pendienteReembolso: 0, sinAclarar: 0 });
     expect(a.solicitudes[0]).toMatchObject({ estado: 'REEMBOLSADA', total: 750 });
   });
+
+  it('un bono de un evento se redime en otro, y un pago en lote crea un egreso por evento', async () => {
+    const cliente2 = await prisma.client.create({ data: { razon_social: `Bono ${stamp}` } });
+    const dia = new Date('2026-12-15T15:00:00.000Z');
+    const evento = (n) => prisma.quotation.create({ data: { nombre_evento: `Bono ${n} ${stamp}`, clientId: cliente2.id, consecutivo: 800000 + Math.floor(Math.random() * 99000), vlrNeto: 1000, vlrTotal: 1000, estado: 'APROBADA', ubicacion: 'Cartagena', montaje_inicio: dia, montaje_fin: dia, evento_inicio: dia, evento_fin: dia, desmontaje_inicio: dia, desmontaje_fin: dia } });
+    const [a, b] = [await evento('A'), await evento('B')];
+    const post = (cuerpo) => como(adminCookie, 'post', '/api/tesoreria/documentos').send({ terceroId: cliente2.id, fecha: '2026-12-15', ...cuerpo });
+    await post({ tipo: 'FV', quotationId: a.id, subtotal: 1000, total: 1000 });
+    await post({ tipo: 'CI', quotationId: a.id, total: 1000, cuentaCaja: banco });
+    await post({ tipo: 'NC', quotationId: a.id, subtotal: 200, total: 200, tipoImputacion: 'bono' });
+    await post({ tipo: 'FV', quotationId: b.id, subtotal: 500, total: 500 });
+    const saldos = async () => Object.fromEntries((await como(adminCookie, 'get', `/api/tesoreria/terceros/${cliente2.id}/extracto`)).body.cobrarPorEvento.map((e) => [e.quotationId, e.saldo]));
+    expect(await saldos()).toEqual({ [a.id]: -200, [b.id]: 500 });
+    expect((await post({ tipo: 'RB', quotationId: b.id, total: 200 })).status).toBe(400);
+    expect((await post({ tipo: 'RB', quotationId: b.id, anticipoRef: a.id, total: 200 })).status).toBe(201);
+    expect(await saldos()).toEqual({ [b.id]: 300 });
+
+    await post({ tipo: 'FC', quotationId: a.id, subtotal: 70, total: 70 });
+    await post({ tipo: 'FC', quotationId: b.id, subtotal: 30, total: 30 });
+    const lote = await como(adminCookie, 'post', '/api/tesoreria/pagos-lote').send({ terceroId: cliente2.id, fecha: '2026-12-16', cuentaCaja: banco, pagos: [{ quotationId: a.id, total: 70 }, { quotationId: b.id, total: 30 }] });
+    expect(lote.status).toBe(201);
+    expect(lote.body).toMatchObject({ total: 100 });
+    expect(lote.body.documentos).toHaveLength(2);
+    expect((await como(adminCookie, 'get', `/api/tesoreria/terceros/${cliente2.id}/extracto`)).body.pagarPorEvento).toEqual([]);
+    expect((await como(adminCookie, 'post', '/api/tesoreria/pagos-lote').send({ terceroId: cliente2.id, fecha: '2026-12-16', cuentaCaja: banco, pagos: [{ total: 10 }, { total: -1 }] })).status).toBe(400);
+  });
 });

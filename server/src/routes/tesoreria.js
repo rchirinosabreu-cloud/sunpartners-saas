@@ -28,6 +28,7 @@ router.get('/documentos', authMiddleware, puede, ruta((req) => tesoreria.listarD
 router.post('/documentos', authMiddleware, puede, ruta((req) => tesoreria.crearDocumento(req.body || {}, req.userId)));
 router.post('/documentos/:id/anular', authMiddleware, puede, ruta((req) => tesoreria.anularDocumento(req.params.id, req.body?.motivo)));
 router.post('/documentos/:id/reactivar', authMiddleware, puede, ruta((req) => tesoreria.reactivarDocumento(req.params.id)));
+router.post('/pagos-lote', authMiddleware, puede, ruta((req) => tesoreria.pagoEnLote(req.body || {}, req.userId)));
 router.put('/documentos/:id', authMiddleware, puede, ruta((req) => tesoreria.editarDocumento(req.params.id, req.body || {})));
 router.get('/terceros/:id/extracto', authMiddleware, puede, ruta((req) => tesoreria.extractoTercero(req.params.id)));
 router.get('/informes/resultados', authMiddleware, puede, ruta((req) => informes.estadoResultados(req.query)));

@@ -113,6 +113,11 @@ const prepararDocumento = async (input) => {
   const cuentaCaja = texto(input.cuentaCaja, 10);
   if (cuentaCaja && !esCuentaCaja(cuentaCaja)) throw new TesoreriaError('La cuenta de caja o banco no es válida.');
 
+  if (tipo === 'RB') {
+    const origen = texto(input.anticipoRef, 60);
+    if (!quotation || !origen || origen === quotation.id) throw new TesoreriaError('Elige el evento que tiene el bono y el evento donde se aplica.');
+    if (!(await prisma.quotation.findFirst({ where: { id: origen }, select: { id: true } }))) throw new TesoreriaError('El evento del bono no existe.');
+  }
   const cuentaDestino = texto(input.cuentaDestino, 10);
   const cuentas = await prisma.cuentaContable.findMany();
   const documento = {
@@ -155,7 +160,7 @@ const crearDocumento = async (input, userId) => {
             quotationId: quotation?.id || null,
             ordenRef,
             createdById: userId || null,
-            lineas: { create: lineas.map((l) => ({ ...l, quotationId: quotation?.id || null, fecha: aFecha(documento.fecha) })) }
+            lineas: { create: lineas.map((l) => ({ ...l, quotationId: l.quotationId || quotation?.id || null, fecha: aFecha(documento.fecha) })) }
           },
           include: { lineas: true }
         });
@@ -183,7 +188,7 @@ const editarDocumento = async (id, input) => {
         fecha,
         quotationId: quotation?.id || null,
         ordenRef: ordenRef || actual.ordenRef,
-        lineas: { create: lineas.map((l) => ({ ...l, quotationId: quotation?.id || null, fecha })) }
+        lineas: { create: lineas.map((l) => ({ ...l, quotationId: l.quotationId || quotation?.id || null, fecha })) }
       },
       include: { lineas: true }
     });
@@ -277,7 +282,7 @@ const extractoTercero = async (id) => {
   const lineas = await prisma.lineaAsiento.findMany({
     where: { terceroId: id, cuenta: { in: Object.keys(CUENTAS_TERCERO) }, documento: { anulado: false } },
     orderBy: [{ fecha: 'asc' }, { id: 'asc' }],
-    select: { id: true, cuenta: true, fecha: true, debito: true, credito: true, descripcion: true, documento: { select: { id: true, tipo: true, numero: true, detalle: true, quotation: { select: { consecutivo: true, nombre_evento: true } } } } }
+    select: { id: true, cuenta: true, fecha: true, debito: true, credito: true, descripcion: true, quotationId: true, documento: { select: { id: true, tipo: true, numero: true, detalle: true, quotation: { select: { consecutivo: true, nombre_evento: true } } } } }
   });
   const conceptos = Object.entries(CUENTAS_TERCERO).map(([cuenta, nombre]) => {
     const pasivo = cuenta.startsWith('2');
@@ -290,7 +295,19 @@ const extractoTercero = async (id) => {
     });
     return { cuenta, nombre, saldo, movimientos };
   }).filter((c) => c.movimientos.length > 0);
-  return { tercero, conceptos };
+  // Saldo por evento de lo que debe (1305) y de lo que se le debe (2335): base del bono y del pago en lote.
+  const eventosIds = [...new Set(lineas.map((l) => l.quotationId).filter(Boolean))];
+  const cotizaciones = await prisma.quotation.findMany({ where: { id: { in: eventosIds } }, select: { id: true, consecutivo: true, nombre_evento: true } });
+  const deEvento = new Map(cotizaciones.map((q) => [q.id, q]));
+  const porEvento = (cuenta, pasivo) => {
+    const saldos = new Map();
+    for (const l of lineas.filter((x) => x.cuenta === cuenta)) {
+      const llave = l.quotationId || '';
+      saldos.set(llave, (saldos.get(llave) || 0) + (pasivo ? l.credito - l.debito : l.debito - l.credito));
+    }
+    return [...saldos].map(([id, saldo]) => ({ quotationId: id || null, consecutivo: deEvento.get(id)?.consecutivo || null, evento: deEvento.get(id)?.nombre_evento || 'Sin evento', saldo: redondear(saldo) })).filter((e) => Math.abs(e.saldo) > 0.005);
+  };
+  return { tercero, conceptos, cobrarPorEvento: porEvento('1305', false), pagarPorEvento: porEvento('2335', true) };
 };
 
 // Resultado de cada evento: lo que se vendió, lo que costó y lo que falta por cobrar y por pagar.
@@ -333,6 +350,19 @@ const eventos = async () => {
   const inicioMes = new Date(Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth(), 1));
   const sinCerrar = filas.filter((f) => f.estado !== 'CERRADO' && (f.ingreso || f.costo) && f.fechaEvento && f.fechaEvento < inicioMes).length;
   return { filas, sinCerrar, totales: { eventos: filas.length, ingreso: suma('ingreso'), costo: suma('costo'), resultado: suma('resultado'), garantias: suma('garantias') } };
+};
+
+// Varios pagos a un mismo proveedor de una sola vez: un comprobante de egreso por cada evento.
+const pagoEnLote = async (input, userId) => {
+  const pagos = Array.isArray(input.pagos) ? input.pagos.slice(0, 40) : [];
+  if (!pagos.length) throw new TesoreriaError('Marca al menos una deuda para pagar.');
+  const cuerpos = pagos.map((p) => ({ tipo: 'CE', tipoImputacion: 'proveedor', fecha: input.fecha, terceroId: input.terceroId, cuentaCaja: input.cuentaCaja, quotationId: p.quotationId || null, total: p.total, detalle: texto(input.detalle, 300) || 'Pago en lote' }));
+  if (!input.cuentaCaja) throw new TesoreriaError('Elige la cuenta de pago.');
+  // Primero se valida todo; solo si ninguno falla se guardan.
+  for (const cuerpo of cuerpos) await prepararDocumento(cuerpo);
+  const creados = [];
+  for (const cuerpo of cuerpos) creados.push(await crearDocumento(cuerpo, userId));
+  return { documentos: creados.map((d) => ({ id: d.id, tipo: d.tipo, numero: d.numero, total: d.total })), total: redondear(creados.reduce((s, d) => s + d.total, 0)) };
 };
 
 // Los cinco puntos que se revisan antes de cerrar un evento. Dos bloquean; tres se declaran.
@@ -481,6 +511,7 @@ module.exports = {
   reactivarDocumento,
   editarDocumento,
   extractoTercero,
+  pagoEnLote,
   chequeoCierre,
   cerrarOrden,
   reabrirOrden,

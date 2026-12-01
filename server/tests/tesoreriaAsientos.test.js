@@ -17,7 +17,7 @@ const resumen = (lineas) => lineas.map((l) => `${l.cuenta}:${l.debito}/${l.credi
 describe('motor contable de tesorería', () => {
   it('cada tipo de documento cuadra débitos con créditos', () => {
     for (const tipo of TIPOS_DOCUMENTO) {
-      const extra = tipo === 'TR' ? { cuentaDestino: '1105' } : tipo === 'CG' ? { lineas: [{ cuenta: '5105', debito: 119, credito: 0 }, { cuenta: '111003', debito: 0, credito: 119 }] } : {};
+      const extra = tipo === 'RB' ? { anticipoRef: 'q-origen' } : tipo === 'TR' ? { cuentaDestino: '1105' } : tipo === 'CG' ? { lineas: [{ cuenta: '5105', debito: 119, credito: 0 }, { cuenta: '111003', debito: 0, credito: 119 }] } : {};
       const lineas = generarAsientos(doc({ tipo, subtotal: 100, iva: 19, retencion: 4, total: 119, ...extra }), { cuentas: CUENTAS, cuentaCaja: '111003', tipoCobro: 'F' });
       expect(sum(lineas, 'debito')).toBe(sum(lineas, 'credito'));
     }

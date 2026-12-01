@@ -3,7 +3,7 @@
 // Las reglas siguen las de la tesorería que Sun Partners usaba antes (Qoda), para que
 // los saldos traídos de allá y los que se registren aquí se lean igual.
 
-const TIPOS_DOCUMENTO = Object.freeze(['FV', 'CI', 'FC', 'CE', 'DIV', 'ADV', 'GAR', 'CC', 'OT', 'NC', 'TR', 'CG']);
+const TIPOS_DOCUMENTO = Object.freeze(['FV', 'CI', 'FC', 'CE', 'DIV', 'ADV', 'GAR', 'CC', 'OT', 'NC', 'TR', 'CG', 'RB']);
 
 const NOMBRES_TIPO = Object.freeze({
   FV: 'Factura de venta',
@@ -17,7 +17,8 @@ const NOMBRES_TIPO = Object.freeze({
   OT: 'Obligación tributaria',
   NC: 'Nota crédito',
   TR: 'Traslado entre cuentas',
-  CG: 'Comprobante general'
+  CG: 'Comprobante general',
+  RB: 'Redención de bono'
 });
 
 // Imputaciones que ofrece cada tipo en el formulario. La primera es la habitual.
@@ -147,6 +148,15 @@ const generarAsientos = (documento, { cuentas = [], cuentaCaja, tipoCobro } = {}
       lineas = [linea(destino, tot, 0, `Traslado desde ${nombreCaja()}`, null), linea(caja, 0, tot, `Traslado hacia ${cuenta(destino).nombre}`, null)];
       break;
     }
+
+    case 'RB':
+      // El bono que el cliente tenía a favor en un evento se usa para bajar lo que debe en otro. No mueve dinero.
+      if (!documento.anticipoRef) throw new Error('La redención necesita el evento donde está el bono.');
+      lineas = [
+        { ...linea('1305', tot, 0, 'Bono redimido'), quotationId: documento.anticipoRef },
+        linea('1305', 0, tot, 'Abono con bono')
+      ];
+      break;
 
     case 'CG':
       // Asiento manual: las líneas las escribe la persona; aquí solo se validan cuentas y cuadre.
