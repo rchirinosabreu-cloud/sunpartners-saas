@@ -7,6 +7,7 @@ import { twMerge } from 'tailwind-merge';
 import SharedUserAvatar from '../components/SharedUserAvatar';
 import axios from 'axios';
 import { filterActiveInventoryAlerts } from '../utils/inventoryAlerts';
+import { can } from '../lib/permissions';
 
 function cn(...inputs) {
   return twMerge(clsx(inputs));
@@ -305,7 +306,8 @@ const Dashboard = () => {
         )}
 
         {/* Welcome Header Section (v56.0: Structured re-location & Zero-Box Design) */}
-        <div className="flex flex-col">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <div className="flex flex-col min-w-0">
           <h1 className="ui-page-title mb-1">
             ¡Hola, {user?.nombre?.split(' ')[0] || 'Operador'}!
           </h1>
@@ -347,6 +349,21 @@ const Dashboard = () => {
             )}
           </div>
         </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {can(user, 'tareas') && (
+              <Link to="/tasks" className="ui-btn ui-btn-secondary">
+                <span aria-hidden="true" className="material-symbols-outlined text-[18px]">add_task</span>
+                Ir a tareas
+              </Link>
+            )}
+            {can(user, 'cotizaciones') && (
+              <Link to="/cotizaciones/nueva" className="ui-btn ui-btn-primary">
+                <span aria-hidden="true" className="material-symbols-outlined text-[18px]">add</span>
+                Nueva cotización
+              </Link>
+            )}
+          </div>
+        </div>
 
         {/* Metrics Grid */}
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -363,20 +380,13 @@ const Dashboard = () => {
             unit="histórico"
             icon="verified"
           />
-          <div className="flex h-full flex-col justify-center rounded-lg border border-border-color bg-white p-5 relative overflow-hidden group">
-            <div className="relative z-10">
-              <h3 className="ui-section-title mb-1">Cartelera Digital</h3>
-              <p className="text-sm text-zinc-500 mb-4 leading-relaxed">Comparte información importante con todo el equipo.</p>
-              <button
-                onClick={() => setIsAnnounceModalOpen(true)}
-                className="ui-btn ui-btn-primary"
-              >
-                <span aria-hidden="true" className="material-symbols-outlined text-lg">add</span>
-                Nuevo Anuncio
-              </button>
-            </div>
-            <div className="absolute top-[-20%] right-[-10%] size-48 bg-primary/10 rounded-full blur-3xl group-hover:bg-primary/20 transition-all duration-700"></div>
-          </div>
+          <MetricCard
+            label="Alertas de inventario"
+            value={activeInventoryAlerts.length}
+            unit={activeInventoryAlerts.length === 1 ? 'vigente' : 'vigentes'}
+            icon="warning"
+            alert={activeInventoryAlerts.length > 0}
+          />
         </div>
 
         <div className="space-y-6">
@@ -387,6 +397,10 @@ const Dashboard = () => {
                 <span aria-hidden="true" className="material-symbols-outlined text-primary">campaign</span>
                 Anuncios
               </h2>
+              <button onClick={() => setIsAnnounceModalOpen(true)} className="ui-btn ui-btn-secondary">
+                <span aria-hidden="true" className="material-symbols-outlined text-lg">add</span>
+                Nuevo Anuncio
+              </button>
             </div>
             <div className="flex flex-col relative">
               <div className="min-h-[120px] max-h-[280px] overflow-y-auto pr-1 custom-scrollbar space-y-4">
@@ -465,7 +479,7 @@ const Dashboard = () => {
               <div className="mt-auto pt-4">
                 <button
                   onClick={() => setIsHistoryModalOpen(true)}
-                  className="w-full py-4 border-t border-zinc-50 text-xs font-semibold uppercase tracking-widest text-primary hover:text-primary-hover flex items-center justify-center gap-2 transition-all hover:gap-3"
+                  className="w-full pt-4 border-t border-border-color text-sm font-semibold text-primary hover:text-primary-hover flex items-center justify-center gap-2 transition-colors"
                 >
                   Ver historial del día <span aria-hidden="true" className="material-symbols-outlined text-[16px]">arrow_outward</span>
                 </button>
