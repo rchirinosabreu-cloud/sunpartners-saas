@@ -161,9 +161,9 @@ export const collectFacts = (root = ROOT) => {
       rateLimit: Boolean(serverDependencies['express-rate-limit']) && /rateLimit\(/.test(server),
       securityHeaders: Boolean(serverDependencies.helmet) && /helmet\(/.test(server),
       // Un origen comodín como /\.railway\.app$/ deja entrar con credenciales a cualquier app publicada en Railway.
-      corsOwnDomainsOnly: Boolean(readText(root, 'server/src/app.js')) && !/railway\\?\.app/.test((readText(root, 'server/src/app.js').match(/allowedPatterns\s*=\s*\[[\s\S]*?\]/) || [''])[0]),
-      healthChecksDatabase: /\/(api\/)?health['"`][\s\S]{0,400}?(\$queryRaw|SELECT 1)/.test(readText(root, 'server/src/app.js')),
-      serverErrorHandler: /app\.use\(\s*\(\s*err\w*\s*,\s*req\s*,\s*res\s*,\s*next\s*\)/.test(readText(root, 'server/src/app.js')),
+      corsOwnDomainsOnly: Boolean(readText(root, 'server/src/app.js')) && /cors\(/.test(server) && !/railway\\?\.app/.test(server),
+      healthChecksDatabase: /['"`]\/(api\/)?health['"`]/.test(readText(root, 'server/src/app.js')) && /\$queryRaw`\s*SELECT 1/.test(readText(root, 'server/src/app.js')),
+      serverErrorHandler: /app\.use\(\s*(errorHandler\(|\(\s*err\w*\s*,\s*req\s*,\s*res\s*,\s*next\s*\))/.test(readText(root, 'server/src/app.js')),
       uptimeWatcher: has('.github/workflows/uptime.yml')
     },
     ci: {

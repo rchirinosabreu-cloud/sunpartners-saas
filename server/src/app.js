@@ -12,6 +12,8 @@ const taskRoutes = require('./routes/tasks');
 const announcementRoutes = require('./routes/announcements');
 const settingRoutes = require('./routes/settings');
 const bootstrapAdmin = require('./bootstrap');
+const prisma = require('./db');
+const { corsOptions, securityHeaders, errorHandler } = require('./security');
 
 try { dotenv.config(); } catch (e) {}
 
@@ -20,27 +22,12 @@ process.env.TZ = 'America/Bogota';
 
 const app = express();
 
-const corsOptions = {
-  origin: (origin, callback) => {
-    const allowedPatterns = [
-      /\.railway\.app$/,
-      /\.brainstudioagencia\.com$/,
-      /\.sunpartners\.com\.co$/,
-      /^http:\/\/localhost:\d+$/
-    ];
+// Railway atiende detrás de un proxy: la dirección real de quien llama viene en X-Forwarded-For.
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
 
-    if (!origin || allowedPatterns.some(pattern => pattern.test(origin))) {
-      callback(null, true);
-    } else {
-      callback(new Error('No permitido por CORS'));
-    }
-  },
-  credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
-};
-
-app.use(cors(corsOptions));
+app.use(securityHeaders());
+app.use(cors(corsOptions()));
 app.use(express.json());
 app.use(cookieParser());
 app.use('/uploads', express.static('uploads'));
@@ -60,9 +47,19 @@ app.use('/api/tasks', taskRoutes);
 app.use('/api/announcements', announcementRoutes);
 app.use('/api/settings', settingRoutes);
 
-app.get('/health', (req, res) => {
-  res.json({ status: 'ok' });
-});
+// Chequeo de salud: responde bien solo si el servidor puede consultar la base de datos.
+// Lo usan Railway (para pasar el tráfico a una versión nueva) y el vigilante externo.
+const health = async (req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    res.json({ status: 'ok' });
+  } catch (error) {
+    console.error('[Sunpartners] Chequeo de salud: la base de datos no responde:', error.message);
+    res.status(503).json({ status: 'error' });
+  }
+};
+app.get('/api/health', health);
+app.get('/health', health);
 
 // Middleware Catch-all para SPA (Bypassing path-to-regexp)
 // Debe ir al final de todas las rutas definidas
@@ -79,6 +76,9 @@ app.use((req, res) => {
     res.status(404).json({ error: 'Not found' });
   }
 });
+
+// Todo error que nadie atrapó queda registrado con una referencia.
+app.use(errorHandler());
 
 const PORT = process.env.PORT || 3001;
 

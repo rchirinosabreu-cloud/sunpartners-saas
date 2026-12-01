@@ -1,0 +1,57 @@
+# Vigilante externo (fase 1 del health score, docs/HEALTH_SCORE.md).
+#
+# Revisa desde fuera de Railway, cada 10 minutos, que la plataforma responda y que su base de datos conteste.
+# Si no responde tras tres intentos abre un aviso (un «issue»), que le llega por correo al dueño del
+# repositorio; cuando vuelve, lo cierra. Revisa la dirección de producción, o la variable UPTIME_URL del
+# repositorio si está definida.
+#
+# Límites que hay que conocer: GitHub solo corre lo programado desde la rama principal, no garantiza la hora
+# exacta (puede retrasarse varios minutos) y el aviso depende de las notificaciones de GitHub de quien lo recibe.
+name: Vigilante externo
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+    inputs:
+      url:
+        description: 'Dirección a revisar (vacío: la de siempre). Sirve para probar el aviso.'
+        required: false
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: ${{ inputs.url && 'vigilante-ensayos' || 'vigilante-externo' }}
+  cancel-in-progress: false
+
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verificar salud y actualizar el aviso
+        env:
+          UPTIME_URL: ${{ inputs.url || vars.UPTIME_URL || 'https://eventsuite.sunpartners.com.co/api/health' }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: 'La plataforma no responde'
+        run: |
+          ok=0
+          for intento in 1 2 3; do
+            codigo=$(curl -s -o /tmp/respuesta -w '%{http_code}' --max-time 20 "$UPTIME_URL" || true)
+            if [ "$codigo" = "200" ] && grep -q '"status":"ok"' /tmp/respuesta; then ok=1; break; fi
+            echo "Intento $intento: respuesta $codigo"
+            sleep 20
+          done
+          abierto=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number // empty')
+          if [ "$ok" = "1" ]; then
+            echo "La plataforma responde."
+            if [ -n "$abierto" ]; then gh issue close "$abierto" --comment "La plataforma volvió a responder ($(date -u '+%Y-%m-%d %H:%M') UTC)."; fi
+            exit 0
+          fi
+          mensaje="$UPTIME_URL no respondió bien en tres intentos (última respuesta: $codigo) el $(date -u '+%Y-%m-%d %H:%M') UTC."
+          if [ -n "$abierto" ]; then gh issue comment "$abierto" --body "Sigue sin responder. $mensaje"
+          else gh issue create --title "$TITLE" --body "$mensaje Revisar el servicio y la base de datos en Railway."; fi
+          exit 1
