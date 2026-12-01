@@ -29,6 +29,11 @@ describe('sistema visual', () => {
     expect(found.map((f) => f.replace(SRC, 'src'))).toEqual([]);
   });
 
+  it('ninguna pantalla usa las cajas nativas del navegador (confirm, alert, prompt)', () => {
+    const found = sources.filter((f) => /\b(?:window\.)?(?:confirm|alert|prompt)\(/.test(readFileSync(f, 'utf8')));
+    expect(found.map((f) => f.replace(SRC, 'src'))).toEqual([]);
+  });
+
   it('los colores de marca del código coinciden con los de la hoja de estilos', () => {
     const css = readFileSync(join(SRC, 'index.css'), 'utf8');
     const brand = readFileSync(join(SRC, 'lib/brand.js'), 'utf8');

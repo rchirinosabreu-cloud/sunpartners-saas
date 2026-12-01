@@ -6,6 +6,7 @@ import { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
 import Modal from '../components/ui/Modal';
 import { matchesSearch } from '../utils/formatters';
+import { confirmDialog } from '../components/ui/ConfirmDialog';
 
 const API_URL = '/api';
 
@@ -115,7 +116,7 @@ const Inventory = () => {
   const handleDelete = async (id) => {
     // Custom logic for delete confirmation would need a more complex modal or a separate confirm state
     // For now, keeping simple delete with success modal
-    if (window.confirm('¿Estás seguro de archivar este artículo?')) {
+    if (await confirmDialog({ title: 'Archivar artículo', message: '¿Seguro que quieres archivar este artículo?', confirmLabel: 'Archivar' })) {
       try {
         await axios.delete(`${API_URL}/inventory/${id}`, {
           data: { justification: 'Eliminado desde la interfaz' },

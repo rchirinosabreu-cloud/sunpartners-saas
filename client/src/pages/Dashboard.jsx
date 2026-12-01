@@ -14,6 +14,7 @@ function cn(...inputs) {
 }
 import AnnouncementModal from '../components/modals/AnnouncementModal';
 import HistoryModal from '../components/modals/HistoryModal';
+import { confirmDialog } from '../components/ui/ConfirmDialog';
 
 const MetricCard = ({ label, value, unit, icon, alert = false, progress = null }) => (
   <div className={`flex min-h-[116px] flex-col justify-between rounded-lg border p-5 relative overflow-hidden ${
@@ -263,7 +264,7 @@ const Dashboard = () => {
   };
 
   const handleDeleteAnnouncement = async (id) => {
-    if (!window.confirm('¿Estás seguro de eliminar este anuncio?')) return;
+    if (!(await confirmDialog({ title: 'Eliminar anuncio', message: '¿Seguro que quieres eliminar este anuncio?' }))) return;
     try {
       const response = await fetch(`/api/announcements/${id}`, { method: 'DELETE' });
       if (response.ok) {

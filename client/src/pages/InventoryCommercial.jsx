@@ -7,6 +7,7 @@ import axios from 'axios';
 import Modal from '../components/ui/Modal';
 import CompositionModal from '../components/modals/CompositionModal';
 import { matchesSearch } from '../utils/formatters';
+import { confirmDialog } from '../components/ui/ConfirmDialog';
 
 const API_URL = '/api';
 
@@ -170,7 +171,7 @@ const InventoryCommercial = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('¿Estás seguro de eliminar este servicio del catálogo?')) return;
+    if (!(await confirmDialog({ title: 'Eliminar del catálogo', message: '¿Seguro que quieres eliminar este servicio del catálogo?' }))) return;
     try {
       await axios.post(`${API_URL}/inventory/soft-delete/${id}`, {
         type: 'Commercial',
