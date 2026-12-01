@@ -14,5 +14,15 @@
     "fecha": "2026-12-01",
     "quien": "Claude, pedido por Rodny",
     "nota": "Entorno demo en el mismo proyecto de Railway, con base de datos y bucket propios (copia de los datos del 1 de diciembre de 2026). Despliega solo desde la rama demo. https://sunpartners-saas-demo.up.railway.app respondió al chequeo de salud y al ingreso contra su propia base."
+  },
+  "chequeo-de-salud-en-railway": {
+    "fecha": "2026-12-01",
+    "quien": "Claude, verificado en Railway",
+    "nota": "El servicio de producción tiene healthcheckPath=/api/health. Los despliegues de las 18:22 y 19:06 UTC del 1 de diciembre de 2026 pasaron por ese chequeo; durante ambos, la plataforma respondió 200 en todas las consultas hechas cada 5 segundos."
+  },
+  "copias-programadas": {
+    "fecha": "2026-12-01",
+    "quien": "Rodny, verificado por Claude en Railway",
+    "nota": "Rodny activó en Railway las copias del volumen de Postgres de producción. La consulta al servicio devuelve las tres programaciones: diaria, semanal y mensual."
   }
 }
