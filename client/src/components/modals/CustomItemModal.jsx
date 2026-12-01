@@ -57,7 +57,7 @@ const CustomItemModal = ({ isOpen, onClose, onSave, initialData = null }) => {
     >
       <div className="space-y-6 my-4">
         <div>
-          <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-2 uppercase">Nombre del servicio</label>
+          <label className="ui-field-label">Nombre del servicio</label>
           <input
             type="text"
             value={nombre}
@@ -69,7 +69,7 @@ const CustomItemModal = ({ isOpen, onClose, onSave, initialData = null }) => {
 
         <div className="grid grid-cols-2 gap-4">
             <div>
-                <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-2 uppercase">Cantidad</label>
+                <label className="ui-field-label">Cantidad</label>
                 <input
                     type="number"
                     value={cantidad}
@@ -78,7 +78,7 @@ const CustomItemModal = ({ isOpen, onClose, onSave, initialData = null }) => {
                 />
             </div>
             <div>
-                <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-2 uppercase">Venta Unitario</label>
+                <label className="ui-field-label">Venta Unitario</label>
                 <input
                     type="number"
                     value={precioPactado}
@@ -90,7 +90,7 @@ const CustomItemModal = ({ isOpen, onClose, onSave, initialData = null }) => {
 
         <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-2 uppercase">Proveedor (Nombre)</label>
+              <label className="ui-field-label">Proveedor (Nombre)</label>
               <input
                 type="text"
                 value={vendorName}
@@ -100,7 +100,7 @@ const CustomItemModal = ({ isOpen, onClose, onSave, initialData = null }) => {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-2 uppercase">Costo Un.</label>
+              <label className="ui-field-label">Costo Un.</label>
               <input
                 type="number"
                 value={vendorCost}

@@ -133,7 +133,7 @@ const CompositionModal = ({ isOpen, onClose, onSave, initialData = null, title =
     >
       <div className="space-y-8 my-4">
         <div>
-          <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-2 uppercase">Nombre</label>
+          <label className="ui-field-label">Nombre</label>
           <input
             type="text"
             value={nombre}
@@ -144,7 +144,7 @@ const CompositionModal = ({ isOpen, onClose, onSave, initialData = null, title =
         </div>
 
         <div className="relative">
-          <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-2 uppercase">Añadir productos del catálogo</label>
+          <label className="ui-field-label">Añadir productos del catálogo</label>
           <div className="relative">
              <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 text-[18px]">search</span>
              <input
@@ -188,7 +188,7 @@ const CompositionModal = ({ isOpen, onClose, onSave, initialData = null, title =
                   <p className="text-xs font-bold text-zinc-500">UNIT: ${item.vlrUnitario?.toLocaleString()}</p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <label className="text-xs font-semibold text-zinc-500">CANT:</label>
+                  <label className="ui-field-label">CANT:</label>
                   <input
                     type="number"
                     value={item.quantity}
@@ -206,7 +206,7 @@ const CompositionModal = ({ isOpen, onClose, onSave, initialData = null, title =
 
         <div className="grid grid-cols-2 gap-4 pt-4 border-t border-zinc-100">
           <div>
-            <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-2 uppercase">Vr. 1er Día (Sugerido: ${suggestedPrice.toLocaleString()})</label>
+            <label className="ui-field-label">Vr. 1er Día (Sugerido: ${suggestedPrice.toLocaleString()})</label>
             <input
               type="number"
               value={precio1erDia}
@@ -215,7 +215,7 @@ const CompositionModal = ({ isOpen, onClose, onSave, initialData = null, title =
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-2 uppercase">Vr. Día Adicional</label>
+            <label className="ui-field-label">Vr. Día Adicional</label>
             <input
               type="number"
               value={precioDiaAdic}

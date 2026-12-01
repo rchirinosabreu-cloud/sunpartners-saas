@@ -1,3 +1,4 @@
+import Dialog from '../ui/Dialog';
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 
@@ -151,25 +152,11 @@ const NewClientModal = ({ isOpen, onClose, onClientCreated, initialData = null }
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-zinc-900/60 backdrop-blur-sm animate-in fade-in duration-200 font-body">
-      <div className="bg-white w-full max-w-2xl rounded-lg shadow-sm overflow-hidden animate-in zoom-in-95 duration-200 border border-primary">
-        <div className="p-8">
-          <div className="flex items-center justify-between mb-8">
-            <div className="flex items-center gap-3">
-              <span className="material-symbols-outlined text-primary text-3xl">{initialData?.id ? 'edit_note' : 'person_add'}</span>
-              <h3 className="text-xl font-semibold tracking-tight text-zinc-900">
-                {initialData?.id ? 'Editar cliente maestro' : 'Registrar nuevo cliente'}
-              </h3>
-            </div>
-            <button onClick={onClose} className="text-zinc-500 hover:text-zinc-900 transition-colors">
-              <span className="material-symbols-outlined">close</span>
-            </button>
-          </div>
-
+    <Dialog onClose={onClose} title={initialData?.id ? 'Editar cliente' : 'Registrar nuevo cliente'} size="lg" icon={initialData?.id ? 'edit_note' : 'person_add'}>
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
-                <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-2">Empresa / Razón Social</label>
+                <label className="ui-field-label">Empresa / Razón Social</label>
                 <input
                   required
                   type="text"
@@ -181,7 +168,7 @@ const NewClientModal = ({ isOpen, onClose, onClientCreated, initialData = null }
               </div>
               <div className="grid grid-cols-3 gap-2">
                 <div className="col-span-1">
-                  <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-2">Tipo</label>
+                  <label className="ui-field-label">Tipo</label>
                   <select
                     value={clientData.documentType}
                     onChange={e => setClientData({ ...clientData, documentType: e.target.value })}
@@ -193,7 +180,7 @@ const NewClientModal = ({ isOpen, onClose, onClientCreated, initialData = null }
                   </select>
                 </div>
                 <div className="col-span-2">
-                  <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-2">Documento / ID</label>
+                  <label className="ui-field-label">Documento / ID</label>
                   <input
                     required
                     type="text"
@@ -205,7 +192,7 @@ const NewClientModal = ({ isOpen, onClose, onClientCreated, initialData = null }
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-2">Dirección fiscal</label>
+                <label className="ui-field-label">Dirección fiscal</label>
                 <input
                   required
                   type="text"
@@ -215,11 +202,10 @@ const NewClientModal = ({ isOpen, onClose, onClientCreated, initialData = null }
                   className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
                 />
               </div>
-              <div className="flex items-center justify-between p-3 border border-zinc-100 rounded-lg bg-zinc-50/50">
-                <div>
-                   <p className="text-xs font-semibold tracking-widest text-zinc-900 leading-none">Exento de IVA</p>
-                   <p className="text-xs font-bold text-zinc-500 mt-1">Habilitar para clientes internacionales</p>
-                </div>
+              <div>
+                <span className="ui-field-label">Exento de IVA</span>
+                <div className="flex h-10 items-center justify-between rounded-lg border border-border-color bg-white px-3">
+                <span className="text-sm text-text-muted">{clientData.isTaxExempt ? 'Sí' : 'No'}</span>
                 <button
                   type="button"
                   onClick={() => setClientData({ ...clientData, isTaxExempt: !clientData.isTaxExempt })}
@@ -227,10 +213,10 @@ const NewClientModal = ({ isOpen, onClose, onClientCreated, initialData = null }
                 >
                   <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${clientData.isTaxExempt ? 'translate-x-6' : 'translate-x-1'}`} />
                 </button>
+                </div>
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-2">Ciudad</label>
+              <div>
+                  <label className="ui-field-label">Ciudad</label>
                   <input
                     required
                     type="text"
@@ -239,10 +225,9 @@ const NewClientModal = ({ isOpen, onClose, onClientCreated, initialData = null }
                     onChange={e => setClientData({ ...clientData, ciudad: e.target.value })}
                     className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
                   />
-                </div>
               </div>
               <div>
-                <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-2">Referido por</label>
+                <label className="ui-field-label">Referido por</label>
                 <input
                   type="text"
                   placeholder="Persona o empresa que refirió"
@@ -270,7 +255,7 @@ const NewClientModal = ({ isOpen, onClose, onClientCreated, initialData = null }
                   <div key={idx} className={`p-4 rounded-lg border transition-all ${contact.isPrimary ? 'border-primary/20 bg-primary/5' : 'border-zinc-100 bg-zinc-50'}`}>
                     <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
                       <div className="md:col-span-4">
-                        <label className="block text-xs font-semibold text-zinc-500 uppercase mb-1">Nombre Completo *</label>
+                        <label className="ui-field-label">Nombre Completo *</label>
                         <input
                           required
                           type="text"
@@ -281,7 +266,7 @@ const NewClientModal = ({ isOpen, onClose, onClientCreated, initialData = null }
                         />
                       </div>
                       <div className="md:col-span-4">
-                        <label className="block text-xs font-semibold text-zinc-500 uppercase mb-1">Email</label>
+                        <label className="ui-field-label">Email</label>
                         <input
                           type="email"
                           placeholder="juan@empresa.com"
@@ -291,7 +276,7 @@ const NewClientModal = ({ isOpen, onClose, onClientCreated, initialData = null }
                         />
                       </div>
                       <div className="md:col-span-3">
-                        <label className="block text-xs font-semibold text-zinc-500 uppercase mb-1">Teléfono</label>
+                        <label className="ui-field-label">Teléfono</label>
                         <input
                           type="text"
                           placeholder="+57..."
@@ -311,7 +296,7 @@ const NewClientModal = ({ isOpen, onClose, onClientCreated, initialData = null }
                         </button>
                       </div>
                       <div className="md:col-span-4">
-                        <label className="block text-xs font-semibold text-zinc-500 uppercase mb-1">Cargo / Rol</label>
+                        <label className="ui-field-label">Cargo / Rol</label>
                         <input
                           type="text"
                           placeholder="Ej: Dir. Logística"
@@ -324,12 +309,12 @@ const NewClientModal = ({ isOpen, onClose, onClientCreated, initialData = null }
                         <button
                           type="button"
                           onClick={() => updateContact(idx, 'isPrimary', true)}
-                          className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold tracking-widest transition-all ${contact.isPrimary ? 'bg-primary text-white' : 'bg-white text-zinc-500 border border-zinc-200 hover:bg-zinc-50'}`}
+                          className={`inline-flex h-7 items-center gap-1.5 px-2.5 rounded-full text-xs font-medium transition-all ${contact.isPrimary ? 'bg-primary text-white' : 'bg-white text-zinc-500 border border-zinc-200 hover:bg-zinc-50'}`}
                         >
                           <span className="material-symbols-outlined text-[14px]">
                             {contact.isPrimary ? 'check_circle' : 'circle'}
                           </span>
-                          CONTACTO PRINCIPAL
+                          Contacto principal
                         </button>
                       </div>
                     </div>
@@ -338,19 +323,9 @@ const NewClientModal = ({ isOpen, onClose, onClientCreated, initialData = null }
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
               <div>
-                <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-2">Referido por</label>
-                <input
-                  type="text"
-                  placeholder="Persona o empresa que refirió"
-                  value={clientData.referidoPor}
-                  onChange={e => setClientData({ ...clientData, referidoPor: e.target.value })}
-                  className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-2">Observaciones</label>
+                <label className="ui-field-label">Observaciones</label>
                 <textarea
                   placeholder="Notas adicionales sobre el cliente..."
                   value={clientData.observaciones}
@@ -371,26 +346,24 @@ const NewClientModal = ({ isOpen, onClose, onClientCreated, initialData = null }
               </div>
             )}
 
-            <div className="flex justify-end gap-4 pt-4">
+            <div className="flex justify-end gap-2 pt-5 border-t border-border-color">
               <button
                 type="button"
                 onClick={onClose}
-                className="px-8 py-3 rounded-lg border border-zinc-100 text-xs font-semibold tracking-widest hover:bg-zinc-50 transition-all"
+                className="ui-btn ui-btn-secondary"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={saving || (isDuplicate.nit && !initialData?.id)}
-                className="bg-primary text-white px-5 py-3 rounded-lg text-xs font-semibold tracking-widest hover:opacity-90 transition-all shadow-sm disabled:opacity-50"
+                className="ui-btn ui-btn-primary"
               >
                 {saving ? 'Guardando...' : (initialData?.id ? 'Actualizar cliente' : 'Guardar cliente')}
               </button>
             </div>
           </form>
-        </div>
-      </div>
-    </div>
+    </Dialog>
   );
 };
 

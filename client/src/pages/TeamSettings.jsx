@@ -1,3 +1,4 @@
+import Dialog from '../components/ui/Dialog';
 import PageHeader from '../components/ui/PageHeader';
 import SearchInput from '../components/ui/SearchInput';
 import { useState, useEffect, useRef } from 'react';
@@ -13,6 +14,14 @@ const ROLE_HINTS = {
   ADMIN: 'Entra a todo y es quien administra el equipo y los ajustes.',
   EDITOR: 'Propone cotizaciones, tareas, bodega, catálogo, clientes y equipo.',
   CONSULTOR: 'Propone tareas, bodega, catálogo y clientes.'
+};
+
+const DEPARTMENT_LABELS = {
+  ADMINISTRACION: 'Administración',
+  OPERATIVO: 'Operativo',
+  DIRECCION_COMERCIAL: 'Dirección / Comercial',
+  LOGISTICA_TRANSPORTE: 'Logística / Transporte',
+  COMERCIAL: 'Comercial',
 };
 
 const TeamSettings = () => {
@@ -160,58 +169,59 @@ const TeamSettings = () => {
 
       {/* User Form Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-zinc-900/60 backdrop-blur-sm">
-          <div className="bg-white border border-primary w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-lg shadow-sm p-8">
-            <div className="flex items-center justify-between mb-8">
-              <h3 className="text-xl font-semibold tracking-tight text-zinc-900">
-                {editingUser ? 'Editar miembro de equipo' : 'Registrar nuevo miembro'}
-              </h3>
-              <button onClick={() => setIsModalOpen(false)} className="text-zinc-400 hover:text-zinc-900"><span className="material-symbols-outlined">close</span></button>
-            </div>
-            <form onSubmit={handleSubmit} className="space-y-4">
+        <Dialog onClose={() => setIsModalOpen(false)} title={editingUser ? 'Editar miembro de equipo' : 'Registrar nuevo miembro'} size="xl">
+            <form onSubmit={handleSubmit}>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
               <div className="grid grid-cols-2 gap-4">
                 <div className="col-span-2">
-                  <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-1">Nombre completo</label>
-                  <input required type="text" autoComplete="new-password" value={formData.nombre} onChange={e => setFormData({ ...formData, nombre: e.target.value })} className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs" />
-                </div>
-                <div className="col-span-2">
-                  <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-1">Username (Obligatorio)</label>
-                  <input required type="text" autoComplete="new-password" value={formData.username} onChange={e => setFormData({ ...formData, username: e.target.value })} className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs" />
-                </div>
-                <div className="col-span-2">
-                  <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-1">Cargo (Ej: Conductor)</label>
-                  <input type="text" autoComplete="new-password" value={formData.position} onChange={e => setFormData({ ...formData, position: e.target.value })} className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs" />
-                </div>
-                <div className="col-span-2">
-                  <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-1">Email (Opcional)</label>
-                  <input type="email" autoComplete="new-password" value={formData.email} onChange={e => setFormData({ ...formData, email: e.target.value })} className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs" />
+                  <label className="ui-field-label">Nombre completo</label>
+                  <input required type="text" autoComplete="new-password" value={formData.nombre} onChange={e => setFormData({ ...formData, nombre: e.target.value })} className="ui-input" />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-1">Rol de permisos</label>
-                  <select data-testid="team-role" value={formData.role} onChange={e => handleRoleChange(e.target.value)} className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs">
-                    <option value="ADMIN">ADMIN</option>
-                    <option value="EDITOR">EDITOR</option>
-                    <option value="CONSULTOR">CONSULTOR</option>
+                  <label className="ui-field-label">Usuario</label>
+                  <input required type="text" autoComplete="new-password" value={formData.username} onChange={e => setFormData({ ...formData, username: e.target.value })} className="ui-input" />
+                </div>
+                <div>
+                  <label className="ui-field-label">Cargo</label>
+                  <input type="text" autoComplete="new-password" value={formData.position} onChange={e => setFormData({ ...formData, position: e.target.value })} className="ui-input" />
+                </div>
+                <div>
+                  <label className="ui-field-label">Email (opcional)</label>
+                  <input type="email" autoComplete="new-password" value={formData.email} onChange={e => setFormData({ ...formData, email: e.target.value })} className="ui-input" />
+                </div>
+                <div>
+                  <label className="ui-field-label">Rol de permisos</label>
+                  <select data-testid="team-role" value={formData.role} onChange={e => handleRoleChange(e.target.value)} className="ui-input">
+                    <option value="ADMIN">Administrador</option>
+                    <option value="EDITOR">Editor</option>
+                    <option value="CONSULTOR">Consultor</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-1">Departamento</label>
-                  <select value={formData.department} onChange={e => setFormData({ ...formData, department: e.target.value })} className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs">
-                    <option value="ADMINISTRACION">ADMINISTRACIÓN</option>
-                    <option value="OPERATIVO">OPERATIVO</option>
-                    <option value="DIRECCION_COMERCIAL">DIRECCIÓN / COMERCIAL</option>
-                    <option value="LOGISTICA_TRANSPORTE">LOGÍSTICA / TRANSPORTE</option>
-                    <option value="COMERCIAL">COMERCIAL</option>
+                  <label className="ui-field-label">Departamento</label>
+                  <select value={formData.department} onChange={e => setFormData({ ...formData, department: e.target.value })} className="ui-input">
+                    <option value="ADMINISTRACION">Administración</option>
+                    <option value="OPERATIVO">Operativo</option>
+                    <option value="DIRECCION_COMERCIAL">Dirección / Comercial</option>
+                    <option value="LOGISTICA_TRANSPORTE">Logística / Transporte</option>
+                    <option value="COMERCIAL">Comercial</option>
                   </select>
                 </div>
-                <div className="col-span-2 rounded-lg border border-zinc-100 bg-zinc-50/60 p-4" data-testid="team-permissions">
+                <div>
+                  <label className="ui-field-label">
+                    {editingUser ? 'Nueva contraseña (opcional)' : 'Contraseña inicial'}
+                  </label>
+                  <input required={!editingUser} type="password" autoComplete="new-password" value={formData.password} onChange={e => setFormData({ ...formData, password: e.target.value })} className="ui-input" placeholder={editingUser ? "Clave temporal" : ""} />
+                </div>
+              </div>
+                <div className="rounded-lg border border-border-color bg-zinc-50 p-4" data-testid="team-permissions">
                   <div className="flex items-baseline justify-between gap-4 mb-3">
-                    <label className="block text-xs font-semibold tracking-widest text-zinc-500">Permisos por módulo</label>
+                    <label className="ui-field-label">Permisos por módulo</label>
                     <p className="text-xs font-semibold text-zinc-500 text-right">{ROLE_HINTS[formData.role]}</p>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     {catalog.modules.map((module) => (
-                      <label key={module.key} className={`flex items-center gap-2 rounded-lg border bg-white px-3 py-2.5 text-xs font-bold transition-all ${isChecked(module.key) ? 'border-primary/40 text-zinc-900' : 'border-zinc-100 text-zinc-500'} ${isAdminRole ? 'cursor-default' : 'cursor-pointer hover:border-primary/40'}`}>
+                      <label key={module.key} className={`flex items-center gap-2 rounded-lg border bg-white px-3 py-2.5 text-sm transition-all ${isChecked(module.key) ? 'border-primary/40 text-zinc-900' : 'border-zinc-100 text-zinc-500'} ${isAdminRole ? 'cursor-default' : 'cursor-pointer hover:border-primary/40'}`}>
                         <input
                           type="checkbox"
                           data-permission={module.key}
@@ -224,9 +234,9 @@ const TeamSettings = () => {
                       </label>
                     ))}
                   </div>
-                  <div className="mt-3 space-y-2">
+                  <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {catalog.extras.filter(extraAvailable).map((extra) => (
-                      <label key={extra.key} className={`flex items-start gap-2 rounded-lg border px-3 py-2.5 text-xs font-bold transition-all ${isChecked(extra.key) ? 'border-alert/60 bg-alert/10 text-zinc-900' : 'border-zinc-100 bg-white text-zinc-500'} ${isAdminRole ? 'cursor-default' : 'cursor-pointer hover:border-alert/60'}`}>
+                      <label key={extra.key} className={`flex items-start gap-2 rounded-lg border px-3 py-2.5 text-sm transition-all ${isChecked(extra.key) ? 'border-alert/60 bg-alert/10 text-zinc-900' : 'border-zinc-100 bg-white text-zinc-500'} ${isAdminRole ? 'cursor-default' : 'cursor-pointer hover:border-alert/60'}`}>
                         <input
                           type="checkbox"
                           data-permission={extra.key}
@@ -237,7 +247,6 @@ const TeamSettings = () => {
                         />
                         <span>
                           {extra.label}
-                          {extra.hint && <span className="block text-xs font-semibold text-zinc-500">{extra.hint}</span>}
                         </span>
                       </label>
                     ))}
@@ -246,22 +255,15 @@ const TeamSettings = () => {
                     <p className="mt-3 text-xs font-semibold text-zinc-500">Un administrador entra a todo; sus casillas no se pueden desmarcar.</p>
                   )}
                 </div>
-                <div className="col-span-2">
-                  <label className="block text-xs font-semibold  tracking-widest text-zinc-500 mb-1">
-                    {editingUser ? 'Resetear Contraseña (Manual)' : 'Contraseña Inicial'}
-                  </label>
-                  <input required={!editingUser} type="password" autoComplete="new-password" value={formData.password} onChange={e => setFormData({ ...formData, password: e.target.value })} className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs" placeholder={editingUser ? "Asignar nueva clave temporal..." : ""} />
-                </div>
               </div>
-              <div className="flex justify-end gap-3 pt-6">
-                <button type="button" onClick={() => setIsModalOpen(false)} className="px-6 py-2 rounded-lg text-xs font-semibold tracking-widest text-zinc-500 hover:bg-zinc-100">Cancelar</button>
-                <button type="submit" className="bg-primary text-white px-5 py-3 rounded-lg text-xs font-semibold tracking-widest hover:opacity-90 shadow-sm">
+              <div className="flex justify-end gap-2 pt-5 mt-5 border-t border-border-color">
+                <button type="button" onClick={() => setIsModalOpen(false)} className="ui-btn ui-btn-secondary">Cancelar</button>
+                <button type="submit" className="ui-btn ui-btn-primary">
                   {editingUser ? 'Actualizar' : 'Guardar'}
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </Dialog>
       )}
 
       <PageHeader title="Configuración de equipo" subtitle={`Acceso, roles y estado de cuenta. ${users.length} miembros registrados.`}>
@@ -318,9 +320,9 @@ const TeamSettings = () => {
                    <div className="text-sm text-text-muted lowercase">{u.email || 'Sin email'}</div>
                 </td>
                 <td>
-                   <div className="inline-flex items-center gap-2">
-                     <span className="ui-badge ui-badge-info">{u.role}</span>
-                     <span className="text-sm text-text-muted">{toTitleCase((u.department || '').replace(/_/g, ' '))}</span>
+                   <div className="grid grid-cols-[104px_1fr] items-center gap-4">
+                     <span><span className="ui-badge ui-badge-info">{u.role}</span></span>
+                     <span className="text-sm text-text-muted">{DEPARTMENT_LABELS[u.department] || toTitleCase((u.department || '').replace(/_/g, ' '))}</span>
                    </div>
                 </td>
                 <td>

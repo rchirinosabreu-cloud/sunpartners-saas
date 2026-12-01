@@ -343,7 +343,7 @@ const NewQuotation = () => {
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                      <div className="md:col-span-2 lg:col-span-1">
                         <div className="flex justify-between mb-2">
-                           <label className="block text-xs font-semibold  tracking-widest text-zinc-500">Selector de cliente maestro</label>
+                           <label className="ui-field-label">Selector de cliente maestro</label>
                            {formData.clientId && (
                               <button
                                  type="button"
@@ -388,7 +388,7 @@ const NewQuotation = () => {
                         </select>
                      </div>
                      <div>
-                        <label className="block text-xs font-semibold  tracking-widest text-zinc-500 mb-2">Empresa / Razón Social</label>
+                        <label className="ui-field-label">Empresa / Razón Social</label>
                         <input
                            type="text"
                            value={formData.razon_social}
@@ -397,7 +397,7 @@ const NewQuotation = () => {
                         />
                      </div>
                      <div>
-                        <label className="block text-xs font-semibold  tracking-widest text-zinc-500 mb-2">Responsable de Cuenta</label>
+                        <label className="ui-field-label">Responsable de Cuenta</label>
                         <select
                           value={formData.clientContactId}
                           onChange={e => {
@@ -458,7 +458,7 @@ const NewQuotation = () => {
                         </select>
                      </div>
                      <div>
-                        <label className="block text-xs font-semibold  tracking-widest text-zinc-500 mb-2">Dirección Fiscal/Evento</label>
+                        <label className="ui-field-label">Dirección Fiscal/Evento</label>
                         <input
                            type="text"
                            value={formData.direccion_fiscal}
@@ -467,7 +467,7 @@ const NewQuotation = () => {
                         />
                      </div>
                      <div>
-                        <label className="block text-xs font-semibold  tracking-widest text-zinc-500 mb-2">Email de Contacto</label>
+                        <label className="ui-field-label">Email de Contacto</label>
                         <input
                            type="email"
                            value={formData.email}
@@ -477,7 +477,7 @@ const NewQuotation = () => {
                      </div>
                      <div className="grid grid-cols-2 gap-4">
                         <div>
-                           <label className="block text-xs font-semibold  tracking-widest text-zinc-500 mb-2">Teléfono</label>
+                           <label className="ui-field-label">Teléfono</label>
                            <input
                               type="text"
                               value={formData.telefono}
@@ -486,7 +486,7 @@ const NewQuotation = () => {
                            />
                         </div>
                         <div>
-                           <label className="block text-xs font-semibold  tracking-widest text-zinc-500 mb-2">Ciudad</label>
+                           <label className="ui-field-label">Ciudad</label>
                            <input
                               type="text"
                               value={formData.ciudad}
@@ -508,12 +508,12 @@ const NewQuotation = () => {
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
                      <div className="lg:col-span-2">
-                        <label className="block text-xs font-semibold  tracking-widest text-zinc-500 mb-2">Nombre oficial del proyecto</label>
+                        <label className="ui-field-label">Nombre oficial del proyecto</label>
                         <input type="text" value={formData.evento_nombre} onChange={e => setFormData({...formData, evento_nombre: e.target.value})} className="w-full border border-zinc-100 rounded-lg p-4 font-semibold text-lg bg-zinc-50 outline-none focus:border-primary transition-all" placeholder="Ej: LANZAMIENTO SUNBTL 2026" />
                      </div>
 
                      <div>
-                        <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-2">Consultor responsable</label>
+                        <label className="ui-field-label">Consultor responsable</label>
                         <div className="relative">
                            <select
                               value={formData.consultantId}
@@ -534,7 +534,7 @@ const NewQuotation = () => {
                         </div>
                      </div>
                      <div className="lg:col-span-2">
-                        <label className="block text-xs font-semibold  tracking-widest text-zinc-500 mb-2">Ubicación Exacta (Venue)</label>
+                        <label className="ui-field-label">Ubicación Exacta (Venue)</label>
                         <input type="text" value={formData.evento_venue} onChange={e => setFormData({...formData, evento_venue: e.target.value})} className="w-full border border-zinc-100 rounded-lg p-4 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-sm" placeholder="Ej: Corferias - Pabellón 4" />
                      </div>
 
@@ -560,7 +560,7 @@ const NewQuotation = () => {
                      />
 
                      <div>
-                        <label className="block text-xs font-semibold  tracking-widest text-zinc-500 mb-2">Operación (Días/Horas)</label>
+                        <label className="ui-field-label">Operación (Días/Horas)</label>
                         <input type="text" value={formData.evento_duracion} onChange={e => setFormData({...formData, evento_duracion: e.target.value})} className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs" placeholder="Ej: 3 días / 12h diarias" />
                      </div>
                   </div>

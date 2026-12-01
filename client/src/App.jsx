@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import AppLayout from './components/AppLayout';
 import { can } from './lib/permissions';
 import ErrorBoundary from './components/ErrorBoundary';
+import { ConfirmHost } from './components/ui/ConfirmDialog';
 
 // Cada pantalla viaja en su propio archivo y se descarga cuando se abre.
 const Login = lazy(() => import('./pages/Login'));
@@ -50,6 +51,7 @@ const ProtectedRoute = ({ children, permission, redirectPath = "/" }) => {
 const App = () => {
   return (
     <AuthProvider>
+      <ConfirmHost />
       <BrowserRouter>
         <Screens>
         <Routes>

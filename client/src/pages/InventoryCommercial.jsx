@@ -1,3 +1,4 @@
+import Dialog from '../components/ui/Dialog';
 import PageHeader from '../components/ui/PageHeader';
 import SearchInput from '../components/ui/SearchInput';
 import StatusBadge from '../components/ui/StatusBadge';
@@ -6,6 +7,7 @@ import axios from 'axios';
 import Modal from '../components/ui/Modal';
 import CompositionModal from '../components/modals/CompositionModal';
 import { matchesSearch } from '../utils/formatters';
+import { confirmDialog } from '../components/ui/ConfirmDialog';
 
 const API_URL = '/api';
 
@@ -169,7 +171,7 @@ const InventoryCommercial = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('¿Estás seguro de eliminar este servicio del catálogo?')) return;
+    if (!(await confirmDialog({ title: 'Eliminar del catálogo', message: '¿Seguro que quieres eliminar este servicio del catálogo?' }))) return;
     try {
       await axios.post(`${API_URL}/inventory/soft-delete/${id}`, {
         type: 'Commercial',
@@ -305,35 +307,25 @@ const InventoryCommercial = () => {
 
       {/* Sidebar for Edit */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex justify-end">
-          <div className="w-[450px] bg-white h-full shadow-sm flex flex-col animate-in slide-in-from-right duration-300">
-            <div className="h-16 flex items-center justify-between px-6 border-b border-zinc-100">
-              <h3 className="font-semibold  text-sm tracking-wide text-zinc-900">
-                Ajuste de Catálogo
-              </h3>
-              <button onClick={() => setIsModalOpen(false)} className="text-zinc-500 hover:text-zinc-900 transition-colors">
-                <span className="material-symbols-outlined">close</span>
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit} className="flex-1 overflow-auto p-8 flex flex-col gap-8">
-              <div className="flex flex-col gap-2">
-                <label className="text-xs font-semibold  tracking-widest text-zinc-500">Nombre Comercial (Embellecido)</label>
+        <Dialog onClose={() => setIsModalOpen(false)} title={'Ajuste de catálogo'} size="lg">
+            <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+              <div className="flex flex-col">
+                <label className="ui-field-label">Nombre comercial</label>
                 <input required name="nombre_comercial" value={formData.nombre_comercial} onChange={handleInputChange} className="h-11 px-4 border border-zinc-100 rounded-sm focus:border-primary outline-none transition-all font-bold text-lg" />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
-                  <div className="flex flex-col gap-2">
-                    <label className="text-xs font-semibold  tracking-widest text-zinc-500">Precio Renta Sugerido</label>
+                  <div className="flex flex-col">
+                    <label className="ui-field-label">Precio de renta sugerido</label>
                     <input required type="number" name="valor_alquiler" value={formData.valor_alquiler} onChange={handleInputChange} className="h-11 px-4 border border-zinc-100 rounded-sm focus:border-primary outline-none text-xl font-semibold text-primary" />
                   </div>
-                  <div className="flex flex-col gap-2">
-                    <label className="text-xs font-semibold  tracking-widest text-zinc-500">Costo Base Proveedor</label>
+                  <div className="flex flex-col">
+                    <label className="ui-field-label">Costo base del proveedor</label>
                     <input type="number" name="vendorCost" value={formData.vendorCost} onChange={handleInputChange} className="h-11 px-4 border border-zinc-100 rounded-sm focus:border-primary outline-none text-xl font-semibold text-zinc-500 bg-zinc-50" />
                   </div>
               </div>
 
-              <div className="flex items-center gap-3 p-4 bg-zinc-50 rounded border border-zinc-100">
+              <div className="flex items-center gap-3 px-4 py-3 bg-zinc-50 rounded-lg border border-border-color">
                   <input
                     type="checkbox"
                     id="isExternalEdit"
@@ -342,56 +334,56 @@ const InventoryCommercial = () => {
                     className="size-5 accent-blue-500 rounded border-zinc-300"
                   />
                   <div>
-                      <label htmlFor="isExternalEdit" className="text-xs font-semibold text-zinc-900 uppercase cursor-pointer">Servicio de Terceros (Externo)</label>
-                      <p className="text-xs font-bold text-zinc-500 italic mt-0.5">Activa este check para servicios que no requieren stock físico de bodega.</p>
+                      <label htmlFor="isExternalEdit" className="text-sm font-semibold text-text-dark cursor-pointer">Servicio de terceros (externo)</label>
+                      <p className="text-xs text-text-muted mt-0.5">Activa este check para servicios que no requieren stock físico de bodega.</p>
                   </div>
               </div>
 
               {!formData.isExternal && (
                 <>
-                  <div className="bg-zinc-50 p-6 rounded border border-zinc-100 space-y-4">
-                    <h4 className="text-xs font-semibold  tracking-widest text-zinc-500 mb-4 border-b border-zinc-200 pb-2">Estado Operacional (Sincronizado con Bodega)</h4>
-                    <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <span className="ui-field-label">Estado operacional (sincronizado con bodega)</span>
+                      <div className="grid grid-cols-3 gap-2">
                         {['ACTIVO', 'MANTENIMIENTO', 'DANADO'].map(est => (
                           <button
                             key={est}
                             type="button"
                             onClick={() => setFormData({...formData, estado: est})}
-                            className={`py-2 text-xs font-semibold rounded-sm border transition-all ${
-                              formData.estado === est ? 'bg-primary border-zinc-900 text-white shadow-sm' : 'bg-white border-zinc-100 text-zinc-500 hover:border-zinc-300'
-                            }`}
+                            className={`ui-btn ${formData.estado === est ? 'ui-btn-primary' : 'ui-btn-secondary'}`}
+                            style={{ padding: '0 8px', fontSize: 12 }}
                           >
-                            {est}
+                            {{ ACTIVO: 'Activo', MANTENIMIENTO: 'Mantenim.', DANADO: 'Dañado' }[est]}
                           </button>
                         ))}
+                      </div>
                     </div>
-                  </div>
-
-                  <div className="bg-primary p-6 rounded flex flex-col gap-4 shadow-md">
-                    <h4 className="text-xs font-semibold  tracking-widest text-zinc-500">Existencias Disponibles</h4>
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="flex flex-col gap-1">
-                          <span className="text-xs font-semibold text-zinc-500 ">Clase A</span>
-                          <input type="number" name="claseA" value={formData.claseA} onChange={handleInputChange} className="bg-zinc-800 border-none text-white text-lg font-semibold px-3 py-1 rounded w-full" />
-                        </div>
-                        <div className="flex flex-col gap-1">
-                          <span className="text-xs font-semibold text-zinc-500 ">Clase B</span>
-                          <input type="number" name="claseB" value={formData.claseB} onChange={handleInputChange} className="bg-zinc-800 border-none text-white text-lg font-semibold px-3 py-1 rounded w-full" />
-                        </div>
+                    <div>
+                      <span className="ui-field-label">Existencias disponibles</span>
+                      <div className="grid grid-cols-2 gap-2">
+                        <label className="flex items-center gap-2 text-sm text-text-muted">
+                          A
+                          <input type="number" name="claseA" value={formData.claseA} onChange={handleInputChange} />
+                        </label>
+                        <label className="flex items-center gap-2 text-sm text-text-muted">
+                          B
+                          <input type="number" name="claseB" value={formData.claseB} onChange={handleInputChange} />
+                        </label>
+                      </div>
+                      <p className="text-xs text-text-muted mt-1.5">Cualquier cambio en cantidades impacta el stock de Bodega.</p>
                     </div>
-                    <p className="text-xs text-zinc-500 font-bold italic">* Cualquier cambio en cantidades impactará el stock de Bodega.</p>
                   </div>
                 </>
               )}
 
-              <div className="mt-auto flex gap-4 pt-10">
-                <button type="submit" className="flex-1 h-12 bg-primary text-white font-semibold  text-xs tracking-widest rounded-sm hover:opacity-90 shadow-md transition-all">
-                  Guardar Cambios Comerciales
+              <div className="flex justify-end gap-2 pt-5 border-t border-border-color">
+                <button type="button" onClick={() => setIsModalOpen(false)} className="ui-btn ui-btn-secondary">Cancelar</button>
+                <button type="submit" className="ui-btn ui-btn-primary">
+                  Guardar cambios
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </Dialog>
       )}
     </main>
   );
