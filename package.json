@@ -17,7 +17,8 @@
     "db:check": "npm run db:check --workspace=server",
     "permisos:matriz": "node scripts/permission-matrix.mjs",
     "lint": "npm run lint --workspace=client",
-    "test:e2e": "node scripts/run-e2e.mjs"
+    "test:e2e": "node scripts/run-e2e.mjs",
+    "cobertura": "node scripts/coverage.mjs"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

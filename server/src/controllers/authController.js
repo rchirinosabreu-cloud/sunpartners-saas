@@ -29,6 +29,12 @@ const login = async (req, res) => {
       return res.status(401).json({ message: 'Credenciales inválidas' });
     }
 
+    // Una cuenta desactivada no entra. Mismo aviso que una contraseña errada, para no revelar que la cuenta existe.
+    if (user.isActive === false) {
+      console.warn(`Intento de login fallido: Cuenta desactivada (${identifier})`);
+      return res.status(401).json({ message: 'Credenciales inválidas' });
+    }
+
     const jwtSecret = process.env.JWT_SECRET;
     if (!jwtSecret && process.env.NODE_ENV === 'production') {
       throw new Error('JWT_SECRET is not defined in production');

@@ -2,13 +2,17 @@
 // entrar, crear una cotización con externo, equipo, composición y personal, guardarla, bajar el PDF y abrir el portal del cliente.
 // Necesita el cliente compilado (npm run build). Crea sus propios datos con nombres únicos y no borra nada.
 import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { mkdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
 import { launchBrowser } from './fixtures/browser.mjs';
 
-assert.ok(process.env.DATABASE_URL, 'Falta DATABASE_URL: este recorrido usa una base PostgreSQL real.');
+const require = createRequire(import.meta.url);
+const { testDatabaseName } = require('../../server/src/utils/testDatabase.js');
+// Escribe datos: solo corre contra una base de pruebas (nombre terminado en _ci, _test o e2e), nunca producción ni demo.
+assert.ok(testDatabaseName(), 'DATABASE_URL debe apuntar a una base de pruebas (nombre terminado en _ci, _test o e2e).');
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)), '..');
 const outputDir = resolve(root, 'output/e2e');
 mkdirSync(outputDir, { recursive: true });
