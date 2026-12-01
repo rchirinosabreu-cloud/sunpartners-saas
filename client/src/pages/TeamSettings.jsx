@@ -6,6 +6,13 @@ import { toTitleCase } from '../utils/formatters';
 import SharedUserAvatar from '../components/SharedUserAvatar';
 import { useAuth } from '../context/AuthContext';
 
+const EMPTY_CATALOG = { modules: [], extras: [], presets: {} };
+const ROLE_HINTS = {
+  ADMIN: 'Entra a todo y es quien administra el equipo y los ajustes.',
+  EDITOR: 'Propone cotizaciones, tareas, bodega, catálogo, clientes y equipo.',
+  CONSULTOR: 'Propone tareas, bodega, catálogo y clientes.'
+};
+
 const TeamSettings = () => {
   const { user: currentUser } = useAuth();
   const [users, setUsers] = useState([]);
@@ -18,6 +25,9 @@ const TeamSettings = () => {
   const [uploadingId, setUploadingId] = useState(null);
   const fileInputRef = useRef(null);
   const [selectedTargetUser, setSelectedTargetUser] = useState(null);
+  // Catálogo de casillas y lo que propone cada rol: lo entrega el servidor para que haya una sola lista.
+  const [catalog, setCatalog] = useState(EMPTY_CATALOG);
+  const [permissions, setPermissions] = useState({});
 
   const isAdmin = currentUser?.role === 'ADMIN';
   const isMasterAdmin = currentUser?.email === 'admin@sunpartners.com' || currentUser?.username === 'admin';
@@ -35,12 +45,49 @@ const TeamSettings = () => {
 
   useEffect(() => {
     fetchUsers();
+    axios.get('/api/users/permission-catalog', { withCredentials: true })
+      .then((res) => setCatalog({ ...EMPTY_CATALOG, ...res.data }))
+      .catch((e) => console.error(e));
   }, []);
+
+  const isAdminRole = formData.role === 'ADMIN';
+  const isChecked = (key) => isAdminRole || permissions[key] === true;
+  const extraAvailable = (extra) => isAdminRole || extra.requires.some((key) => permissions[key] === true);
+
+  // Al cambiar el rol se proponen sus casillas; después se ajustan una por una.
+  const handleRoleChange = (role) => {
+    setFormData({ ...formData, role });
+    setPermissions({ ...(catalog.presets[role] || {}) });
+  };
+
+  const togglePermission = (key) => {
+    const next = { ...permissions, [key]: !permissions[key] };
+    // Una casilla extra se apaga si se quita el módulo del que depende.
+    for (const extra of catalog.extras) {
+      if (!extra.requires.some((required) => next[required])) next[extra.key] = false;
+    }
+    setPermissions(next);
+  };
+
+  const openCreate = () => {
+    setEditingUser(null);
+    setFormData({ nombre: '', username: '', position: '', email: '', password: '', role: 'EDITOR', department: 'ADMINISTRACION', isActive: true });
+    setPermissions({ ...(catalog.presets.EDITOR || {}) });
+    setIsModalOpen(true);
+  };
+
+  const openEdit = (u) => {
+    const { permissions: current, ...rest } = u;
+    setEditingUser(u);
+    setFormData({ ...rest, password: '' });
+    setPermissions({ ...(current || catalog.presets[u.role] || {}) });
+    setIsModalOpen(true);
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      const dataToSubmit = { ...formData };
+      const dataToSubmit = { ...formData, modulePermissions: permissions };
       if (editingUser && !dataToSubmit.password) {
         delete dataToSubmit.password;
       }
@@ -60,7 +107,8 @@ const TeamSettings = () => {
 
   const handleToggleStatus = async (user) => {
     try {
-      await axios.put(`/api/users/${user.id}`, { ...user, isActive: !user.isActive }, { withCredentials: true });
+      const { permissions: _current, ...rest } = user;
+      await axios.put(`/api/users/${user.id}`, { ...rest, isActive: !user.isActive }, { withCredentials: true });
       fetchUsers();
     } catch (err) {
       console.error(err);
@@ -112,7 +160,7 @@ const TeamSettings = () => {
       {/* User Form Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-zinc-900/60 backdrop-blur-sm">
-          <div className="bg-white border-2 border-primary w-full max-w-lg rounded-xl shadow-2xl overflow-hidden p-8">
+          <div className="bg-white border-2 border-primary w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-xl shadow-2xl p-8">
             <div className="flex items-center justify-between mb-8">
               <h3 className="font-display text-xl font-black tracking-tight text-zinc-900">
                 {editingUser ? 'Editar miembro de equipo' : 'Registrar nuevo miembro'}
@@ -138,8 +186,8 @@ const TeamSettings = () => {
                   <input type="email" autoComplete="new-password" value={formData.email} onChange={e => setFormData({ ...formData, email: e.target.value })} className="w-full border-2 border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs" />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-black tracking-widest text-zinc-400 mb-1">Rol</label>
-                  <select value={formData.role} onChange={e => setFormData({ ...formData, role: e.target.value })} className="w-full border-2 border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs">
+                  <label className="block text-[10px] font-black tracking-widest text-zinc-400 mb-1">Rol de permisos</label>
+                  <select data-testid="team-role" value={formData.role} onChange={e => handleRoleChange(e.target.value)} className="w-full border-2 border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs">
                     <option value="ADMIN">ADMIN</option>
                     <option value="EDITOR">EDITOR</option>
                     <option value="CONSULTOR">CONSULTOR</option>
@@ -154,6 +202,48 @@ const TeamSettings = () => {
                     <option value="LOGISTICA_TRANSPORTE">LOGÍSTICA / TRANSPORTE</option>
                     <option value="COMERCIAL">COMERCIAL</option>
                   </select>
+                </div>
+                <div className="col-span-2 rounded-xl border-2 border-zinc-100 bg-zinc-50/60 p-4" data-testid="team-permissions">
+                  <div className="flex items-baseline justify-between gap-4 mb-3">
+                    <label className="block text-[10px] font-black tracking-widest text-zinc-400">Permisos por módulo</label>
+                    <p className="text-[10px] font-semibold text-zinc-400 text-right">{ROLE_HINTS[formData.role]}</p>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    {catalog.modules.map((module) => (
+                      <label key={module.key} className={`flex items-center gap-2 rounded-lg border-2 bg-white px-3 py-2.5 text-xs font-bold transition-all ${isChecked(module.key) ? 'border-primary/40 text-zinc-900' : 'border-zinc-100 text-zinc-500'} ${isAdminRole ? 'cursor-default' : 'cursor-pointer hover:border-primary/40'}`}>
+                        <input
+                          type="checkbox"
+                          data-permission={module.key}
+                          className="h-4 w-4 accent-[#5486A1]"
+                          checked={isChecked(module.key)}
+                          disabled={isAdminRole}
+                          onChange={() => togglePermission(module.key)}
+                        />
+                        {module.label}
+                      </label>
+                    ))}
+                  </div>
+                  <div className="mt-3 space-y-2">
+                    {catalog.extras.filter(extraAvailable).map((extra) => (
+                      <label key={extra.key} className={`flex items-start gap-2 rounded-lg border-2 px-3 py-2.5 text-xs font-bold transition-all ${isChecked(extra.key) ? 'border-[#FBAE17]/60 bg-[#FBAE17]/10 text-zinc-900' : 'border-zinc-100 bg-white text-zinc-500'} ${isAdminRole ? 'cursor-default' : 'cursor-pointer hover:border-[#FBAE17]/60'}`}>
+                        <input
+                          type="checkbox"
+                          data-permission={extra.key}
+                          className="mt-0.5 h-4 w-4 accent-[#FBAE17]"
+                          checked={isChecked(extra.key)}
+                          disabled={isAdminRole}
+                          onChange={() => togglePermission(extra.key)}
+                        />
+                        <span>
+                          {extra.label}
+                          {extra.hint && <span className="block text-[10px] font-semibold text-zinc-400">{extra.hint}</span>}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                  {isAdminRole && (
+                    <p className="mt-3 text-[10px] font-semibold text-zinc-400">Un administrador entra a todo; sus casillas no se pueden desmarcar.</p>
+                  )}
                 </div>
                 <div className="col-span-2">
                   <label className="block text-[10px] font-black  tracking-widest text-zinc-400 mb-1">
@@ -180,7 +270,7 @@ const TeamSettings = () => {
         </div>
         {isAdmin && (
           <button
-            onClick={() => { setEditingUser(null); setFormData({ nombre: '', username: '', position: '', email: '', password: '', role: 'EDITOR', department: 'ADMINISTRACION', isActive: true }); setIsModalOpen(true); }}
+            onClick={openCreate}
             className="flex items-center gap-3 bg-zinc-900 text-white px-6 py-3 rounded-lg text-[11px] font-black tracking-widest hover:bg-zinc-800 transition-all shadow-lg"
           >
             <span className="material-symbols-outlined text-[18px]">person_add</span>
@@ -263,7 +353,8 @@ const TeamSettings = () => {
                 <td className="px-6 py-5 text-right">
                    {isAdmin && (
                      <button
-                       onClick={() => { setEditingUser(u); setFormData({ ...u, password: '' }); setIsModalOpen(true); }}
+                       onClick={() => openEdit(u)}
+                       data-testid={`team-edit-${u.username}`}
                        className="w-8 h-8 flex items-center justify-center rounded-lg text-zinc-300 hover:text-primary hover:bg-primary/5 transition-all"
                      >
                        <span className="material-symbols-outlined text-[20px]">edit_note</span>

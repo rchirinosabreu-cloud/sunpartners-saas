@@ -2,7 +2,8 @@ const express = require('express');
 const router = express.Router();
 const multer = require('multer');
 const userController = require('../controllers/userController');
-const { authMiddleware, adminMiddleware } = require('../middleware/auth');
+const { authMiddleware } = require('../middleware/auth');
+const { requirePermission, requireAdmin, todoElEquipo } = require('../permissions');
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -16,10 +17,12 @@ const upload = multer({
   }
 });
 
-router.get('/', authMiddleware, userController.getAll);
-router.post('/', authMiddleware, adminMiddleware, userController.create);
-router.put('/:id', authMiddleware, adminMiddleware, userController.update);
-router.post('/profile-picture', authMiddleware, upload.single('foto'), userController.uploadProfilePicture);
-router.post('/:id/profile-picture', authMiddleware, upload.single('foto'), userController.uploadProfilePicture);
+// La lista del equipo la usa toda la plataforma (responsables de tareas, consultores de una cotización).
+router.get('/', authMiddleware, todoElEquipo, userController.getAll);
+router.get('/permission-catalog', authMiddleware, todoElEquipo, userController.permissionCatalog);
+router.post('/', authMiddleware, requireAdmin, userController.create);
+router.put('/:id', authMiddleware, requireAdmin, userController.update);
+router.post('/profile-picture', authMiddleware, todoElEquipo, upload.single('foto'), userController.uploadProfilePicture);
+router.post('/:id/profile-picture', authMiddleware, todoElEquipo, upload.single('foto'), userController.uploadProfilePicture);
 
 module.exports = router;

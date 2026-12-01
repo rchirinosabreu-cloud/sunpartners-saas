@@ -15,6 +15,7 @@ import {
 } from '@floating-ui/react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { can } from '../lib/permissions';
 import Modal from '../components/ui/Modal';
 import { toTitleCase, matchesSearch } from '../utils/formatters';
 import SharedUserAvatar from '../components/SharedUserAvatar';
@@ -202,7 +203,7 @@ const QuotationList = () => {
 
     const isActive = activePopover?.id === quotation.id;
 
-    const hasStatusEditPermission = user?.role === 'ADMIN' || user?.id === quotation.consultantId;
+    const hasStatusEditPermission = can(user, 'cotizaciones-todas') || user?.id === quotation.consultantId;
 
     return (
       <span
@@ -365,7 +366,7 @@ const QuotationList = () => {
                   </td>
                   <td className="px-6 py-5 text-right">
                     <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                      {user?.role === 'ADMIN' && (
+                      {can(user, 'cotizaciones-todas') && (
                         <button
                           title={activeTab === 'active' ? 'Archivar cotización' : 'Desarchivar cotización'}
                           onClick={(e) => {

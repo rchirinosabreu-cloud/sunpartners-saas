@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { NavLink, useNavigate, Outlet, useLocation, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { can } from '../lib/permissions';
 import axios from 'axios';
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
@@ -107,16 +108,16 @@ const AppLayout = () => {
 
   const menuItems = [
     { to: '/', icon: 'dashboard', label: 'Ojo al Dato' },
-    { to: '/cotizaciones', icon: 'receipt_long', label: 'Cotizaciones', roles: ['ADMIN', 'EDITOR'] },
-    { to: '/tasks', icon: 'view_kanban', label: 'Tasks' },
-    { to: '/inventario', icon: 'warehouse', label: 'Bodega' },
-    { to: '/comercial', icon: 'shopping_cart', label: 'Catálogo' },
-    { to: '/clientes', icon: 'group', label: 'Clientes' },
-    { to: '/equipo', icon: 'badge', label: 'Equipo', roles: ['ADMIN', 'EDITOR'] },
+    { to: '/cotizaciones', icon: 'receipt_long', label: 'Cotizaciones', permission: 'cotizaciones' },
+    { to: '/tasks', icon: 'view_kanban', label: 'Tasks', permission: 'tareas' },
+    { to: '/inventario', icon: 'warehouse', label: 'Bodega', permission: 'inventario' },
+    { to: '/comercial', icon: 'shopping_cart', label: 'Catálogo', permission: 'comercial' },
+    { to: '/clientes', icon: 'group', label: 'Clientes', permission: 'clientes' },
+    { to: '/equipo', icon: 'badge', label: 'Equipo', permission: 'equipo' },
   ];
 
   const filteredMenuItems = menuItems.filter(item =>
-    !item.roles || item.roles.includes(user?.role)
+    !item.permission || can(user, item.permission)
   );
 
   return (

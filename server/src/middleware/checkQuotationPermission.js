@@ -1,17 +1,17 @@
 const prisma = require('../db');
+const { hasPermission } = require('../permissions');
 
 const checkQuotationPermission = async (req, res, next) => {
   try {
     const { id } = req.params;
     const userId = req.userId;
-    const userRole = req.userRole;
 
     if (!id) {
       return res.status(400).json({ error: 'ID de cotización es requerido' });
     }
 
-    // Role hierarchy optimization: ADMIN has full access.
-    if (userRole === 'ADMIN') {
+    // Administradores y quien tenga la casilla «cotizaciones de cualquier persona» editan todas.
+    if (hasPermission(req.user, 'cotizaciones-todas')) {
       return next();
     }
 

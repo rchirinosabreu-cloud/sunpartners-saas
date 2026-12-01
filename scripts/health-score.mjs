@@ -31,7 +31,7 @@ export const AGENT_FOLDER_LIMIT = 3;
 // Las únicas rutas que pueden responder sin sesión: entrar, salir y la cotización que el cliente abre con su enlace.
 export const PUBLIC_ROUTES = [/^POST \/api\/auth\/(login|logout)$/, /^(GET|POST) \/api\/quotations\/public\/:hash(\/(approve|formalize|reject))?$/];
 // Lo que cuenta como declarar el rol de una ruta. `todoElEquipo` es la forma de decir a propósito «cualquier rol».
-const ROLE_GUARD = /checkRole\(|adminMiddleware|checkQuotationPermission|todoElEquipo|userRole\s*[!=]==/;
+const ROLE_GUARD = /checkRole\(|requirePermission\(|requireAdmin|adminMiddleware|checkQuotationPermission|todoElEquipo|userRole\s*[!=]==/;
 
 const SOURCE_EXTENSIONS = new Set(['.js', '.jsx', '.mjs']);
 const SOURCE_FOLDERS = ['client/src', 'server/src'];
@@ -64,8 +64,8 @@ export const countLines = (source) => {
  */
 export const parseRoutes = (source, prefix = '') => {
   const text = String(source);
-  // Los atajos del archivo: `const canWrite = checkRole([...])` cuenta como declarar el rol donde se use.
-  const aliases = [...text.matchAll(/const\s+(\w+)\s*=\s*checkRole\(/g)].map((match) => match[1]);
+  // Los atajos del archivo: `const canWrite = requirePermission('clientes')` (o checkRole) cuenta como declarar el rol donde se use.
+  const aliases = [...text.matchAll(/const\s+(\w+)\s*=\s*(?:checkRole|requirePermission)\(/g)].map((match) => match[1]);
   const guard = aliases.length ? new RegExp(`${ROLE_GUARD.source}|\\b(?:${aliases.join('|')})\\b`) : ROLE_GUARD;
   const starts = [...text.matchAll(/^router\.(get|post|put|patch|delete|use)\(\s*(?:(['"`])([^'"`]*)\2)?/gm)];
   const routes = [];

@@ -1,7 +1,8 @@
 const express = require('express');
 const router = express.Router();
 const inventoryController = require('../controllers/inventoryController');
-const { authMiddleware, checkRole } = require('../middleware/auth');
+const { authMiddleware } = require('../middleware/auth');
+const { requirePermission, requireAdmin, todoElEquipo } = require('../permissions');
 const prisma = require('../db');
 const { getActiveInventoryAlerts } = require('../utils/inventoryAlerts');
 
@@ -9,11 +10,15 @@ const { getActiveInventoryAlerts } = require('../utils/inventoryAlerts');
 router.use(authMiddleware);
 
 // Helper for write permissions (v74.0: Consultant can now create/edit)
-const canWrite = checkRole(['ADMIN', 'EDITOR', 'CONSULTOR']);
-const canDelete = checkRole(['ADMIN', 'EDITOR']);
+// Quien arma cotizaciones necesita leer bodega y catálogo aunque no tenga esos módulos.
+const readBodega = requirePermission('inventario', 'cotizaciones');
+const readCommercial = requirePermission('comercial', 'cotizaciones');
+const writeBodega = requirePermission('inventario');
+const writeCommercial = requirePermission('comercial');
+const canDelete = requirePermission('inventario-borrar');
 
 // Inventory Alerts (v67.0: Aggregate supply alerts for Ojo al Dato)
-router.get('/alerts', async (req, res) => {
+router.get('/alerts', todoElEquipo, async (req, res) => {
   try {
     const alerts = await getActiveInventoryAlerts(prisma);
     res.json(alerts);
@@ -24,14 +29,14 @@ router.get('/alerts', async (req, res) => {
 });
 
 // Bodega routes
-router.get('/bodega', inventoryController.getAllBodega);
-router.post('/bodega', canWrite, inventoryController.createBodega);
-router.put('/bodega/:id', canWrite, inventoryController.updateBodega);
+router.get('/bodega', readBodega, inventoryController.getAllBodega);
+router.post('/bodega', writeBodega, inventoryController.createBodega);
+router.put('/bodega/:id', writeBodega, inventoryController.updateBodega);
 
 // Commercial routes
-router.get('/commercial', inventoryController.getAllCommercial);
-router.post('/commercial', canWrite, inventoryController.createCommercial);
-router.put('/commercial/:id', canWrite, inventoryController.updateCommercial);
+router.get('/commercial', readCommercial, inventoryController.getAllCommercial);
+router.post('/commercial', writeCommercial, inventoryController.createCommercial);
+router.put('/commercial/:id', writeCommercial, inventoryController.updateCommercial);
 
 // Soft Delete (Unified)
 router.post('/soft-delete/:id', canDelete, inventoryController.softDelete);
@@ -40,6 +45,6 @@ router.post('/soft-delete/:id', canDelete, inventoryController.softDelete);
 router.delete('/:id', canDelete, inventoryController.softDelete);
 
 // Default to commercial for backward compatibility where needed (like wizard)
-router.get('/', inventoryController.getAllCommercial);
+router.get('/', readCommercial, inventoryController.getAllCommercial);
 
 module.exports = router;

@@ -17,6 +17,8 @@ model User {
   role                 Role        @default(EDITOR)
   department           Department?
   isActive             Boolean     @default(true)
+  // Casillas marcadas en Equipo. null = lo que propone el rol (server/src/permissions.js).
+  modulePermissions    Json?
   fotoPerfilUrl        String?
   createdAt            DateTime    @default(now())
   updatedAt            DateTime    @updatedAt

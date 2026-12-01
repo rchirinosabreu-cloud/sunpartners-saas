@@ -15,6 +15,7 @@ import {
 } from '@floating-ui/react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { can } from '../lib/permissions';
 import { generateQuotationPDF } from '../utils/pdfGenerator';
 import { calculateLineTotal, calculateTotals } from '../utils/quotationUtils';
 import Modal from '../components/ui/Modal';
@@ -286,7 +287,7 @@ const QuotationDetail = () => {
                     ref={refs.setReference}
                     {...getReferenceProps()}
                     onClick={(e) => {
-                      const hasStatusEditPermission = user?.role === 'ADMIN' || user?.id === quotation.consultantId;
+                      const hasStatusEditPermission = can(user, 'cotizaciones-todas') || user?.id === quotation.consultantId;
                       if (hasStatusEditPermission) {
                         e.stopPropagation();
                         setShowStatusPopover(!showStatusPopover);
@@ -298,7 +299,7 @@ const QuotationDetail = () => {
                       quotation.estado === 'REVISION_SOLICITADA' ? 'bg-red-50 border-red-200 text-red-600' :
                       quotation.estado === 'ACCEPTED_PENDING_OC' ? 'bg-amber-50 border-amber-200 text-amber-600' :
                       'bg-zinc-50 border-zinc-200 text-zinc-500'
-                    } ${ (user?.role === 'ADMIN' || user?.id === quotation.consultantId) ? 'cursor-pointer hover:ring-2 ring-primary/20 transition-all' : '' }`}
+                    } ${ (can(user, 'cotizaciones-todas') || user?.id === quotation.consultantId) ? 'cursor-pointer hover:ring-2 ring-primary/20 transition-all' : '' }`}
                   >
                     {
                       quotation.estado === 'REVISION_SOLICITADA' ? 'CAMBIOS SOLICITADOS' :
@@ -384,9 +385,9 @@ const QuotationDetail = () => {
              )}
 
              <button
-              disabled={!!quotation.archivedAt || (user?.role === 'CONSULTOR' && quotation.consultantId !== user?.id)}
+              disabled={!!quotation.archivedAt || (!can(user, 'cotizaciones-todas') && quotation.consultantId !== user?.id)}
               onClick={() => navigate(`/cotizaciones/editar/${id}`)}
-              className={`btn-action bg-primary text-white hover:opacity-90 ${(quotation.archivedAt || (user?.role === 'CONSULTOR' && quotation.consultantId !== user?.id)) ? 'opacity-50 cursor-not-allowed' : ''}`}
+              className={`btn-action bg-primary text-white hover:opacity-90 ${(quotation.archivedAt || (!can(user, 'cotizaciones-todas') && quotation.consultantId !== user?.id)) ? 'opacity-50 cursor-not-allowed' : ''}`}
              >
                <span className="material-symbols-outlined">edit</span>
                EDITAR

@@ -1,4 +1,5 @@
 const prisma = require('../db');
+const { hasPermission } = require('../permissions');
 const crypto = require('crypto');
 const { PutObjectCommand } = require('@aws-sdk/client-s3');
 const { s3Client, BUCKET_NAME, getSignedUrlHelper } = require('../utils/s3Client');
@@ -20,7 +21,8 @@ exports.getAll = async (req, res) => {
     const where = {};
 
     // v60.8: Flexible retrieval for Admins and Ownership filter for Consultants
-    if (req.userRole === 'CONSULTOR') {
+    // Un consultor ve solo las suyas, salvo que tenga la casilla «cotizaciones de cualquier persona».
+    if (req.userRole === 'CONSULTOR' && !hasPermission(req.user, 'cotizaciones-todas')) {
         where.consultantId = req.userId;
     }
 
