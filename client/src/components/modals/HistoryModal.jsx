@@ -61,7 +61,7 @@ const HistoryModal = ({ isOpen, onClose }) => {
         {/* Filters */}
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-1">
-            <label htmlFor="history-day" className="text-xs font-bold text-zinc-500 uppercase tracking-widest">Filtrar por Día</label>
+            <label htmlFor="history-day" className="ui-field-label">Filtrar por Día</label>
             <input
               id="history-day"
               type="date"
@@ -72,7 +72,7 @@ const HistoryModal = ({ isOpen, onClose }) => {
             />
           </div>
           <div className="space-y-1">
-            <label htmlFor="history-worker" className="text-xs font-bold text-zinc-500 uppercase tracking-widest">Miembro</label>
+            <label htmlFor="history-worker" className="ui-field-label">Miembro</label>
             <select
               id="history-worker"
               className="w-full text-xs p-2 rounded-lg border border-zinc-100 bg-zinc-50"
