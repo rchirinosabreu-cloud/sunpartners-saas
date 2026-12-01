@@ -17,7 +17,8 @@ const resumen = (lineas) => lineas.map((l) => `${l.cuenta}:${l.debito}/${l.credi
 describe('motor contable de tesorería', () => {
   it('cada tipo de documento cuadra débitos con créditos', () => {
     for (const tipo of TIPOS_DOCUMENTO) {
-      const lineas = generarAsientos(doc({ tipo, subtotal: 100, iva: 19, retencion: 4, total: 119 }), { cuentas: CUENTAS, cuentaCaja: '111003', tipoCobro: 'F' });
+      const extra = tipo === 'TR' ? { cuentaDestino: '1105' } : tipo === 'CG' ? { lineas: [{ cuenta: '5105', debito: 119, credito: 0 }, { cuenta: '111003', debito: 0, credito: 119 }] } : {};
+      const lineas = generarAsientos(doc({ tipo, subtotal: 100, iva: 19, retencion: 4, total: 119, ...extra }), { cuentas: CUENTAS, cuentaCaja: '111003', tipoCobro: 'F' });
       expect(sum(lineas, 'debito')).toBe(sum(lineas, 'credito'));
     }
   });
@@ -75,5 +76,20 @@ describe('motor contable de tesorería', () => {
   it('rechaza una cuenta que no existe o un tipo desconocido', () => {
     expect(() => generarAsientos(doc({ tipo: 'CI', total: 10 }), { cuentas: CUENTAS, cuentaCaja: '999999' })).toThrow(/Cuenta/);
     expect(() => generarAsientos(doc({ tipo: 'XX', total: 10 }), { cuentas: CUENTAS })).toThrow(/Tipo/);
+  });
+
+  it('un traslado saca de una cuenta y entra en otra, sin tercero', () => {
+    const lineas = generarAsientos(doc({ tipo: 'TR', total: 500, cuentaDestino: '1105' }), { cuentas: CUENTAS, cuentaCaja: '111003' });
+    expect(resumen(lineas)).toEqual(['1105:500/0', '111003:0/500']);
+    expect(lineas.every((l) => l.terceroId === null)).toBe(true);
+    expect(() => generarAsientos(doc({ tipo: 'TR', total: 500, cuentaDestino: '111003' }), { cuentas: CUENTAS, cuentaCaja: '111003' })).toThrow(/destino/);
+  });
+
+  it('un comprobante general exige cuentas del plan y que cuadre', () => {
+    const buenas = [{ cuenta: '5105', debito: 80, credito: 0 }, { cuenta: '2335', debito: 0, credito: 80 }];
+    expect(resumen(generarAsientos(doc({ tipo: 'CG', lineas: buenas }), { cuentas: CUENTAS }))).toEqual(['5105:80/0', '2335:0/80']);
+    expect(() => generarAsientos(doc({ tipo: 'CG', lineas: [buenas[0], { cuenta: '2335', debito: 0, credito: 70 }] }), { cuentas: CUENTAS })).toThrow(/no cuadra/);
+    expect(() => generarAsientos(doc({ tipo: 'CG', lineas: [buenas[0], { cuenta: '9999', debito: 0, credito: 80 }] }), { cuentas: CUENTAS })).toThrow(/no encontrada/);
+    expect(() => generarAsientos(doc({ tipo: 'CG', lineas: [buenas[0]] }), { cuentas: CUENTAS })).toThrow(/dos líneas/);
   });
 });

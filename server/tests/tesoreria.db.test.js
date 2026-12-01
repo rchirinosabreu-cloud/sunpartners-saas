@@ -90,4 +90,42 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     expect(guardado.esProveedor).toBe(true);
     expect(guardado.razon_social).toBe(`Cliente tesorería ${stamp}`);
   });
+
+  it('la cartera reparte lo pendiente por edades y aplica los abonos a lo más viejo', async () => {
+    const otro = await prisma.client.create({ data: { razon_social: `Cartera ${stamp}` } });
+    const post = (cuerpo) => como(adminCookie, 'post', '/api/tesoreria/documentos').send({ terceroId: otro.id, ...cuerpo });
+    const hace = (dias) => new Date(Date.now() - dias * 86400000).toISOString().slice(0, 10);
+    await post({ tipo: 'FV', fecha: hace(90), subtotal: 300, total: 300, tipoCobro: 'R' });
+    await post({ tipo: 'FV', fecha: hace(45), subtotal: 200, total: 200, tipoCobro: 'R' });
+    await post({ tipo: 'FV', fecha: hace(5), subtotal: 100, total: 100, tipoCobro: 'R' });
+    await post({ tipo: 'CI', fecha: hace(1), total: 350, cuentaCaja: banco });
+    const { body } = await como(adminCookie, 'get', '/api/tesoreria/cartera/cobrar');
+    const fila = body.filas.find((f) => f.terceroId === otro.id);
+    expect(fila).toMatchObject({ mas: 0, d60: 150, d30: 100, total: 250 });
+    expect(body.totales.total).toBeGreaterThanOrEqual(250);
+  });
+
+  it('un traslado mueve plata entre dos cuentas y se ve en sus movimientos; anular y reactivar deshace y rehace', async () => {
+    const destino = (await como(adminCookie, 'post', '/api/tesoreria/cuentas').send({ nombre: `Destino ${stamp}` })).body.codigo;
+    const inicial = (await saldos())[banco];
+    const traslado = await como(adminCookie, 'post', '/api/tesoreria/documentos').send({ tipo: 'TR', fecha: '2026-12-04', total: 120, cuentaCaja: banco, cuentaDestino: destino });
+    expect(traslado.status).toBe(201);
+    expect((await saldos())[destino]).toBeCloseTo(120, 2);
+    const movimientos = await como(adminCookie, 'get', `/api/tesoreria/cuentas/${destino}/movimientos`);
+    expect(movimientos.body.movimientos[0]).toMatchObject({ entra: 120, saldo: 120 });
+    await como(adminCookie, 'post', `/api/tesoreria/documentos/${traslado.body.id}/anular`).send({ motivo: 'Error' });
+    expect((await saldos())[banco]).toBeCloseTo(inicial, 2);
+    expect((await como(adminCookie, 'post', `/api/tesoreria/documentos/${traslado.body.id}/reactivar`)).status).toBe(201);
+    expect((await saldos())[destino]).toBeCloseTo(120, 2);
+    expect((await como(adminCookie, 'post', '/api/tesoreria/documentos').send({ tipo: 'TR', fecha: '2026-12-04', total: 10, cuentaCaja: banco, cuentaDestino: banco })).status).toBe(400);
+  });
+
+  it('un comprobante general guarda las líneas escritas a mano solo si cuadran', async () => {
+    const lineas = [{ cuenta: '5105', debito: 75, credito: 0, descripcion: 'Ajuste' }, { cuenta: banco, debito: 0, credito: 75 }];
+    const bueno = await como(adminCookie, 'post', '/api/tesoreria/documentos').send({ tipo: 'CG', fecha: '2026-12-05', lineas, detalle: 'Ajuste manual' });
+    expect(bueno.status).toBe(201);
+    expect(bueno.body.total).toBe(75);
+    const malo = await como(adminCookie, 'post', '/api/tesoreria/documentos').send({ tipo: 'CG', fecha: '2026-12-05', lineas: [lineas[0], { cuenta: banco, debito: 0, credito: 70 }] });
+    expect(malo.status).toBe(400);
+  });
 });

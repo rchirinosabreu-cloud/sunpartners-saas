@@ -25,6 +25,10 @@ router.post('/cuentas', authMiddleware, puede, ruta((req) => tesoreria.crearCuen
 router.get('/documentos', authMiddleware, puede, ruta((req) => tesoreria.listarDocumentos(req.query)));
 router.post('/documentos', authMiddleware, puede, ruta((req) => tesoreria.crearDocumento(req.body || {}, req.userId)));
 router.post('/documentos/:id/anular', authMiddleware, puede, ruta((req) => tesoreria.anularDocumento(req.params.id, req.body?.motivo)));
+router.post('/documentos/:id/reactivar', authMiddleware, puede, ruta((req) => tesoreria.reactivarDocumento(req.params.id)));
+router.get('/cartera/:lado', authMiddleware, puede, ruta((req) => tesoreria.cartera(req.params.lado === 'pagar' ? 'pagar' : 'cobrar')));
+router.get('/cuentas/:codigo/movimientos', authMiddleware, puede, ruta((req) => tesoreria.movimientosCuenta(req.params.codigo)));
+router.get('/ordenes', authMiddleware, puede, ruta(() => tesoreria.listarOrdenes()));
 router.get('/terceros', authMiddleware, puede, ruta(() => tesoreria.listarTerceros()));
 router.put('/terceros/:id', authMiddleware, puede, ruta((req) => tesoreria.actualizarPapeles(req.params.id, req.body || {})));
 

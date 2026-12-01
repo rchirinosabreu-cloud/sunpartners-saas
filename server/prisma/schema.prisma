@@ -433,6 +433,8 @@ model DocumentoContable {
   tipoImputacion  String?
   anticipoRef     String?
   cuentaCaja      String?
+  // Cuenta que recibe en un traslado entre cuentas propias.
+  cuentaDestino   String?
   anulado         Boolean        @default(false)
   motivoAnulacion String?
   createdById     String?

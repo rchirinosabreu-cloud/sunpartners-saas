@@ -96,7 +96,17 @@ const crearDocumento = async (input, userId) => {
   const iva = numero(input.iva, 'El IVA');
   const retencion = numero(input.retencion, 'La retención');
   const total = numero(input.total, 'El total');
-  if (total <= 0 && subtotal <= 0) throw new TesoreriaError('El documento necesita un valor.');
+  const manuales = tipo === 'CG' && Array.isArray(input.lineas)
+    ? input.lineas.slice(0, 60).map((l) => ({
+      cuenta: String(l.cuenta || ''),
+      debito: numero(l.debito, 'El débito'),
+      credito: numero(l.credito, 'El crédito'),
+      descripcion: texto(l.descripcion, 200),
+      terceroId: texto(l.terceroId, 60)
+    })).filter((l) => l.debito > 0 || l.credito > 0)
+    : [];
+  const totalManual = redondear(manuales.reduce((s, l) => s + l.debito, 0));
+  if (total <= 0 && subtotal <= 0 && totalManual <= 0) throw new TesoreriaError('El documento necesita un valor.');
 
   const terceroId = texto(input.terceroId, 60);
   if (terceroId && !(await prisma.client.findFirst({ where: { id: terceroId }, select: { id: true } }))) throw new TesoreriaError('El tercero no existe.');
@@ -107,6 +117,7 @@ const crearDocumento = async (input, userId) => {
   const cuentaCaja = texto(input.cuentaCaja, 10);
   if (cuentaCaja && !esCuentaCaja(cuentaCaja)) throw new TesoreriaError('La cuenta de caja o banco no es válida.');
 
+  const cuentaDestino = texto(input.cuentaDestino, 10);
   const cuentas = await prisma.cuentaContable.findMany();
   const documento = {
     tipo,
@@ -115,15 +126,16 @@ const crearDocumento = async (input, userId) => {
     subtotal,
     iva,
     retencion,
-    total: total || redondear(subtotal + iva),
+    total: total || totalManual || redondear(subtotal + iva),
     detalle: texto(input.detalle, 500),
     tipoImputacion: imputacion,
     anticipoRef: texto(input.anticipoRef, 60),
-    cuentaCaja
+    cuentaCaja,
+    cuentaDestino: tipo === 'TR' ? cuentaDestino : null
   };
   let lineas;
   try {
-    lineas = generarAsientos(documento, { cuentas, cuentaCaja, tipoCobro: input.tipoCobro || tipoCobroDe(quotation) });
+    lineas = generarAsientos({ ...documento, lineas: manuales }, { cuentas, cuentaCaja, tipoCobro: input.tipoCobro || tipoCobroDe(quotation) });
   } catch (error) {
     throw new TesoreriaError(error.message);
   }
@@ -160,6 +172,86 @@ const anularDocumento = async (id, motivo) => {
   if (!documento) throw new TesoreriaError('El documento no existe.', 404);
   if (documento.anulado) throw new TesoreriaError('El documento ya estaba anulado.');
   return prisma.documentoContable.update({ where: { id }, data: { anulado: true, motivoAnulacion: razon } });
+};
+
+const reactivarDocumento = async (id) => {
+  const documento = await prisma.documentoContable.findUnique({ where: { id } });
+  if (!documento) throw new TesoreriaError('El documento no existe.', 404);
+  if (!documento.anulado) throw new TesoreriaError('El documento no está anulado.');
+  return prisma.documentoContable.update({ where: { id }, data: { anulado: false, motivoAnulacion: null } });
+};
+
+const DIA = 24 * 60 * 60 * 1000;
+
+// Cartera por edades. 'cobrar' mira clientes (1305) y 'pagar' proveedores (2335).
+// Los abonos se aplican a los cargos más viejos primero; lo que sobra queda como saldo a favor.
+const cartera = async (lado, hoy = new Date()) => {
+  const cuenta = lado === 'pagar' ? '2335' : '1305';
+  const lineas = await prisma.lineaAsiento.findMany({
+    where: { cuenta, terceroId: { not: null }, documento: { anulado: false } },
+    select: { terceroId: true, debito: true, credito: true, fecha: true },
+    orderBy: { fecha: 'asc' }
+  });
+  const porTercero = new Map();
+  for (const l of lineas) {
+    const cargo = lado === 'pagar' ? l.credito : l.debito;
+    const abono = lado === 'pagar' ? l.debito : l.credito;
+    const t = porTercero.get(l.terceroId) || { cargos: [], abonos: 0 };
+    if (cargo > 0) t.cargos.push({ fecha: l.fecha, valor: cargo });
+    t.abonos += abono;
+    porTercero.set(l.terceroId, t);
+  }
+  const terceros = await prisma.client.findMany({ where: { id: { in: [...porTercero.keys()] } }, select: { id: true, razon_social: true, nit_id: true } });
+  const nombres = new Map(terceros.map((t) => [t.id, t]));
+  const filas = [];
+  const favor = [];
+  for (const [terceroId, t] of porTercero) {
+    let porAplicar = t.abonos;
+    const edades = { d30: 0, d60: 0, mas: 0 };
+    for (const cargo of t.cargos) {
+      const aplicado = Math.min(porAplicar, cargo.valor);
+      porAplicar -= aplicado;
+      const pendiente = cargo.valor - aplicado;
+      if (pendiente <= 0.005) continue;
+      const dias = Math.floor((hoy - cargo.fecha) / DIA);
+      edades[dias <= 30 ? 'd30' : dias <= 60 ? 'd60' : 'mas'] += pendiente;
+    }
+    const total = redondear(edades.d30 + edades.d60 + edades.mas);
+    const base = { terceroId, nombre: nombres.get(terceroId)?.razon_social || 'Tercero sin ficha', nit: nombres.get(terceroId)?.nit_id || null };
+    if (total > 0.005) filas.push({ ...base, d30: redondear(edades.d30), d60: redondear(edades.d60), mas: redondear(edades.mas), total });
+    if (porAplicar > 0.005) favor.push({ ...base, saldo: redondear(porAplicar) });
+  }
+  filas.sort((a, b) => b.total - a.total);
+  const suma = (campo) => redondear(filas.reduce((s, f) => s + f[campo], 0));
+  return { filas, favor, totales: { terceros: filas.length, d30: suma('d30'), d60: suma('d60'), mas: suma('mas'), total: suma('total') } };
+};
+
+// Movimientos de una cuenta de caja o banco, del más reciente al más viejo, con el saldo que iba quedando.
+const movimientosCuenta = async (codigo) => {
+  const cuenta = await prisma.cuentaContable.findUnique({ where: { codigo: String(codigo) } });
+  if (!cuenta || !esCuentaCaja(cuenta.codigo)) throw new TesoreriaError('La cuenta no existe.', 404);
+  const lineas = await prisma.lineaAsiento.findMany({
+    where: { cuenta: cuenta.codigo, documento: { anulado: false } },
+    orderBy: [{ fecha: 'asc' }, { id: 'asc' }],
+    select: { id: true, fecha: true, debito: true, credito: true, descripcion: true, documento: { select: { id: true, tipo: true, numero: true, detalle: true, tercero: { select: { razon_social: true } } } } }
+  });
+  let saldo = 0;
+  const movimientos = lineas.map((l) => {
+    saldo = redondear(saldo + l.debito - l.credito);
+    return { id: l.id, fecha: l.fecha, entra: l.debito, sale: l.credito, saldo, descripcion: l.descripcion, documento: l.documento };
+  }).reverse();
+  return { cuenta, saldo, movimientos };
+};
+
+// Cotizaciones a las que se puede ligar un documento (la orden de servicio de la tesorería anterior).
+const listarOrdenes = async () => {
+  const filas = await prisma.quotation.findMany({
+    where: { consecutivo: { not: null } },
+    orderBy: { consecutivo: 'desc' },
+    take: 800,
+    select: { id: true, consecutivo: true, nombre_evento: true, estado: true, vlrNeto: true, vlrTotal: true, clientId: true, client: { select: { razon_social: true } } }
+  });
+  return filas.map((q) => ({ id: q.id, consecutivo: q.consecutivo, evento: q.nombre_evento, estado: q.estado, clienteId: q.clientId, cliente: q.client?.razon_social || '', tipoCobro: tipoCobroDe(q), subtotal: q.vlrNeto, total: q.vlrTotal }));
 };
 
 // Terceros con su saldo por cobrar (1305) y por pagar (2335).
@@ -218,6 +310,9 @@ const resumen = async (mes) => {
     porCobrar: saldo('1305'),
     porPagar: saldo('2335'),
     anticipos: saldo('1330'),
+    custodia: saldo('2815'),
+    garantias: saldo('2430'),
+    reembolsables: saldo('1380'),
     ivaPorPagar: redondear(saldo('2408') - saldo('2410')),
     ingresosMes: ingresos,
     gastosMes: gastos,
@@ -232,6 +327,10 @@ module.exports = {
   listarDocumentos,
   crearDocumento,
   anularDocumento,
+  reactivarDocumento,
+  cartera,
+  movimientosCuenta,
+  listarOrdenes,
   listarTerceros,
   actualizarPapeles,
   resumen,

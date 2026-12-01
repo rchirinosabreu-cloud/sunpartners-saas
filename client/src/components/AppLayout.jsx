@@ -125,6 +125,7 @@ const AppLayout = () => {
     { to: '/inventario', icon: 'warehouse', label: 'Bodega', permission: 'inventario' },
     { to: '/comercial', icon: 'shopping_cart', label: 'Catálogo', permission: 'comercial' },
     { to: '/clientes', icon: 'group', label: 'Clientes', permission: 'clientes' },
+    { to: '/tesoreria', icon: 'account_balance', label: 'Tesorería', permission: 'tesoreria' },
     { to: '/equipo', icon: 'badge', label: 'Equipo', permission: 'equipo' },
   ];
 

@@ -3,7 +3,7 @@
 // Las reglas siguen las de la tesorería que Sun Partners usaba antes (Qoda), para que
 // los saldos traídos de allá y los que se registren aquí se lean igual.
 
-const TIPOS_DOCUMENTO = Object.freeze(['FV', 'CI', 'FC', 'CE', 'DIV', 'ADV', 'GAR', 'CC', 'OT', 'NC']);
+const TIPOS_DOCUMENTO = Object.freeze(['FV', 'CI', 'FC', 'CE', 'DIV', 'ADV', 'GAR', 'CC', 'OT', 'NC', 'TR', 'CG']);
 
 const NOMBRES_TIPO = Object.freeze({
   FV: 'Factura de venta',
@@ -15,7 +15,9 @@ const NOMBRES_TIPO = Object.freeze({
   GAR: 'Garantía',
   CC: 'Cruce de cuentas',
   OT: 'Obligación tributaria',
-  NC: 'Nota crédito'
+  NC: 'Nota crédito',
+  TR: 'Traslado entre cuentas',
+  CG: 'Comprobante general'
 });
 
 // Imputaciones que ofrece cada tipo en el formulario. La primera es la habitual.
@@ -139,13 +141,27 @@ const generarAsientos = (documento, { cuentas = [], cuentaCaja, tipoCobro } = {}
       break;
     }
 
+    case 'TR': {
+      const destino = String(documento.cuentaDestino || '');
+      if (!esCuentaCaja(destino) || destino === caja) throw new Error('El traslado necesita una cuenta de destino distinta a la de origen.');
+      lineas = [linea(destino, tot, 0, `Traslado desde ${nombreCaja()}`, null), linea(caja, 0, tot, `Traslado hacia ${cuenta(destino).nombre}`, null)];
+      break;
+    }
+
+    case 'CG':
+      // Asiento manual: las líneas las escribe la persona; aquí solo se validan cuentas y cuadre.
+      lineas = (documento.lineas || []).map((l) => linea(l.cuenta, l.debito, l.credito, l.descripcion || 'Comprobante general', l.terceroId || null));
+      if (lineas.length < 2) throw new Error('El comprobante general necesita al menos dos líneas.');
+      if (lineas.some((l) => l.debito > 0 && l.credito > 0)) throw new Error('Una línea no puede llevar débito y crédito a la vez.');
+      break;
+
     default:
       throw new Error(`Tipo de documento no reconocido: ${documento.tipo}`);
   }
 
   // Lo que entra a una cuenta personal del dueño se dispone de inmediato como dividendo
   // anticipado, para que esa cuenta quede en cero y no se lea como caja del negocio.
-  const disposiciones = lineas
+  const disposiciones = (documento.tipo === 'CG' ? [] : lineas)
     .filter((l) => l.debito > 0.01 && cuenta(l.cuenta).personal)
     .flatMap((l) => [
       linea('1345', l.debito, 0, `Dividendo anticipado (${cuenta(l.cuenta).nombre})`),

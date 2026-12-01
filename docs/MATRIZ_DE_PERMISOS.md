@@ -21,6 +21,7 @@ Este documento se genera solo (`npm run permisos:matriz`) a partir de `server/sr
 | Catálogo | `comercial` | Sí | Sí | Sí |
 | Clientes | `clientes` | Sí | Sí | Sí |
 | Equipo | `equipo` | Sí | Sí | No |
+| Tesorería | `tesoreria` | Sí | No | No |
 | Editar y archivar cotizaciones de cualquier persona | `cotizaciones-todas` | Sí | No | No |
 | Borrar productos de bodega y catálogo | `inventario-borrar` | Sí | Sí | No |
 | Borrar clientes | `clientes-borrar` | Sí | No | No |
@@ -94,4 +95,4 @@ Este documento se genera solo (`npm run permisos:matriz`) a partir de `server/sr
 | GET | `/api/users/permission-catalog` | Todo el equipo |
 | POST | `/api/users/profile-picture` | Todo el equipo |
 
-Las casillas se llaman así en pantalla: `cotizaciones` = Cotizaciones; `tareas` = Tasks; `inventario` = Bodega; `comercial` = Catálogo; `clientes` = Clientes; `equipo` = Equipo; `cotizaciones-todas` = Editar y archivar cotizaciones de cualquier persona; `inventario-borrar` = Borrar productos de bodega y catálogo; `clientes-borrar` = Borrar clientes; `tareas-borrar` = Borrar tareas.
+Las casillas se llaman así en pantalla: `cotizaciones` = Cotizaciones; `tareas` = Tasks; `inventario` = Bodega; `comercial` = Catálogo; `clientes` = Clientes; `equipo` = Equipo; `tesoreria` = Tesorería; `cotizaciones-todas` = Editar y archivar cotizaciones de cualquier persona; `inventario-borrar` = Borrar productos de bodega y catálogo; `clientes-borrar` = Borrar clientes; `tareas-borrar` = Borrar tareas.

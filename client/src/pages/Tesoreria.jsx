@@ -1,0 +1,436 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import axios from 'axios';
+import PageHeader from '../components/ui/PageHeader';
+import SearchInput from '../components/ui/SearchInput';
+import StatusBadge from '../components/ui/StatusBadge';
+import Dialog from '../components/ui/Dialog';
+import { confirmDialog } from '../components/ui/ConfirmDialog';
+import NuevoDocumento from '../components/tesoreria/NuevoDocumento';
+import { dinero, fechaCorta, numeroDocumento } from '../components/tesoreria/formato';
+import { matchesSearch, toTitleCase } from '../utils/formatters';
+
+const PESTANAS = [
+  ['documentos', 'Documentos'],
+  ['cobrar', 'Por cobrar'],
+  ['pagar', 'Por pagar'],
+  ['bancos', 'Bancos'],
+  ['terceros', 'Terceros'],
+  ['cuentas', 'Plan de cuentas'],
+];
+const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+const POR_PAGINA = 15;
+const api = (url) => axios.get(`/api/tesoreria/${url}`, { withCredentials: true }).then((r) => r.data);
+
+const Tarjeta = ({ titulo, valor, nota, alerta }) => (
+  <div className="ui-card p-4">
+    <p className="ui-label">{titulo}</p>
+    <p className={`mt-2 text-xl font-semibold tabular-nums ${alerta ? 'text-brand-alert' : 'text-text-dark'}`}>{valor}</p>
+    {nota && <p className="mt-1 text-xs text-text-muted">{nota}</p>}
+  </div>
+);
+
+const Paginas = ({ pagina, total, onChange }) => total > 1 && (
+  <div className="mt-4 flex items-center justify-center gap-4 text-sm text-text-muted">
+    <button type="button" className="ui-btn ui-btn-secondary" disabled={pagina <= 1} onClick={() => onChange(pagina - 1)}>Anterior</button>
+    <span>Página {pagina} de {total}</span>
+    <button type="button" className="ui-btn ui-btn-secondary" disabled={pagina >= total} onClick={() => onChange(pagina + 1)}>Siguiente</button>
+  </div>
+);
+
+const DetalleDocumento = ({ doc, cuentas, onClose, onChanged }) => {
+  const [motivo, setMotivo] = useState('');
+  const [anulando, setAnulando] = useState(false);
+  const [error, setError] = useState('');
+  const nombre = (codigo) => cuentas.find((c) => c.codigo === codigo)?.nombre || '';
+  const debitos = doc.lineas.reduce((s, l) => s + l.debito, 0);
+  const creditos = doc.lineas.reduce((s, l) => s + l.credito, 0);
+
+  const anular = async () => {
+    setError('');
+    try {
+      await axios.post(`/api/tesoreria/documentos/${doc.id}/anular`, { motivo }, { withCredentials: true });
+      onChanged();
+    } catch (fallo) {
+      setError(fallo.response?.data?.error || 'No se pudo anular.');
+    }
+  };
+  const reactivar = async () => {
+    if (!(await confirmDialog({ title: 'Reactivar documento', message: 'El documento vuelve a contar en todos los saldos.', confirmLabel: 'Reactivar' }))) return;
+    await axios.post(`/api/tesoreria/documentos/${doc.id}/reactivar`, {}, { withCredentials: true });
+    onChanged();
+  };
+
+  return (
+    <Dialog
+      onClose={onClose}
+      title={`${numeroDocumento(doc)} · ${doc.nombreTipo}`}
+      subtitle={[fechaCorta(doc.fecha), doc.tercero ? toTitleCase(doc.tercero.razon_social) : null].filter(Boolean).join(' · ')}
+      icon="receipt_long"
+      footer={doc.anulado
+        ? <button type="button" className="ui-btn ui-btn-secondary" onClick={reactivar}>Reactivar documento</button>
+        : anulando
+          ? (
+            <>
+              {error && <p className="mr-auto text-sm font-semibold text-brand-alert">{error}</p>}
+              <input className="ui-input max-w-xs" placeholder="Motivo de la anulación" value={motivo} onChange={(e) => setMotivo(e.target.value)} autoFocus />
+              <button type="button" className="ui-btn ui-btn-secondary" onClick={() => setAnulando(false)}>Cancelar</button>
+              <button type="button" className="ui-btn ui-btn-primary" onClick={anular}>Anular</button>
+            </>
+          )
+          : <button type="button" className="ui-btn ui-btn-secondary" onClick={() => setAnulando(true)}>Anular documento</button>}
+    >
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm md:grid-cols-4">
+        <div><dt className="ui-label">Estado</dt><dd className="mt-1"><StatusBadge tone={doc.anulado ? 'bad' : 'ok'}>{doc.anulado ? 'ANULADO' : 'VIGENTE'}</StatusBadge></dd></div>
+        <div><dt className="ui-label">Subtotal</dt><dd className="mt-1 tabular-nums">{dinero(doc.subtotal)}</dd></div>
+        <div><dt className="ui-label">IVA</dt><dd className="mt-1 tabular-nums">{dinero(doc.iva)}</dd></div>
+        <div><dt className="ui-label">Total</dt><dd className="mt-1 font-semibold tabular-nums">{dinero(doc.total)}</dd></div>
+        {doc.quotation && <div className="col-span-2"><dt className="ui-label">Evento</dt><dd className="mt-1">{doc.quotation.consecutivo} · {doc.quotation.nombre_evento}</dd></div>}
+        {doc.tipoImputacion && <div><dt className="ui-label">Imputación</dt><dd className="mt-1 capitalize">{doc.tipoImputacion}</dd></div>}
+        {doc.retencion > 0 && <div><dt className="ui-label">Retención</dt><dd className="mt-1 tabular-nums">{dinero(doc.retencion)}</dd></div>}
+        {doc.detalle && <div className="col-span-2 md:col-span-4"><dt className="ui-label">Detalle</dt><dd className="mt-1">{doc.detalle}</dd></div>}
+        {doc.anulado && doc.motivoAnulacion && <div className="col-span-2 md:col-span-4"><dt className="ui-label">Motivo de la anulación</dt><dd className="mt-1">{doc.motivoAnulacion}</dd></div>}
+      </dl>
+      <h4 className="ui-label mt-6 mb-2">Asientos</h4>
+      <div className="ui-table-wrap">
+        <table className="ui-table ui-table-dense">
+          <thead><tr><th>Cuenta</th><th>Descripción</th><th className="ui-cell-num">Débito</th><th className="ui-cell-num">Crédito</th></tr></thead>
+          <tbody>
+            {doc.lineas.map((l, i) => (
+              <tr key={i}>
+                <td><span className="ui-cell-strong">{l.cuenta}</span> <span className="ui-cell-muted">{nombre(l.cuenta)}</span></td>
+                <td>{l.descripcion}</td>
+                <td className="ui-cell-num">{l.debito ? dinero(l.debito) : ''}</td>
+                <td className="ui-cell-num">{l.credito ? dinero(l.credito) : ''}</td>
+              </tr>
+            ))}
+            <tr><td colSpan="2" className="ui-cell-strong">Sumas iguales</td><td className="ui-cell-num ui-cell-strong">{dinero(debitos)}</td><td className="ui-cell-num ui-cell-strong">{dinero(creditos)}</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </Dialog>
+  );
+};
+
+const Cartera = ({ lado, datos }) => {
+  if (!datos) return <p className="ui-table-empty">Cargando…</p>;
+  const { filas, favor, totales } = datos;
+  const cobrar = lado === 'cobrar';
+  return (
+    <>
+      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <Tarjeta titulo={cobrar ? 'Clientes con saldo' : 'Proveedores con saldo'} valor={totales.terceros} />
+        <Tarjeta titulo="0 a 30 días" valor={dinero(totales.d30)} />
+        <Tarjeta titulo="31 a 60 días" valor={dinero(totales.d60)} />
+        <Tarjeta titulo="Más de 60 días" valor={dinero(totales.mas)} alerta={totales.mas > 0} />
+        <Tarjeta titulo={cobrar ? 'Total cartera' : 'Total por pagar'} valor={dinero(totales.total)} />
+      </div>
+      <div className="ui-table-wrap">
+        <table className="ui-table">
+          <thead><tr><th>{cobrar ? 'Cliente' : 'Proveedor'}</th><th>NIT / CC</th><th className="ui-cell-num">0 a 30</th><th className="ui-cell-num">31 a 60</th><th className="ui-cell-num">Más de 60</th><th className="ui-cell-num">Total</th></tr></thead>
+          <tbody>
+            {filas.length === 0 && <tr><td colSpan="6" className="ui-table-empty">{cobrar ? 'Nadie debe en este momento.' : 'No hay cuentas por pagar.'}</td></tr>}
+            {filas.map((f) => (
+              <tr key={f.terceroId}>
+                <td className="ui-cell-strong">{toTitleCase(f.nombre)}</td>
+                <td className="ui-cell-muted">{f.nit || ''}</td>
+                <td className="ui-cell-num">{f.d30 ? dinero(f.d30) : ''}</td>
+                <td className="ui-cell-num">{f.d60 ? dinero(f.d60) : ''}</td>
+                <td className="ui-cell-num">{f.mas ? <span className="font-semibold text-brand-alert">{dinero(f.mas)}</span> : ''}</td>
+                <td className="ui-cell-num ui-cell-strong">{dinero(f.total)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {favor.length > 0 && (
+        <>
+          <h3 className="ui-section-title mt-8 mb-3">{cobrar ? 'Saldos a favor del cliente (bonos por redimir)' : 'Pagado de más a proveedores'}</h3>
+          <div className="ui-table-wrap">
+            <table className="ui-table">
+              <thead><tr><th>Tercero</th><th className="ui-cell-num">Saldo a favor</th></tr></thead>
+              <tbody>{favor.map((f) => <tr key={f.terceroId}><td className="ui-cell-strong">{toTitleCase(f.nombre)}</td><td className="ui-cell-num">{dinero(f.saldo)}</td></tr>)}</tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </>
+  );
+};
+
+const Bancos = ({ cuentas, resumen, onNuevaCuenta }) => {
+  const cajas = cuentas.filter((c) => (c.codigo === '1105' || c.codigo.startsWith('111')) && !c.esPadre && c.activa);
+  const [elegida, setElegida] = useState(null);
+  const [detalle, setDetalle] = useState(null);
+  const codigo = elegida || cajas[0]?.codigo;
+  useEffect(() => {
+    if (!codigo) return;
+    setDetalle(null);
+    api(`cuentas/${codigo}/movimientos`).then(setDetalle).catch(() => setDetalle({ movimientos: [] }));
+  }, [codigo, cuentas]);
+  const total = cajas.filter((c) => !c.personal).reduce((s, c) => s + c.saldo, 0);
+  const deTerceros = resumen ? Math.max(resumen.ivaPorPagar, 0) + resumen.custodia + resumen.garantias : 0;
+
+  return (
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[340px_1fr]">
+      <div className="ui-card p-2 self-start">
+        {cajas.map((c) => (
+          <button key={c.codigo} type="button" onClick={() => setElegida(c.codigo)} className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left text-sm ${c.codigo === codigo ? 'bg-background-light font-semibold' : ''}`}>
+            <span className="min-w-0">
+              <span className="block truncate text-text-dark">{c.nombre}</span>
+              <span className="block text-xs font-normal text-text-muted">{c.codigo === '1105' ? 'Efectivo, no se concilia' : c.personal ? 'Cuenta personal' : c.numero || c.banco || 'Banco'}</span>
+            </span>
+            <span className={`tabular-nums ${c.saldo < 0 ? 'text-brand-alert' : 'text-text-dark'}`}>{dinero(c.saldo)}</span>
+          </button>
+        ))}
+        <div className="mt-2 space-y-1 border-t border-border-color px-3 py-3 text-sm">
+          <p className="flex justify-between"><span className="text-text-muted">Total en cuentas</span><b className="tabular-nums">{dinero(total)}</b></p>
+          <p className="flex justify-between"><span className="text-text-muted">De terceros (IVA, custodia, garantías)</span><span className="tabular-nums">{dinero(deTerceros)}</span></p>
+          <p className="flex justify-between"><span className="text-text-muted">Disponible libre</span><b className="tabular-nums">{dinero(total - deTerceros)}</b></p>
+        </div>
+        <button type="button" className="ui-btn ui-btn-secondary m-2" onClick={onNuevaCuenta}><span className="material-symbols-outlined text-[18px]">add</span>Nueva cuenta</button>
+      </div>
+      <div className="ui-table-wrap self-start">
+        <table className="ui-table">
+          <thead><tr><th>Fecha</th><th>Documento</th><th>Tercero / detalle</th><th className="ui-cell-num">Entra</th><th className="ui-cell-num">Sale</th><th className="ui-cell-num">Saldo</th></tr></thead>
+          <tbody>
+            {!detalle && <tr><td colSpan="6" className="ui-table-empty">Cargando movimientos…</td></tr>}
+            {detalle && detalle.movimientos.length === 0 && <tr><td colSpan="6" className="ui-table-empty">Esta cuenta todavía no tiene movimientos.</td></tr>}
+            {detalle?.movimientos.slice(0, 200).map((m) => (
+              <tr key={m.id}>
+                <td className="whitespace-nowrap">{fechaCorta(m.fecha)}</td>
+                <td className="ui-cell-strong whitespace-nowrap">{numeroDocumento(m.documento)}</td>
+                <td>{toTitleCase(m.documento.tercero?.razon_social || '') || m.documento.detalle || m.descripcion}</td>
+                <td className="ui-cell-num">{m.entra ? dinero(m.entra) : ''}</td>
+                <td className="ui-cell-num">{m.sale ? dinero(m.sale) : ''}</td>
+                <td className="ui-cell-num ui-cell-strong">{dinero(m.saldo)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+};
+
+const NuevaCuenta = ({ onClose, onSaved }) => {
+  const [form, setForm] = useState({ nombre: '', banco: '', numero: '', personal: false });
+  const [error, setError] = useState('');
+  const guardar = async (event) => {
+    event.preventDefault();
+    try {
+      await axios.post('/api/tesoreria/cuentas', form, { withCredentials: true });
+      onSaved();
+    } catch (fallo) {
+      setError(fallo.response?.data?.error || 'No se pudo crear la cuenta.');
+    }
+  };
+  return (
+    <Dialog onClose={onClose} title="Nueva cuenta de banco" icon="account_balance" size="md" footer={(
+      <>
+        {error && <p className="mr-auto text-sm font-semibold text-brand-alert">{error}</p>}
+        <button type="button" className="ui-btn ui-btn-secondary" onClick={onClose}>Cancelar</button>
+        <button type="submit" form="form-cuenta" className="ui-btn ui-btn-primary">Crear cuenta</button>
+      </>
+    )}>
+      <form id="form-cuenta" onSubmit={guardar} className="grid grid-cols-2 gap-4">
+        <div className="col-span-2"><label className="ui-field-label">Nombre</label><input required className="ui-input" placeholder="Ej: Bancolombia corriente" value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} /></div>
+        <div><label className="ui-field-label">Banco</label><input className="ui-input" value={form.banco} onChange={(e) => setForm({ ...form, banco: e.target.value })} /></div>
+        <div><label className="ui-field-label">Número</label><input className="ui-input" value={form.numero} onChange={(e) => setForm({ ...form, numero: e.target.value })} /></div>
+        <label className="col-span-2 flex items-center gap-2 text-sm text-text-dark">
+          <input type="checkbox" checked={form.personal} onChange={(e) => setForm({ ...form, personal: e.target.checked })} />
+          Es una cuenta personal del dueño (lo que entra se registra como retiro)
+        </label>
+      </form>
+    </Dialog>
+  );
+};
+
+const PAPELES = [['esCliente', 'Cliente'], ['esProveedor', 'Proveedor'], ['esVendedor', 'Vendedor'], ['esComunidad', 'Comunidad']];
+
+const Tesoreria = () => {
+  const [pestana, setPestana] = useState('documentos');
+  const [datos, setDatos] = useState({ documentos: [], cuentas: [], terceros: [], ordenes: [], tipos: {}, resumen: null, cobrar: null, pagar: null });
+  const [cargando, setCargando] = useState(true);
+  const [filtros, setFiltros] = useState({ tipo: '', anio: '', mes: '', anulados: false });
+  const [busqueda, setBusqueda] = useState('');
+  const [pagina, setPagina] = useState(1);
+  const [nuevo, setNuevo] = useState(false);
+  const [abierto, setAbierto] = useState(null);
+  const [nuevaCuenta, setNuevaCuenta] = useState(false);
+  const [rol, setRol] = useState('');
+
+  const cargar = useCallback(async () => {
+    const [documentos, cuentas, terceros, ordenes, tipos, resumen, cobrar, pagar] = await Promise.all([
+      api(`documentos?anulados=${filtros.anulados ? 'si' : 'no'}`), api('cuentas'), api('terceros'), api('ordenes'), api('tipos'), api('resumen'), api('cartera/cobrar'), api('cartera/pagar')
+    ]);
+    setDatos({ documentos, cuentas, terceros, ordenes, tipos: tipos.tipos, resumen, cobrar, pagar });
+    setCargando(false);
+  }, [filtros.anulados]);
+  useEffect(() => { cargar().catch(() => setCargando(false)); }, [cargar]);
+
+  const documentos = useMemo(() => datos.documentos
+    .map((d) => ({ ...d, nombreTipo: datos.tipos[d.tipo] || d.tipo }))
+    .filter((d) => (!filtros.tipo || d.tipo === filtros.tipo)
+      && (!filtros.anio || String(d.fecha).slice(0, 4) === filtros.anio)
+      && (!filtros.mes || String(d.fecha).slice(5, 7) === filtros.mes)
+      && (!busqueda || matchesSearch(`${numeroDocumento(d)} ${d.tercero?.razon_social || ''} ${d.detalle || ''} ${d.quotation?.nombre_evento || ''} ${d.quotation?.consecutivo || ''}`, busqueda))),
+  [datos.documentos, datos.tipos, filtros, busqueda]);
+  const anios = useMemo(() => [...new Set(datos.documentos.map((d) => String(d.fecha).slice(0, 4)))].sort().reverse(), [datos.documentos]);
+  const paginas = Math.max(1, Math.ceil(documentos.length / POR_PAGINA));
+  const paginaReal = Math.min(pagina, paginas);
+  const visibles = documentos.slice((paginaReal - 1) * POR_PAGINA, paginaReal * POR_PAGINA);
+
+  const terceros = useMemo(() => datos.terceros.filter((t) => (!rol || t[rol]) && (!busqueda || matchesSearch(`${t.razon_social} ${t.nit_id || ''}`, busqueda))), [datos.terceros, rol, busqueda]);
+  const cambiarPapel = async (tercero, campo) => {
+    await axios.put(`/api/tesoreria/terceros/${tercero.id}`, { [campo]: !tercero[campo] }, { withCredentials: true });
+    setDatos((actual) => ({ ...actual, terceros: actual.terceros.map((t) => (t.id === tercero.id ? { ...t, [campo]: !t[campo] } : t)) }));
+  };
+  const r = datos.resumen;
+
+  return (
+    <main className="flex-1 flex flex-col h-full bg-background-light overflow-hidden font-body">
+      {nuevo && <NuevoDocumento onClose={() => setNuevo(false)} onSaved={() => { setNuevo(false); cargar(); }} cuentas={datos.cuentas} terceros={datos.terceros} ordenes={datos.ordenes} />}
+      {abierto && <DetalleDocumento doc={abierto} cuentas={datos.cuentas} onClose={() => setAbierto(null)} onChanged={() => { setAbierto(null); cargar(); }} />}
+      {nuevaCuenta && <NuevaCuenta onClose={() => setNuevaCuenta(false)} onSaved={() => { setNuevaCuenta(false); cargar(); }} />}
+
+      <div className="ui-page flex-1 overflow-auto">
+        <PageHeader title="Tesorería" subtitle="Se registran documentos y el sistema calcula los saldos.">
+          {['documentos', 'terceros'].includes(pestana) && <SearchInput value={busqueda} onChange={setBusqueda} placeholder="Buscar…" />}
+          <button type="button" className="ui-btn ui-btn-primary" onClick={() => setNuevo(true)} data-testid="tes-nuevo">
+            <span className="material-symbols-outlined text-[18px]">post_add</span>
+            Nuevo documento
+          </button>
+        </PageHeader>
+
+        {r && (
+          <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
+            <Tarjeta titulo="En caja y bancos" valor={dinero(r.cajas.filter((c) => !c.personal).reduce((s, c) => s + c.saldo, 0))} />
+            <Tarjeta titulo="Por cobrar" valor={dinero(r.porCobrar)} />
+            <Tarjeta titulo="Por pagar" valor={dinero(r.porPagar)} />
+            <Tarjeta titulo="Depósitos y garantías" valor={dinero(r.custodia + r.garantias)} nota="Plata de terceros" />
+            <Tarjeta titulo="Resultado del mes" valor={dinero(r.resultadoMes)} nota={`Ingresos ${dinero(r.ingresosMes)} · gastos ${dinero(r.gastosMes)}`} alerta={r.resultadoMes < 0} />
+          </div>
+        )}
+
+        <nav className="mb-5 flex flex-wrap gap-1 border-b border-border-color" aria-label="Secciones de tesorería">
+          {PESTANAS.map(([clave, etiqueta]) => (
+            <button key={clave} type="button" onClick={() => setPestana(clave)} data-testid={`tes-tab-${clave}`}
+              className={`-mb-px border-b-2 px-4 py-2.5 text-sm font-semibold ${pestana === clave ? 'border-primary text-primary' : 'border-transparent text-text-muted hover:text-text-dark'}`}>
+              {etiqueta}
+            </button>
+          ))}
+        </nav>
+
+        {pestana === 'documentos' && (
+          <>
+            <div className="mb-4 flex flex-wrap items-end gap-3">
+              <div><label className="ui-field-label">Tipo</label>
+                <select className="ui-input min-w-44" value={filtros.tipo} onChange={(e) => setFiltros({ ...filtros, tipo: e.target.value })}>
+                  <option value="">Todos los tipos</option>
+                  {Object.entries(datos.tipos).map(([clave, nombre]) => <option key={clave} value={clave}>{clave} · {nombre}</option>)}
+                </select></div>
+              <div><label className="ui-field-label">Año</label>
+                <select className="ui-input" value={filtros.anio} onChange={(e) => setFiltros({ ...filtros, anio: e.target.value })}>
+                  <option value="">Todos</option>
+                  {anios.map((a) => <option key={a}>{a}</option>)}
+                </select></div>
+              <div><label className="ui-field-label">Mes</label>
+                <select className="ui-input" value={filtros.mes} onChange={(e) => setFiltros({ ...filtros, mes: e.target.value })}>
+                  <option value="">Todos</option>
+                  {MESES.map((m, i) => <option key={m} value={String(i + 1).padStart(2, '0')}>{m}</option>)}
+                </select></div>
+              <label className="ml-auto flex h-10 items-center gap-2 text-sm text-text-muted">
+                <input type="checkbox" checked={filtros.anulados} onChange={(e) => setFiltros({ ...filtros, anulados: e.target.checked })} />
+                Ver anulados
+              </label>
+            </div>
+            <div className="ui-table-wrap">
+              <table className="ui-table">
+                <thead><tr><th>Número</th><th>Tipo</th><th>Evento</th><th>Tercero</th><th>Fecha</th><th className="ui-cell-num">Subtotal</th><th className="ui-cell-num">IVA</th><th className="ui-cell-num">Retención</th><th className="ui-cell-num">Total</th><th>Estado</th><th></th></tr></thead>
+                <tbody>
+                  {cargando && <tr><td colSpan="11" className="ui-table-empty">Cargando documentos…</td></tr>}
+                  {!cargando && visibles.length === 0 && <tr><td colSpan="11" className="ui-table-empty">Todavía no hay documentos. Empieza con "Nuevo documento".</td></tr>}
+                  {visibles.map((d) => (
+                    <tr key={d.id} className="cursor-pointer" onClick={() => setAbierto(d)}>
+                      <td className="ui-cell-strong whitespace-nowrap">{numeroDocumento(d)}</td>
+                      <td className="ui-cell-muted">{d.nombreTipo}</td>
+                      <td>{d.quotation ? d.quotation.consecutivo : d.ordenRef || ''}</td>
+                      <td>{toTitleCase(d.tercero?.razon_social || '')}</td>
+                      <td className="whitespace-nowrap">{fechaCorta(d.fecha)}</td>
+                      <td className="ui-cell-num">{d.subtotal ? dinero(d.subtotal) : ''}</td>
+                      <td className="ui-cell-num">{d.iva ? dinero(d.iva) : ''}</td>
+                      <td className="ui-cell-num">{d.retencion ? dinero(d.retencion) : ''}</td>
+                      <td className="ui-cell-num ui-cell-strong">{dinero(d.total)}</td>
+                      <td><StatusBadge tone={d.anulado ? 'bad' : 'ok'}>{d.anulado ? 'ANULADO' : 'VIGENTE'}</StatusBadge></td>
+                      <td className="ui-cell-num"><span className="ui-icon-btn" title="Ver documento y asientos"><span className="material-symbols-outlined">visibility</span></span></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <Paginas pagina={paginaReal} total={paginas} onChange={setPagina} />
+          </>
+        )}
+
+        {pestana === 'cobrar' && <Cartera lado="cobrar" datos={datos.cobrar} />}
+        {pestana === 'pagar' && <Cartera lado="pagar" datos={datos.pagar} />}
+        {pestana === 'bancos' && <Bancos cuentas={datos.cuentas} resumen={r} onNuevaCuenta={() => setNuevaCuenta(true)} />}
+
+        {pestana === 'terceros' && (
+          <>
+            <div className="mb-4 max-w-xs"><label className="ui-field-label">Papel</label>
+              <select className="ui-input" value={rol} onChange={(e) => setRol(e.target.value)}>
+                <option value="">Todos</option>
+                {PAPELES.map(([clave, etiqueta]) => <option key={clave} value={clave}>{etiqueta}</option>)}
+              </select></div>
+            <div className="ui-table-wrap">
+              <table className="ui-table">
+                <thead><tr><th>Razón social</th><th>NIT / CC</th><th>Papeles</th><th className="ui-cell-num">Nos debe</th><th className="ui-cell-num">Le debemos</th></tr></thead>
+                <tbody>
+                  {terceros.length === 0 && <tr><td colSpan="5" className="ui-table-empty">No hay terceros con ese filtro.</td></tr>}
+                  {terceros.slice(0, 300).map((t) => (
+                    <tr key={t.id}>
+                      <td className="ui-cell-strong">{toTitleCase(t.razon_social)}</td>
+                      <td className="ui-cell-muted">{t.nit_id || ''}</td>
+                      <td>
+                        <div className="flex flex-wrap gap-1.5">
+                          {PAPELES.map(([clave, etiqueta]) => (
+                            <button key={clave} type="button" onClick={() => cambiarPapel(t, clave)} aria-pressed={t[clave]} className={`ui-badge ${t[clave] ? 'ui-badge-info' : 'ui-badge-off opacity-60'}`}>{etiqueta}</button>
+                          ))}
+                        </div>
+                      </td>
+                      <td className="ui-cell-num">{t.porCobrar ? dinero(t.porCobrar) : ''}</td>
+                      <td className="ui-cell-num">{t.porPagar ? dinero(t.porPagar) : ''}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+
+        {pestana === 'cuentas' && (
+          <div className="ui-table-wrap">
+            <table className="ui-table">
+              <thead><tr><th>Código</th><th>Cuenta</th><th>Naturaleza</th><th className="ui-cell-num">Débitos</th><th className="ui-cell-num">Créditos</th><th className="ui-cell-num">Saldo</th></tr></thead>
+              <tbody>
+                {datos.cuentas.map((c) => (
+                  <tr key={c.codigo}>
+                    <td className="ui-cell-strong">{c.codigo}</td>
+                    <td>{c.nombre}</td>
+                    <td className="ui-cell-muted">{c.naturaleza === 'DEBITO' ? 'Débito' : 'Crédito'}</td>
+                    <td className="ui-cell-num">{c.debito ? dinero(c.debito) : ''}</td>
+                    <td className="ui-cell-num">{c.credito ? dinero(c.credito) : ''}</td>
+                    <td className="ui-cell-num ui-cell-strong">{dinero(c.saldo)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </main>
+  );
+};
+
+export default Tesoreria;

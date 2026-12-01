@@ -42,6 +42,7 @@ CREATE TABLE "DocumentoContable" (
     "tipoImputacion" TEXT,
     "anticipoRef" TEXT,
     "cuentaCaja" TEXT,
+    "cuentaDestino" TEXT,
     "anulado" BOOLEAN NOT NULL DEFAULT false,
     "motivoAnulacion" TEXT,
     "createdById" TEXT,
@@ -128,4 +129,14 @@ INSERT INTO "CuentaContable" ("codigo", "nombre", "naturaleza", "esPadre", "upda
   ('5205', 'Comisiones de ventas', 'DEBITO', false, CURRENT_TIMESTAMP),
   ('5305', 'Gastos financieros', 'DEBITO', false, CURRENT_TIMESTAMP),
   ('6135', 'Costos de servicios', 'DEBITO', false, CURRENT_TIMESTAMP)
+ON CONFLICT ("codigo") DO NOTHING;
+
+-- Cuentas de caja y banco que Sun Partners ya usaba en su tesorería anterior.
+INSERT INTO "CuentaContable" ("codigo", "nombre", "naturaleza", "banco", "personal", "updatedAt") VALUES
+  ('111001', 'Bancolombia Evelyn (personal)', 'DEBITO', 'Bancolombia', true, CURRENT_TIMESTAMP),
+  ('111002', 'Davivienda Evelyn (personal)', 'DEBITO', 'Davivienda', true, CURRENT_TIMESTAMP),
+  ('111003', 'SPGL Bancolombia', 'DEBITO', 'Bancolombia', false, CURRENT_TIMESTAMP),
+  ('111004', 'SPGL Davivienda', 'DEBITO', 'Davivienda', false, CURRENT_TIMESTAMP),
+  ('111005', 'Nequi corporativo (caja menor)', 'DEBITO', 'Nequi', false, CURRENT_TIMESTAMP),
+  ('111006', 'Nequi personal Evelyn', 'DEBITO', 'Nequi', true, CURRENT_TIMESTAMP)
 ON CONFLICT ("codigo") DO NOTHING;
