@@ -202,11 +202,10 @@ const NewClientModal = ({ isOpen, onClose, onClientCreated, initialData = null }
                   className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
                 />
               </div>
-              <div className="flex items-center justify-between p-3 border border-zinc-100 rounded-lg bg-zinc-50/50">
-                <div>
-                   <p className="text-xs font-semibold tracking-widest text-zinc-900 leading-none">Exento de IVA</p>
-                   <p className="text-xs font-bold text-zinc-500 mt-1">Habilitar para clientes internacionales</p>
-                </div>
+              <div>
+                <span className="ui-field-label">Exento de IVA</span>
+                <div className="flex h-10 items-center justify-between rounded-lg border border-border-color bg-white px-3">
+                <span className="text-sm text-text-muted">{clientData.isTaxExempt ? 'Sí' : 'No'}</span>
                 <button
                   type="button"
                   onClick={() => setClientData({ ...clientData, isTaxExempt: !clientData.isTaxExempt })}
@@ -214,9 +213,9 @@ const NewClientModal = ({ isOpen, onClose, onClientCreated, initialData = null }
                 >
                   <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${clientData.isTaxExempt ? 'translate-x-6' : 'translate-x-1'}`} />
                 </button>
+                </div>
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
+              <div>
                   <label className="ui-field-label">Ciudad</label>
                   <input
                     required
@@ -226,7 +225,6 @@ const NewClientModal = ({ isOpen, onClose, onClientCreated, initialData = null }
                     onChange={e => setClientData({ ...clientData, ciudad: e.target.value })}
                     className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
                   />
-                </div>
               </div>
               <div>
                 <label className="ui-field-label">Referido por</label>
@@ -311,12 +309,12 @@ const NewClientModal = ({ isOpen, onClose, onClientCreated, initialData = null }
                         <button
                           type="button"
                           onClick={() => updateContact(idx, 'isPrimary', true)}
-                          className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold tracking-widest transition-all ${contact.isPrimary ? 'bg-primary text-white' : 'bg-white text-zinc-500 border border-zinc-200 hover:bg-zinc-50'}`}
+                          className={`inline-flex h-7 items-center gap-1.5 px-2.5 rounded-full text-xs font-medium transition-all ${contact.isPrimary ? 'bg-primary text-white' : 'bg-white text-zinc-500 border border-zinc-200 hover:bg-zinc-50'}`}
                         >
                           <span className="material-symbols-outlined text-[14px]">
                             {contact.isPrimary ? 'check_circle' : 'circle'}
                           </span>
-                          CONTACTO PRINCIPAL
+                          Contacto principal
                         </button>
                       </div>
                     </div>
@@ -325,17 +323,7 @@ const NewClientModal = ({ isOpen, onClose, onClientCreated, initialData = null }
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <label className="ui-field-label">Referido por</label>
-                <input
-                  type="text"
-                  placeholder="Persona o empresa que refirió"
-                  value={clientData.referidoPor}
-                  onChange={e => setClientData({ ...clientData, referidoPor: e.target.value })}
-                  className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
-                />
-              </div>
+            <div>
               <div>
                 <label className="ui-field-label">Observaciones</label>
                 <textarea
