@@ -17,10 +17,10 @@ const SidebarItem = ({ to, icon, label, fillIcon = false }) => (
   <NavLink
     to={to}
     className={({ isActive }) => cn(
-      "flex items-center gap-3 rounded-md px-3 py-2 transition-colors",
+      "flex items-center gap-3 rounded-lg border px-3 py-2 transition-colors",
       isActive
-        ? "bg-white/10 text-white border-l-2 border-accent"
-        : "border-l-2 border-transparent text-brand-cream/70 hover:bg-white/5 hover:text-white"
+        ? "border-brand-cream/20 bg-gradient-to-r from-brand-cream/20 to-brand-cream/10 text-white"
+        : "border-transparent text-brand-cream/70 hover:bg-white/5 hover:text-white"
     )}
   >
     {({ isActive }) => (
@@ -31,7 +31,8 @@ const SidebarItem = ({ to, icon, label, fillIcon = false }) => (
         )}>
           {icon}
         </span>
-        <span className="text-sm font-medium">{label}</span>
+        <span className={cn("text-sm", isActive ? "font-semibold" : "font-medium")}>{label}</span>
+        {isActive && <span aria-hidden="true" className="ml-auto h-1.5 w-1.5 rounded-full bg-accent" />}
       </>
     )}
   </NavLink>
@@ -152,7 +153,7 @@ const AppLayout = () => {
         )}
       >
         {/* Brand / Logo Area */}
-        <div className="flex items-center gap-3 border-b border-white/10 px-5 h-14 shrink-0">
+        <div className="flex items-center gap-3 border-b border-white/10 px-5 pt-6 pb-4 shrink-0">
           <div className="flex flex-col w-full">
             <img src="/logo_sp_claro.png" alt="Sun Partners" className="h-[26px] w-auto self-start" />
             <span className="text-[11px] font-medium text-brand-sand mt-1.5 leading-none">EventSuite</span>
@@ -172,11 +173,11 @@ const AppLayout = () => {
           {/* Stock Alerts Widget (v55.0: Dynamic) */}
           {isPlannerRoute && (
             <div className="mt-8 px-3">
-              <h3 className="mb-3 px-3 text-xs font-semibold tracking-wider text-brand-cream0 uppercase">Alertas de inventario</h3>
+              <h3 className="mb-3 px-3 text-xs font-semibold tracking-wider text-brand-cream/50 uppercase">Alertas de inventario</h3>
               <div className="flex flex-col gap-2">
                 {inventoryAlerts.length === 0 ? (
                   <div className="px-3 py-2 border border-white/10 rounded bg-white/5">
-                    <p className="text-[10px] text-brand-cream0 font-bold tracking-widest text-center uppercase">Sin quiebres de stock</p>
+                    <p className="text-[10px] text-brand-cream/50 font-bold tracking-widest text-center uppercase">Sin quiebres de stock</p>
                   </div>
                 ) : (
                   inventoryAlerts.map((alert, idx) => (
@@ -209,13 +210,13 @@ const AppLayout = () => {
             </div>
             <div className="flex flex-1 flex-col items-start min-w-0">
               <span className="text-sm font-medium text-brand-cream truncate w-full">{toTitleCase(user?.nombre) || 'Operador'}</span>
-              <span className="text-[11px] font-medium text-brand-cream0 truncate w-full tracking-widest">{user?.role}</span>
+              <span className="text-[11px] font-medium text-brand-cream/50 truncate w-full tracking-widest">{user?.role}</span>
             </div>
             <button
               onClick={(e) => { e.stopPropagation(); handleLogout(); }}
               aria-label="Cerrar sesión"
               title="Cerrar sesión"
-              className="material-symbols-outlined text-brand-cream0 text-[20px] hover:text-brand-cream transition-colors"
+              className="material-symbols-outlined text-brand-cream/50 text-[20px] hover:text-brand-cream transition-colors"
             >
               logout
             </button>
