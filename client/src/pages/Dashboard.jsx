@@ -26,7 +26,7 @@ const MetricCard = ({ label, value, unit, icon, alert = false, progress = null }
           {label}
         </span>
         <div className="flex items-baseline gap-2">
-          <span className="text-[28px] font-semibold leading-none text-text-dark tabular-nums">{value}</span>
+          <span className="text-2xl font-semibold leading-none text-text-dark tabular-nums">{value}</span>
           <span className="text-xs text-text-muted">{unit}</span>
         </div>
       </div>
@@ -57,19 +57,19 @@ const AnnouncementItem = ({ id, content, type, author, date, onDelete, canDelete
   };
 
   return (
-    <div className={`p-4 rounded-xl border ${typeColors[type] || typeColors.INFO} flex items-start gap-4 animate-in slide-in-from-right-4 duration-300 relative group`}>
+    <div className={`p-4 rounded-lg border ${typeColors[type] || typeColors.INFO} flex items-start gap-4 animate-in slide-in-from-right-4 duration-300 relative group`}>
       <SharedUserAvatar user={author} size={40} />
       <div className="flex-1 min-w-0">
         <div className="flex items-center justify-between gap-2 mb-1">
           <span className="text-xs font-bold text-zinc-900 truncate">{toTitleCase(author.nombre)}</span>
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-medium opacity-60">
+            <span className="text-xs font-medium opacity-60">
               {new Date(date).toLocaleDateString('es-CO', { timeZone: 'America/Bogota' })}
             </span>
             {canDelete && (
               <button
                 onClick={() => onDelete(id)}
-                className="opacity-0 group-hover:opacity-100 transition-opacity p-1 text-zinc-400 hover:text-red-500 rounded-md hover:bg-white"
+                className="opacity-0 group-hover:opacity-100 transition-opacity p-1 text-zinc-500 hover:text-red-500 rounded-md hover:bg-white"
               >
                 <span className="material-symbols-outlined text-[16px]">delete</span>
               </button>
@@ -78,7 +78,7 @@ const AnnouncementItem = ({ id, content, type, author, date, onDelete, canDelete
         </div>
         <p className="text-sm leading-relaxed whitespace-pre-wrap">{content}</p>
         <span className={cn(
-          "inline-block mt-2 text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded border opacity-60",
+          "inline-block mt-2 text-xs font-semibold uppercase tracking-widest px-2 py-0.5 rounded border opacity-60",
           type === 'URGENTE' ? "bg-red-100 border-red-200 text-red-700" : "bg-white/50 border-current"
         )}>
           {type === 'URGENTE' ? 'ATENCIÓN' : type}
@@ -96,7 +96,7 @@ const InventoryAlertWidget = ({ alerts }) => {
         <span aria-hidden="true" className="material-symbols-outlined text-alert fill">warning</span>
         Alertas de Inventario Comprometido
       </h2>
-      <span className="text-[11px] font-semibold text-amber-800 bg-alert/10 px-2.5 py-1 rounded-full shrink-0">
+      <span className="text-xs font-semibold text-amber-800 bg-alert/10 px-2.5 py-1 rounded-full shrink-0">
         {alerts.length} {alerts.length === 1 ? 'vigente' : 'vigentes'}
       </span>
       </div>
@@ -116,23 +116,23 @@ const InventoryAlertWidget = ({ alerts }) => {
              <div className="flex-1 min-w-0">
                 <div className="flex justify-between items-start gap-3 mb-1">
                    <p className="text-xs font-bold text-zinc-900 break-words">{alert.productName}</p>
-                   <span className="text-[10px] font-bold text-amber-800 bg-alert/10 px-2 py-0.5 rounded shrink-0">-{alert.deficit} und</span>
+                   <span className="text-xs font-bold text-amber-800 bg-alert/10 px-2 py-0.5 rounded shrink-0">-{alert.deficit} und</span>
                 </div>
-                <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest truncate mb-1">
+                <p className="text-xs font-bold text-zinc-500 uppercase tracking-widest truncate mb-1">
                    {alert.quotation.client.razon_social} • {alert.quotation.nombre_evento}
                 </p>
                 <div className="flex items-center gap-2 mb-2">
-                   <span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200 uppercase tracking-tighter">
+                   <span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200 uppercase tracking-tighter">
                       {alert.motivo || "Déficit Detectado"}
                    </span>
                 </div>
                 <div className="flex items-center gap-3">
-                   <div className="flex items-center gap-1 text-[9px] font-black text-zinc-500 bg-zinc-100 px-2 py-0.5 rounded">
+                   <div className="flex items-center gap-1 text-xs font-semibold text-zinc-500 bg-zinc-100 px-2 py-0.5 rounded">
                       <span className="material-symbols-outlined text-[12px]">calendar_today</span>
                       {new Date(alert.startDate).toLocaleDateString('es-CO', { timeZone: 'America/Bogota' })}
                    </div>
                    <div className="h-3 w-px bg-zinc-200"></div>
-                   <p className="text-[9px] font-bold text-zinc-400 italic underline decoration-zinc-200">ID: SP-{alert.quotation.consecutivo}</p>
+                   <p className="text-xs font-bold text-zinc-500 italic underline decoration-zinc-200">ID: SP-{alert.quotation.consecutivo}</p>
                 </div>
              </div>
           </Link>
@@ -140,7 +140,7 @@ const InventoryAlertWidget = ({ alerts }) => {
       </div>
       )}
       {alerts.length > 0 && <div className="mt-4 pt-4 border-t border-zinc-100">
-         <p className="text-[10px] font-medium text-zinc-400 leading-relaxed italic">
+         <p className="text-xs font-medium text-zinc-500 leading-relaxed italic">
             Solo eventos vigentes hasta el fin del desmontaje. Haz clic para revisar la cotización.
          </p>
       </div>}
@@ -278,7 +278,7 @@ const Dashboard = () => {
       <div className="flex h-full items-center justify-center">
         <div className="animate-pulse flex flex-col items-center gap-4">
           <div className="size-12 bg-zinc-100 rounded-full"></div>
-          <span className="text-sm font-medium text-zinc-400">Ojo al Dato: Sincronizando...</span>
+          <span className="text-sm font-medium text-zinc-500">Ojo al Dato: Sincronizando...</span>
         </div>
       </div>
     );
@@ -290,12 +290,12 @@ const Dashboard = () => {
 
         {/* Access Denied Banner */}
         {showAccessDenied && (
-          <div className="bg-red-50 border-2 border-red-200 rounded-2xl p-6 flex items-center gap-6 animate-in slide-in-from-top-4 duration-500 shadow-sm">
-            <div className="size-12 rounded-xl bg-red-100 flex items-center justify-center shrink-0">
+          <div className="bg-red-50 border border-red-200 rounded-lg p-6 flex items-center gap-6 animate-in slide-in-from-top-4 duration-500 shadow-sm">
+            <div className="size-12 rounded-lg bg-red-100 flex items-center justify-center shrink-0">
               <span className="material-symbols-outlined text-red-600 text-[32px] fill">gpp_maybe</span>
             </div>
             <div className="flex-1">
-              <h3 className="text-red-900 font-black tracking-tight text-lg">Acceso denegado</h3>
+              <h3 className="text-red-900 font-semibold tracking-tight text-lg">Acceso denegado</h3>
               <p className="text-red-700 font-medium italic">No tienes permisos para visualizar el módulo de Cotizaciones.</p>
             </div>
             <button onClick={() => setShowAccessDenied(false)} className="text-red-400 hover:text-red-900 transition-colors">
@@ -321,10 +321,10 @@ const Dashboard = () => {
                   autoFocus
                 />
                 <div className="flex gap-2 shrink-0">
-                  <button onClick={handleSaveQuote} className="p-3 bg-primary text-white rounded-xl hover:bg-primary-hover transition-all shadow-md active:scale-95">
+                  <button onClick={handleSaveQuote} className="p-3 bg-primary text-white rounded-lg hover:bg-primary-hover transition-all shadow-md active:scale-95">
                     <span className="material-symbols-outlined text-[24px]">check</span>
                   </button>
-                  <button onClick={() => { setIsEditingQuote(false); setEditQuoteValue(globalQuote); }} className="p-3 bg-white border-2 border-zinc-100 text-zinc-400 rounded-xl hover:bg-zinc-50 transition-all active:scale-95">
+                  <button onClick={() => { setIsEditingQuote(false); setEditQuoteValue(globalQuote); }} className="p-3 bg-white border border-zinc-100 text-zinc-500 rounded-lg hover:bg-zinc-50 transition-all active:scale-95">
                     <span className="material-symbols-outlined text-[24px]">close</span>
                   </button>
                 </div>
@@ -337,7 +337,7 @@ const Dashboard = () => {
                 {(user?.role === 'ADMIN') && (
                   <button
                     onClick={() => setIsEditingQuote(true)}
-                    className="opacity-0 group-hover:opacity-100 p-2 text-zinc-300 hover:text-primary hover:bg-white rounded-full transition-all shrink-0 shadow-sm border border-zinc-100"
+                    className="opacity-0 group-hover:opacity-100 p-2 text-zinc-400 hover:text-primary hover:bg-white rounded-full transition-all shrink-0 shadow-sm border border-zinc-100"
                     title="Editar frase del día"
                   >
                     <span className="material-symbols-outlined text-[18px]">edit</span>
@@ -393,7 +393,7 @@ const Dashboard = () => {
                 {announcements.length === 0 ? (
                   <div className="h-full flex flex-col items-center justify-center text-center">
                     <span className="material-symbols-outlined text-zinc-200 text-[48px] mb-4">notifications_off</span>
-                    <p className="text-sm text-zinc-400 font-medium italic">No hay anuncios recientes</p>
+                    <p className="text-sm text-zinc-500 font-medium italic">No hay anuncios recientes</p>
                   </div>
                 ) : (
                   announcements.map(ann => (
@@ -432,24 +432,24 @@ const Dashboard = () => {
                   )}
 
                   {stats.logrosRecientes.length === 0 ? (
-                    <p className="text-center py-8 text-xs text-zinc-400 font-medium italic">Sin logros registrados esta semana</p>
+                    <p className="text-center py-8 text-xs text-zinc-500 font-medium italic">Sin logros registrados esta semana</p>
                   ) : (
                     stats.logrosRecientes.slice(0, 5).map((logro) => (
                       <div key={logro.id} className="flex items-start gap-3 relative z-10 group">
                         <SharedUserAvatar user={logro.user} size={32} className="ring-4 ring-white" />
                         <div className="flex-1 min-w-0 pt-0.5">
-                          <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider mb-1">
+                          <p className="text-xs font-bold text-zinc-500 uppercase tracking-wider mb-1">
                             {toTitleCase(logro.user.nombre)} completó:
                           </p>
-                          <p className="text-sm font-black text-zinc-900 mb-1 leading-tight">{logro.titulo}</p>
+                          <p className="text-sm font-semibold text-zinc-900 mb-1 leading-tight">{logro.titulo}</p>
                           <div className="flex items-center gap-2">
-                            <span className="text-[10px] font-bold text-zinc-300">
+                            <span className="text-xs font-bold text-zinc-400">
                                {new Date(logro.updatedAt).toLocaleTimeString('es-CO', { timeZone: 'America/Bogota', hour: '2-digit', minute: '2-digit', hour12: true })}
                             </span>
                             {logro.client && (
                               <>
-                                <span className="text-[10px] text-zinc-200">•</span>
-                                <span className="text-[10px] font-bold text-zinc-400 truncate max-w-[150px]">
+                                <span className="text-xs text-zinc-200">•</span>
+                                <span className="text-xs font-bold text-zinc-500 truncate max-w-[150px]">
                                   {logro.client.razon_social}
                                 </span>
                               </>
@@ -465,7 +465,7 @@ const Dashboard = () => {
               <div className="mt-auto pt-4">
                 <button
                   onClick={() => setIsHistoryModalOpen(true)}
-                  className="w-full py-4 border-t border-zinc-50 text-[11px] font-black uppercase tracking-widest text-primary hover:text-primary-hover flex items-center justify-center gap-2 transition-all hover:gap-3"
+                  className="w-full py-4 border-t border-zinc-50 text-xs font-semibold uppercase tracking-widest text-primary hover:text-primary-hover flex items-center justify-center gap-2 transition-all hover:gap-3"
                 >
                   Ver historial del día <span aria-hidden="true" className="material-symbols-outlined text-[16px]">arrow_outward</span>
                 </button>

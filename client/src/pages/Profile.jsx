@@ -78,25 +78,25 @@ const Profile = () => {
   };
 
   return (
-    <main className="flex-1 p-8 bg-[#FAFAFA] font-body overflow-y-auto">
+    <main className="flex-1 p-8 bg-background-light font-body overflow-y-auto">
       <Modal isOpen={modal.isOpen} onClose={() => setModal({ ...modal, isOpen: false })} title={modal.title} type={modal.type}>
         {modal.content}
       </Modal>
 
       <div className="max-w-3xl mx-auto space-y-8">
-        <header className="mb-12">
-          <h2 className="font-display text-3xl font-black  tracking-tight text-zinc-900">Mi perfil de usuario</h2>
+        <header className="mb-6">
+          <h1 className="ui-page-title">Mi perfil de usuario</h1>
           <p className="text-[13px] text-zinc-500 font-semibold mt-1  tracking-wider">Gestión de seguridad y datos personales en Sunpartners.</p>
         </header>
 
-        <div className="bg-white border-2 border-zinc-100 rounded-xl p-8 shadow-sm">
+        <div className="bg-white border border-zinc-100 rounded-lg p-8 shadow-sm">
           <div className="flex flex-col md:flex-row gap-8 items-start">
             <div className="relative group">
-              <SharedUserAvatar user={user} size={120} className="border-4 border-white shadow-md" />
+              <SharedUserAvatar user={user} size={120} className="border-2 border-white shadow-md" />
               <button
                 disabled={uploading}
                 onClick={() => fileInputRef.current?.click()}
-                className="absolute bottom-0 right-0 bg-primary text-white p-2 rounded-full shadow-lg hover:scale-110 transition-transform disabled:opacity-50 cursor-pointer"
+                className="absolute bottom-0 right-0 bg-primary text-white p-2 rounded-full shadow-sm hover:scale-110 transition-transform disabled:opacity-50 cursor-pointer"
                 title="Cambiar foto de perfil"
               >
                 <span className="material-symbols-outlined text-[20px]">
@@ -113,21 +113,21 @@ const Profile = () => {
             </div>
 
             <div className="flex-1 w-full">
-              <h3 className="text-[11px] font-black tracking-widest text-zinc-400 mb-6 flex items-center gap-2">
+              <h3 className="text-xs font-semibold tracking-widest text-zinc-500 mb-6 flex items-center gap-2">
                 <span className="material-symbols-outlined text-[18px]">account_circle</span> Información del Sistema
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div>
-                  <span className="block text-[10px] font-black text-zinc-400 mb-1">Nombre completo</span>
-                  <p className="font-black text-zinc-900">{user?.nombre}</p>
+                  <span className="block text-xs font-semibold text-zinc-500 mb-1">Nombre completo</span>
+                  <p className="font-semibold text-zinc-900">{user?.nombre}</p>
                 </div>
                 <div>
-                  <span className="block text-[10px] font-black text-zinc-400 mb-1">Correo electrónico</span>
+                  <span className="block text-xs font-semibold text-zinc-500 mb-1">Correo electrónico</span>
                   <p className="font-bold text-zinc-600">{user?.email}</p>
                 </div>
                 <div>
-                  <span className="block text-[10px] font-black text-zinc-400 mb-1">Rol asignado</span>
-                  <span className="inline-block px-3 py-1 rounded bg-primary/10 text-primary text-[10px] font-black tracking-widest border border-primary/20 mt-1">
+                  <span className="block text-xs font-semibold text-zinc-500 mb-1">Rol asignado</span>
+                  <span className="inline-block px-3 py-1 rounded bg-primary/10 text-primary text-xs font-semibold tracking-widest border border-primary/20 mt-1">
                     {user?.role}
                   </span>
                 </div>
@@ -136,48 +136,48 @@ const Profile = () => {
           </div>
         </div>
 
-        <div className="bg-white border-2 border-zinc-100 rounded-xl p-8 shadow-sm">
-          <h3 className="text-[11px] font-black  tracking-widest text-zinc-400 mb-8 flex items-center gap-2">
+        <div className="bg-white border border-zinc-100 rounded-lg p-8 shadow-sm">
+          <h3 className="text-xs font-semibold  tracking-widest text-zinc-500 mb-8 flex items-center gap-2">
              <span className="material-symbols-outlined text-[18px]">lock</span> Seguridad: Cambiar Contraseña
           </h3>
           <form onSubmit={handleChangePassword} className="space-y-6 max-w-md">
             <div>
-              <label className="block text-[10px] font-black  tracking-widest text-zinc-400 mb-2">Contraseña actual</label>
+              <label className="block text-xs font-semibold  tracking-widest text-zinc-500 mb-2">Contraseña actual</label>
               <input
                 required
                 type="password"
                 value={passwords.currentPassword}
                 onChange={e => setPasswords({ ...passwords, currentPassword: e.target.value })}
-                className="w-full border-2 border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
+                className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
               />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-[10px] font-black  tracking-widest text-zinc-400 mb-2">Nueva contraseña</label>
+                <label className="block text-xs font-semibold  tracking-widest text-zinc-500 mb-2">Nueva contraseña</label>
                 <input
                   required
                   type="password"
                   value={passwords.newPassword}
                   onChange={e => setPasswords({ ...passwords, newPassword: e.target.value })}
-                  className="w-full border-2 border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
+                  className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-black  tracking-widest text-zinc-400 mb-2">Confirmar</label>
+                <label className="block text-xs font-semibold  tracking-widest text-zinc-500 mb-2">Confirmar</label>
                 <input
                   required
                   type="password"
                   value={passwords.confirmPassword}
                   onChange={e => setPasswords({ ...passwords, confirmPassword: e.target.value })}
-                  className="w-full border-2 border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
+                  className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
                 />
               </div>
             </div>
-            <p className="text-[10px] font-bold text-zinc-400 ">* Mínimo 8 caracteres</p>
+            <p className="text-xs font-bold text-zinc-500 ">* Mínimo 8 caracteres</p>
             <button
               disabled={loading}
               type="submit"
-              className="bg-primary text-white px-10 py-3 rounded-lg text-[11px] font-black  tracking-widest hover:opacity-90 shadow-lg shadow-primary/20 transition-all disabled:opacity-50"
+              className="bg-primary text-white px-5 py-3 rounded-lg text-xs font-semibold  tracking-widest hover:opacity-90 shadow-sm transition-all disabled:opacity-50"
             >
               {loading ? 'Procesando...' : 'Actualizar Contraseña'}
             </button>

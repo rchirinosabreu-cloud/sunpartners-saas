@@ -99,7 +99,7 @@
   }
 
   /* Escala única de la interfaz. Úsese esto en vez de tamaños sueltos. */
-  .ui-page-title { @apply font-display text-[26px] leading-tight font-semibold text-text-dark; letter-spacing: -0.01em; }
+  .ui-page-title { @apply text-2xl leading-tight font-semibold text-text-dark; letter-spacing: -0.01em; }
   .ui-page-subtitle { @apply text-sm text-text-muted mt-1; }
   .ui-section-title { @apply text-base font-semibold text-text-dark; }
   .ui-label { @apply text-xs font-semibold uppercase text-text-muted; letter-spacing: 0.05em; }

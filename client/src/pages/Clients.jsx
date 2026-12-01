@@ -71,7 +71,7 @@ const Clients = () => {
   };
 
   return (
-    <main className="flex-1 flex flex-col h-full bg-[#FAFAFA] overflow-hidden font-body">
+    <main className="flex-1 flex flex-col h-full bg-background-light overflow-hidden font-body">
       <Modal
         isOpen={uiModal.isOpen}
         onClose={() => setUiModal({ ...uiModal, isOpen: false })}
@@ -92,7 +92,7 @@ const Clients = () => {
           color: 'danger'
         }}
       >
-        ¿Estás seguro de eliminar a <span className="font-black text-zinc-900">{clientToDelete?.razon_social}</span>? Esta acción no se puede deshacer y el registro será archivado.
+        ¿Estás seguro de eliminar a <span className="font-semibold text-zinc-900">{clientToDelete?.razon_social}</span>? Esta acción no se puede deshacer y el registro será archivado.
       </Modal>
 
       <NewClientModal
@@ -105,13 +105,13 @@ const Clients = () => {
       {/* Header */}
       <header className="min-h-16 py-3 border-b border-zinc-200 flex flex-col gap-3 md:flex-row md:items-center md:justify-between px-4 md:px-8 shrink-0 bg-white shadow-sm">
         <div className="flex items-center flex-1">
-          <h2 className="font-display font-black text-[22px] text-zinc-900  tracking-tight">Directorio de Clientes</h2>
+          <h1 className="ui-page-title">Directorio de Clientes</h1>
         </div>
         <div className="flex items-center space-x-4">
           <div className="relative w-72">
             <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 text-[18px]">search</span>
             <input
-              className="w-full h-10 pl-10 pr-4 text-sm border-2 border-zinc-100 rounded-sm bg-white text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900 transition-all font-medium"
+              className="w-full h-10 pl-10 pr-4 text-sm border border-zinc-100 rounded-sm bg-white text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-900 transition-all font-medium"
               placeholder="Buscar por Empresa, NIT o Email..."
               type="text"
               value={searchTerm}
@@ -120,7 +120,7 @@ const Clients = () => {
           </div>
           <button
             onClick={() => { setEditingClient(null); setIsClientModalOpen(true); }}
-            className="h-10 px-6 bg-primary text-white text-xs font-black  tracking-widest rounded-sm hover:opacity-90 transition-all flex items-center shadow-lg"
+            className="h-10 px-6 bg-primary text-white text-xs font-semibold  tracking-widest rounded-sm hover:opacity-90 transition-all flex items-center shadow-sm"
           >
             <span className="material-symbols-outlined text-[18px] mr-2">person_add</span>
             Nuevo Cliente
@@ -130,49 +130,49 @@ const Clients = () => {
 
       {/* Content Area */}
       <div className="flex-1 overflow-auto p-8">
-        <div className="max-w-7xl mx-auto border-2 border-zinc-100 rounded-sm bg-white shadow-sm overflow-hidden">
+        <div className="max-w-7xl mx-auto border border-zinc-100 rounded-sm bg-white shadow-sm overflow-hidden">
           <table className="w-full text-left border-collapse whitespace-nowrap">
             <thead>
               <tr className="bg-zinc-50/50 border-b-2 border-zinc-100">
-                <th className="px-6 py-4 text-[10px] font-black text-zinc-400  tracking-[0.2em] w-1/3">Empresa / Razón Social</th>
-                <th className="px-6 py-4 text-[10px] font-black text-zinc-400  tracking-[0.2em] w-1/4">NIT / Identificación</th>
-                <th className="px-6 py-4 text-[10px] font-black text-zinc-400  tracking-[0.2em] w-1/4">Contacto Principal</th>
-                <th className="px-6 py-4 text-[10px] font-black text-zinc-400  tracking-[0.2em] text-center w-32">Estado</th>
-                <th className="px-6 py-4 text-[10px] font-black text-zinc-400  tracking-[0.2em] text-right w-20"></th>
+                <th className="px-6 py-4 text-xs font-semibold text-zinc-500  tracking-wide w-1/3">Empresa / Razón Social</th>
+                <th className="px-6 py-4 text-xs font-semibold text-zinc-500  tracking-wide w-1/4">NIT / Identificación</th>
+                <th className="px-6 py-4 text-xs font-semibold text-zinc-500  tracking-wide w-1/4">Contacto Principal</th>
+                <th className="px-6 py-4 text-xs font-semibold text-zinc-500  tracking-wide text-center w-32">Estado</th>
+                <th className="px-6 py-4 text-xs font-semibold text-zinc-500  tracking-wide text-right w-20"></th>
               </tr>
             </thead>
             <tbody className="text-sm divide-y divide-zinc-50">
               {loading ? (
-                <tr><td colSpan="5" className="p-12 text-center text-zinc-400 font-medium animate-pulse  text-[10px] tracking-widest">Sincronizando base de clientes...</td></tr>
+                <tr><td colSpan="5" className="p-6 text-center text-zinc-500 font-medium animate-pulse  text-xs tracking-widest">Sincronizando base de clientes...</td></tr>
               ) : filteredClients.length === 0 ? (
-                <tr><td colSpan="5" className="p-12 text-center text-zinc-400 font-bold  text-[11px] tracking-widest">No se encontraron clientes registrados.</td></tr>
+                <tr><td colSpan="5" className="p-6 text-center text-zinc-500 font-bold  text-xs tracking-widest">No se encontraron clientes registrados.</td></tr>
               ) : filteredClients.map((client) => (
-                <tr key={client.id} className="hover:bg-zinc-50/80 transition-colors group cursor-pointer border-l-4 border-transparent hover:border-primary">
+                <tr key={client.id} className="hover:bg-zinc-50/80 transition-colors group cursor-pointer border-l-2 border-transparent hover:border-primary">
                   <td className="px-6 py-5">
-                    <div className="font-black text-zinc-900  tracking-tight text-[13px] flex items-center gap-2">
+                    <div className="font-semibold text-zinc-900  tracking-tight text-[13px] flex items-center gap-2">
                       {toTitleCase(client.razon_social)}
                       {client.contacts?.length > 1 && (
-                        <span className="bg-zinc-100 text-zinc-500 text-[9px] font-black px-1.5 py-0.5 rounded-full border border-zinc-200">
+                        <span className="bg-zinc-100 text-zinc-500 text-xs font-semibold px-1.5 py-0.5 rounded-full border border-zinc-200">
                           +{client.contacts.length - 1} más
                         </span>
                       )}
                     </div>
-                    <div className="text-[10px] font-bold text-zinc-400 mt-1 flex items-center gap-1">
+                    <div className="text-xs font-bold text-zinc-500 mt-1 flex items-center gap-1">
                       <span className="material-symbols-outlined text-[12px]">mail</span>
                       {(client.contacts || []).find(c => c.isPrimary)?.email || client.email || 'SIN EMAIL'}
                     </div>
                   </td>
                   <td className="px-6 py-5">
-                    <span className="bg-zinc-100 px-2 py-1 rounded-sm text-[11px] font-black text-zinc-600 tracking-tighter">
+                    <span className="bg-zinc-100 px-2 py-1 rounded-sm text-xs font-semibold text-zinc-600 tracking-tighter">
                       {client.nit_id || 'PENDIENTE'}
                     </span>
                   </td>
                   <td className="px-6 py-5">
-                    <div className="font-bold text-zinc-700 text-[12px] ">{toTitleCase((client.contacts || []).find(c => c.isPrimary)?.name || client.responsable || 'No asignado')}</div>
-                    <div className="text-[10px] font-medium text-zinc-400 mt-0.5">{toTitleCase(client.ciudad) || '-'}</div>
+                    <div className="font-bold text-zinc-700 text-xs ">{toTitleCase((client.contacts || []).find(c => c.isPrimary)?.name || client.responsable || 'No asignado')}</div>
+                    <div className="text-xs font-medium text-zinc-500 mt-0.5">{toTitleCase(client.ciudad) || '-'}</div>
                   </td>
                   <td className="px-6 py-5 text-center">
-                    <span className="inline-flex items-center px-3 py-1 rounded-sm text-[9px] font-black  tracking-widest bg-green-50 text-green-700 border border-green-100 shadow-sm">
+                    <span className="inline-flex items-center px-3 py-1 rounded-sm text-xs font-semibold  tracking-widest bg-green-50 text-green-700 border border-green-100 shadow-sm">
                       ACTIVO
                     </span>
                   </td>
@@ -184,7 +184,7 @@ const Clients = () => {
                           setEditingClient(client);
                           setIsClientModalOpen(true);
                         }}
-                        className="w-8 h-8 flex items-center justify-center rounded-sm text-zinc-300 hover:text-primary hover:bg-blue-50 transition-all"
+                        className="w-8 h-8 flex items-center justify-center rounded-sm text-zinc-400 hover:text-primary hover:bg-blue-50 transition-all"
                         title="Editar cliente"
                       >
                         <span className="material-symbols-outlined text-[20px]">settings_suggest</span>
@@ -195,7 +195,7 @@ const Clients = () => {
                             e.stopPropagation();
                             setClientToDelete(client);
                           }}
-                          className="w-8 h-8 flex items-center justify-center rounded-sm text-zinc-300 hover:text-red-500 hover:bg-red-50 transition-all"
+                          className="w-8 h-8 flex items-center justify-center rounded-sm text-zinc-400 hover:text-red-500 hover:bg-red-50 transition-all"
                           title="Eliminar cliente"
                         >
                           <span className="material-symbols-outlined text-[20px]">delete</span>

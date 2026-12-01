@@ -61,7 +61,7 @@ const HistoryModal = ({ isOpen, onClose }) => {
         {/* Filters */}
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-1">
-            <label htmlFor="history-day" className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Filtrar por Día</label>
+            <label htmlFor="history-day" className="text-xs font-bold text-zinc-500 uppercase tracking-widest">Filtrar por Día</label>
             <input
               id="history-day"
               type="date"
@@ -72,7 +72,7 @@ const HistoryModal = ({ isOpen, onClose }) => {
             />
           </div>
           <div className="space-y-1">
-            <label htmlFor="history-worker" className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Miembro</label>
+            <label htmlFor="history-worker" className="text-xs font-bold text-zinc-500 uppercase tracking-widest">Miembro</label>
             <select
               id="history-worker"
               className="w-full text-xs p-2 rounded-lg border border-zinc-100 bg-zinc-50"
@@ -89,9 +89,9 @@ const HistoryModal = ({ isOpen, onClose }) => {
 
         {/* Content */}
         {loading ? (
-          <div className="py-20 text-center text-zinc-400 text-xs">Cargando historial...</div>
+          <div className="py-10 text-center text-zinc-500 text-xs">Cargando historial...</div>
         ) : history.length === 0 ? (
-          <div className="py-20 text-center text-zinc-400 text-xs">No se completaron tareas en este día.</div>
+          <div className="py-10 text-center text-zinc-500 text-xs">No se completaron tareas en este día.</div>
         ) : (
           <div className="space-y-8">
             {history.map((group) => (
@@ -101,16 +101,16 @@ const HistoryModal = ({ isOpen, onClose }) => {
                     <SharedUserAvatar user={group.worker} size={32} />
                   </div>
                   <h4 className="text-sm font-bold text-zinc-900">{toTitleCase(group.worker.nombre)}</h4>
-                  <span className="text-[10px] font-bold bg-zinc-100 text-zinc-500 px-2 py-0.5 rounded-full ml-auto">
+                  <span className="text-xs font-bold bg-zinc-100 text-zinc-500 px-2 py-0.5 rounded-full ml-auto">
                     {group.tasks.length} tareas
                   </span>
                 </div>
                 <div className="grid gap-2">
                   {group.tasks.map(task => (
-                    <div key={task.id} className="bg-zinc-50/50 p-3 rounded-xl border border-zinc-100 flex items-center justify-between">
+                    <div key={task.id} className="bg-zinc-50/50 p-3 rounded-lg border border-zinc-100 flex items-center justify-between">
                       <div>
                         <p className="text-[13px] font-semibold text-zinc-800">{task.titulo}</p>
-                        <p className="text-[10px] text-zinc-400 font-medium">
+                        <p className="text-xs text-zinc-500 font-medium">
                           {task.client?.razon_social || 'Sin cliente'} • {new Date(task.updatedAt).toLocaleString('es-CO', { timeZone: 'America/Bogota', day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                         </p>
                       </div>

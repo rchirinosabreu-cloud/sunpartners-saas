@@ -27,7 +27,7 @@ const Login = () => {
   return (
     <div className="bg-background-light min-h-screen flex font-body">
       {/* Left Side: Brand Panel */}
-      <div className="hidden lg:flex lg:w-1/2 bg-background-dark flex-col items-center justify-center p-12 relative overflow-hidden">
+      <div className="hidden lg:flex lg:w-1/2 bg-background-dark flex-col items-center justify-center p-6 relative overflow-hidden">
         {/* Subtle background pattern */}
         <div
           className="absolute inset-0 opacity-10 pointer-events-none"
@@ -38,49 +38,42 @@ const Login = () => {
         ></div>
 
         <div className="z-10 flex flex-col items-center text-center max-w-md">
-          {/* Logo Icon */}
-          <div className="w-16 h-16 bg-primary rounded flex items-center justify-center mb-8 border border-primary">
-            <span className="material-symbols-outlined text-white text-3xl fill">
-              architecture
-            </span>
-          </div>
-
           {/* Brand Name */}
-          <h1 className="text-text-light text-4xl font-display font-bold tracking-tight mb-4">
-            Sunpartners
+          <h1 className="font-display text-4xl font-semibold text-brand-cream mb-3">
+            Sun Partners
           </h1>
 
           {/* Subtitle / Version */}
-          <p className="text-text-muted text-[15px] leading-relaxed">
-            Contraste Estructural<br/>Sistema de Gestión v2.0
+          <p className="text-brand-cream/70 text-base leading-relaxed">
+            EventSuite<br/>Cotizaciones, bodega y logística de eventos
           </p>
         </div>
 
         {/* Footer info on left panel */}
-        <div className="absolute bottom-8 left-8 text-text-muted text-[13px]">
-          © 2024 Sunpartners Logistics
+        <div className="absolute bottom-8 left-8 text-brand-cream/50 text-[13px]">
+          Sun Partners Global Logistic S.A.S.
         </div>
       </div>
 
       {/* Right Side: Login Form */}
-      <div className="w-full lg:w-1/2 bg-background-light flex flex-col items-center justify-center p-8 sm:p-12 border-l border-border-color">
+      <div className="w-full lg:w-1/2 bg-background-light flex flex-col items-center justify-center p-8 sm:p-6 border-l border-border-color">
         {/* Mobile Logo */}
-        <div className="lg:hidden flex flex-col items-center mb-10">
+        <div className="lg:hidden flex flex-col items-center mb-6">
           <div className="w-12 h-12 bg-primary rounded flex items-center justify-center mb-4">
             <span className="material-symbols-outlined text-white text-2xl fill">
               architecture
             </span>
           </div>
-          <h1 className="text-text-dark text-2xl font-display font-bold tracking-tight">
-            Sunpartners
+          <h1 className="text-text-dark text-2xl font-bold tracking-tight">
+            Sun Partners
           </h1>
         </div>
 
         {/* Form Container */}
         <div className="w-full max-w-[320px]">
           <div className="mb-8">
-            <h2 className="text-text-dark text-[24px] font-display font-semibold mb-2">Iniciar Sesión</h2>
-            <p className="text-text-muted text-[15px]">Ingresa tus credenciales para continuar.</p>
+            <h2 className="text-text-dark text-2xl font-semibold mb-2">Iniciar Sesión</h2>
+            <p className="text-text-muted text-base">Ingresa tus credenciales para continuar.</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
@@ -93,7 +86,7 @@ const Login = () => {
                 id="identifier"
                 type="text"
                 required
-                className="block w-full h-[44px] px-3 py-2 bg-background-light border border-border-color rounded text-[15px] text-text-dark placeholder:text-text-muted transition-colors"
+                className="block w-full h-[44px] px-3 py-2 bg-background-light border border-border-color rounded text-base text-text-dark placeholder:text-text-muted transition-colors"
                 placeholder="admin o email@ejemplo.com"
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
@@ -114,7 +107,7 @@ const Login = () => {
                 id="password"
                 type="password"
                 required
-                className="block w-full h-[44px] px-3 py-2 bg-background-light border border-border-color rounded text-[15px] text-text-dark placeholder:text-text-muted transition-colors"
+                className="block w-full h-[44px] px-3 py-2 bg-background-light border border-border-color rounded text-base text-text-dark placeholder:text-text-muted transition-colors"
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -131,7 +124,7 @@ const Login = () => {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full h-[44px] flex items-center justify-center bg-primary hover:bg-primary-hover text-white font-semibold text-[14px] rounded transition-colors disabled:opacity-50"
+                className="w-full h-[44px] flex items-center justify-center bg-primary hover:bg-primary-hover text-white font-semibold text-sm rounded transition-colors disabled:opacity-50"
               >
                 {loading ? 'Ingresando...' : 'Ingresar'}
               </button>

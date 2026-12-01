@@ -237,20 +237,20 @@ const NewQuotation = () => {
   if (criticalError) {
     return (
        <div className="min-h-screen flex items-center justify-center bg-red-50 p-8">
-          <div className="max-w-md w-full bg-white border border-red-200 p-12 rounded-xl text-center shadow-2xl space-y-6">
+          <div className="max-w-md w-full bg-white border border-red-200 p-6 rounded-lg text-center shadow-sm space-y-6">
              <span className="material-symbols-outlined text-red-500 text-6xl">dangerous</span>
-             <h2 className="text-xl font-black text-zinc-900">{criticalError}</h2>
+             <h2 className="text-xl font-semibold text-zinc-900">{criticalError}</h2>
              <p className="text-zinc-500 text-xs font-medium leading-relaxed">Por favor, regrese a la lista de cotizaciones e intente abrir el registro nuevamente. Si el error persiste, contacte a soporte técnico.</p>
-             <button onClick={() => navigate('/cotizaciones')} className="w-full bg-zinc-900 text-white py-4 rounded-lg text-xs font-black tracking-widest uppercase">Volver al listado</button>
+             <button onClick={() => navigate('/cotizaciones')} className="w-full bg-primary text-white py-4 rounded-lg text-xs font-semibold tracking-widest uppercase">Volver al listado</button>
           </div>
        </div>
     );
   }
 
-  if (loading) return <div className="p-20 text-center font-display text-zinc-400 animate-pulse uppercase tracking-[0.4em]">Sincronizando recursos...</div>;
+  if (loading) return <div className="p-8 text-center text-zinc-500 animate-pulse uppercase tracking-wide">Sincronizando recursos...</div>;
 
   return (
-    <div className="p-8 max-w-7xl mx-auto font-body bg-[#F8FAFC] min-h-screen">
+    <div className="p-8 max-w-7xl mx-auto font-body bg-background-light min-h-screen">
       <Modal isOpen={modal.isOpen} onClose={() => setModal({ ...modal, isOpen: false })} title={modal.title} type={modal.type}>{modal.content}</Modal>
       <Modal
         isOpen={deleteConfirm.isOpen}
@@ -290,15 +290,15 @@ const NewQuotation = () => {
         onSave={(item) => setFormData((p) => ({ ...p, items: saveCustomItem(p.items, editingCustomItem, item) }))}
       />
 
-      <div className="flex flex-col gap-6 sm:flex-row sm:justify-between sm:items-center mb-8 sm:mb-12 bg-white p-6 sm:p-10 rounded-lg shadow-sm border border-zinc-100">
-        <h2 className="text-3xl font-black  tracking-tight text-zinc-900">Constructor de cotizaciones</h2>
-        <div className="bg-primary/5 border border-primary/20 text-primary px-6 sm:px-10 py-4 rounded-lg text-right">
-           <p className="text-[11px] font-black  text-primary tracking-[0.4em]">TOTAL</p>
-           <p className="text-3xl font-black tracking-tighter ml-8">$ {financials.total.toLocaleString()}</p>
+      <div className="flex flex-col gap-6 sm:flex-row sm:justify-between sm:items-center mb-8 sm:mb-6 bg-white p-6 sm:p-6 rounded-lg shadow-sm border border-zinc-100">
+        <h1 className="ui-page-title">Constructor de cotizaciones</h1>
+        <div className="bg-primary/5 border border-primary/20 text-primary px-6 sm:px-5 py-4 rounded-lg text-right">
+           <p className="text-xs font-semibold  text-primary tracking-wide">TOTAL</p>
+           <p className="text-2xl font-semibold tracking-tighter ml-8">$ {financials.total.toLocaleString()}</p>
         </div>
       </div>
 
-      <div className="bg-white border border-zinc-200 rounded-lg shadow-xl overflow-hidden">
+      <div className="bg-white border border-zinc-200 rounded-lg shadow-md overflow-hidden">
         <div className="flex border-b border-zinc-100 bg-zinc-50/30">
           {[
             { n: 1, l: '01. CLIENTE', i: 'apartment' },
@@ -310,31 +310,31 @@ const NewQuotation = () => {
               key={tab.n}
               type="button"
               onClick={() => setActiveTab(tab.n)}
-              className={`flex-1 py-8 flex flex-col items-center gap-2 transition-all relative ${activeTab === tab.n ? 'text-primary bg-primary/5' : 'text-zinc-400 hover:bg-zinc-50'}`}
+              className={`flex-1 py-8 flex flex-col items-center gap-2 transition-all relative ${activeTab === tab.n ? 'text-primary bg-primary/5' : 'text-zinc-500 hover:bg-zinc-50'}`}
             >
               <span className="material-symbols-outlined text-[24px]">{tab.i}</span>
-              <span className="text-[10px] font-black  tracking-widest">{tab.l}</span>
+              <span className="text-xs font-semibold  tracking-widest">{tab.l}</span>
               {activeTab === tab.n && <div className="absolute bottom-0 left-0 w-full h-1 bg-primary"></div>}
             </button>
           ))}
         </div>
 
-        <form onSubmit={handleSubmit} className="p-4 sm:p-10">
+        <form onSubmit={handleSubmit} className="p-4 sm:p-6">
           {activeTab === 1 && (
-            <div className="space-y-12">
+            <div className="space-y-6">
                {/* Card A: Cliente */}
-               <div className="bg-white border border-zinc-100 rounded-[12px] p-8 shadow-sm">
+               <div className="bg-white border border-zinc-100 rounded-lg p-8 shadow-sm">
                   <div className="flex items-center justify-between mb-8 border-b border-zinc-50 pb-4">
                      <div className="flex items-center gap-3">
                         <div className="size-8 bg-primary/10 rounded-lg flex items-center justify-center">
                            <span className="material-symbols-outlined text-primary text-[20px] fill">apartment</span>
                         </div>
-                        <h3 className="font-black  tracking-widest text-sm text-zinc-900">Tarjeta A: Datos del cliente</h3>
+                        <h3 className="font-semibold  tracking-widest text-sm text-zinc-900">Tarjeta A: Datos del cliente</h3>
                      </div>
                      <button
                         type="button"
                         onClick={() => setIsClientModalOpen(true)}
-                        className="bg-primary text-white px-6 py-2 rounded-[12px] text-[10px] font-black  tracking-widest hover:opacity-90 transition-all flex items-center gap-2 shadow-lg shadow-primary/20"
+                        className="bg-primary text-white px-6 py-2 rounded-lg text-xs font-semibold  tracking-widest hover:opacity-90 transition-all flex items-center gap-2 shadow-sm"
                      >
                         <span className="material-symbols-outlined text-[16px]">person_add</span>
                         Nuevo Cliente
@@ -343,7 +343,7 @@ const NewQuotation = () => {
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                      <div className="md:col-span-2 lg:col-span-1">
                         <div className="flex justify-between mb-2">
-                           <label className="block text-[10px] font-black  tracking-widest text-zinc-400">Selector de cliente maestro</label>
+                           <label className="block text-xs font-semibold  tracking-widest text-zinc-500">Selector de cliente maestro</label>
                            {formData.clientId && (
                               <button
                                  type="button"
@@ -354,7 +354,7 @@ const NewQuotation = () => {
                                        setIsClientModalOpen(true);
                                     }
                                  }}
-                                 className="text-primary hover:text-primary-hover flex items-center gap-1 text-[10px] font-black  tracking-widest"
+                                 className="text-primary hover:text-primary-hover flex items-center gap-1 text-xs font-semibold  tracking-widest"
                               >
                                  <span className="material-symbols-outlined text-[14px]">settings_suggest</span>
                                  Editar Maestro
@@ -381,23 +381,23 @@ const NewQuotation = () => {
                               ciudad: c?.ciudad || ''
                             });
                           }}
-                          className="w-full border-2 border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
+                          className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
                         >
                            <option value="">Seleccionar Cliente Guardado...</option>
                            {clients.map(c => <option key={c.id} value={c.id}>{c.razon_social}</option>)}
                         </select>
                      </div>
                      <div>
-                        <label className="block text-[10px] font-black  tracking-widest text-zinc-400 mb-2">Empresa / Razón Social</label>
+                        <label className="block text-xs font-semibold  tracking-widest text-zinc-500 mb-2">Empresa / Razón Social</label>
                         <input
                            type="text"
                            value={formData.razon_social}
                            onChange={e => setFormData({...formData, razon_social: e.target.value})}
-                           className="w-full border-2 border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
+                           className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
                         />
                      </div>
                      <div>
-                        <label className="block text-[10px] font-black  tracking-widest text-zinc-400 mb-2">Responsable de Cuenta</label>
+                        <label className="block text-xs font-semibold  tracking-widest text-zinc-500 mb-2">Responsable de Cuenta</label>
                         <select
                           value={formData.clientContactId}
                           onChange={e => {
@@ -444,7 +444,7 @@ const NewQuotation = () => {
                             }
                           }}
                           disabled={!formData.clientId}
-                          className="w-full border-2 border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs disabled:opacity-50"
+                          className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs disabled:opacity-50"
                         >
                           <option value="">Seleccionar responsable...</option>
                           {clients.find(c => c.id === formData.clientId)?.contacts?.map(con => (
@@ -458,40 +458,40 @@ const NewQuotation = () => {
                         </select>
                      </div>
                      <div>
-                        <label className="block text-[10px] font-black  tracking-widest text-zinc-400 mb-2">Dirección Fiscal/Evento</label>
+                        <label className="block text-xs font-semibold  tracking-widest text-zinc-500 mb-2">Dirección Fiscal/Evento</label>
                         <input
                            type="text"
                            value={formData.direccion_fiscal}
                            onChange={e => setFormData({...formData, direccion_fiscal: e.target.value})}
-                           className="w-full border-2 border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
+                           className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
                         />
                      </div>
                      <div>
-                        <label className="block text-[10px] font-black  tracking-widest text-zinc-400 mb-2">Email de Contacto</label>
+                        <label className="block text-xs font-semibold  tracking-widest text-zinc-500 mb-2">Email de Contacto</label>
                         <input
                            type="email"
                            value={formData.email}
                            onChange={e => setFormData({...formData, email: e.target.value, contactEmail: e.target.value})}
-                           className="w-full border-2 border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
+                           className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
                         />
                      </div>
                      <div className="grid grid-cols-2 gap-4">
                         <div>
-                           <label className="block text-[10px] font-black  tracking-widest text-zinc-400 mb-2">Teléfono</label>
+                           <label className="block text-xs font-semibold  tracking-widest text-zinc-500 mb-2">Teléfono</label>
                            <input
                               type="text"
                               value={formData.telefono}
                               onChange={e => setFormData({...formData, telefono: e.target.value, contactPhone: e.target.value})}
-                              className="w-full border-2 border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
+                              className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
                            />
                         </div>
                         <div>
-                           <label className="block text-[10px] font-black  tracking-widest text-zinc-400 mb-2">Ciudad</label>
+                           <label className="block text-xs font-semibold  tracking-widest text-zinc-500 mb-2">Ciudad</label>
                            <input
                               type="text"
                               value={formData.ciudad}
                               onChange={e => setFormData({...formData, ciudad: e.target.value})}
-                              className="w-full border-2 border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
+                              className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
                            />
                         </div>
                      </div>
@@ -499,26 +499,26 @@ const NewQuotation = () => {
                </div>
 
                {/* Card B: Evento */}
-               <div className="bg-white border border-zinc-100 rounded-[12px] p-8 shadow-sm">
+               <div className="bg-white border border-zinc-100 rounded-lg p-8 shadow-sm">
                   <div className="flex items-center gap-3 mb-8 border-b border-zinc-50 pb-4">
                      <div className="size-8 bg-brand-alert/10 rounded-lg flex items-center justify-center">
                         <span className="material-symbols-outlined text-brand-alert text-[20px] fill">celebration</span>
                      </div>
-                     <h3 className="font-black  tracking-widest text-sm text-zinc-900">Tarjeta B: Datos del evento</h3>
+                     <h3 className="font-semibold  tracking-widest text-sm text-zinc-900">Tarjeta B: Datos del evento</h3>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
                      <div className="lg:col-span-2">
-                        <label className="block text-[10px] font-black  tracking-widest text-zinc-400 mb-2">Nombre oficial del proyecto</label>
-                        <input type="text" value={formData.evento_nombre} onChange={e => setFormData({...formData, evento_nombre: e.target.value})} className="w-full border-2 border-zinc-100 rounded-lg p-4 font-black text-lg bg-zinc-50 outline-none focus:border-primary transition-all" placeholder="Ej: LANZAMIENTO SUNBTL 2026" />
+                        <label className="block text-xs font-semibold  tracking-widest text-zinc-500 mb-2">Nombre oficial del proyecto</label>
+                        <input type="text" value={formData.evento_nombre} onChange={e => setFormData({...formData, evento_nombre: e.target.value})} className="w-full border border-zinc-100 rounded-lg p-4 font-semibold text-lg bg-zinc-50 outline-none focus:border-primary transition-all" placeholder="Ej: LANZAMIENTO SUNBTL 2026" />
                      </div>
 
                      <div>
-                        <label className="block text-[10px] font-black tracking-widest text-zinc-400 mb-2">Consultor responsable</label>
+                        <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-2">Consultor responsable</label>
                         <div className="relative">
                            <select
                               value={formData.consultantId}
                               onChange={e => setFormData({ ...formData, consultantId: e.target.value })}
-                              className="w-full border-2 border-zinc-100 rounded-lg p-3 pl-12 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs appearance-none"
+                              className="w-full border border-zinc-100 rounded-lg p-3 pl-12 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs appearance-none"
                            >
                               {users.map(u => (
                                  <option key={u.id} value={u.id}>{u.nombre}</option>
@@ -534,8 +534,8 @@ const NewQuotation = () => {
                         </div>
                      </div>
                      <div className="lg:col-span-2">
-                        <label className="block text-[10px] font-black  tracking-widest text-zinc-400 mb-2">Ubicación Exacta (Venue)</label>
-                        <input type="text" value={formData.evento_venue} onChange={e => setFormData({...formData, evento_venue: e.target.value})} className="w-full border-2 border-zinc-100 rounded-lg p-4 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-sm" placeholder="Ej: Corferias - Pabellón 4" />
+                        <label className="block text-xs font-semibold  tracking-widest text-zinc-500 mb-2">Ubicación Exacta (Venue)</label>
+                        <input type="text" value={formData.evento_venue} onChange={e => setFormData({...formData, evento_venue: e.target.value})} className="w-full border border-zinc-100 rounded-lg p-4 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-sm" placeholder="Ej: Corferias - Pabellón 4" />
                      </div>
 
                      <ComboBox
@@ -560,8 +560,8 @@ const NewQuotation = () => {
                      />
 
                      <div>
-                        <label className="block text-[10px] font-black  tracking-widest text-zinc-400 mb-2">Operación (Días/Horas)</label>
-                        <input type="text" value={formData.evento_duracion} onChange={e => setFormData({...formData, evento_duracion: e.target.value})} className="w-full border-2 border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs" placeholder="Ej: 3 días / 12h diarias" />
+                        <label className="block text-xs font-semibold  tracking-widest text-zinc-500 mb-2">Operación (Días/Horas)</label>
+                        <input type="text" value={formData.evento_duracion} onChange={e => setFormData({...formData, evento_duracion: e.target.value})} className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs" placeholder="Ej: 3 días / 12h diarias" />
                      </div>
                   </div>
                </div>
@@ -569,9 +569,9 @@ const NewQuotation = () => {
           )}
 
           {activeTab === 2 && (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
-               <div className="p-8 border-2 border-zinc-100 rounded bg-white shadow-sm">
-                  <h4 className="text-[11px] font-black  tracking-[0.2em] mb-8 flex items-center gap-2">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+               <div className="p-8 border border-zinc-100 rounded bg-white shadow-sm">
+                  <h4 className="text-xs font-semibold  tracking-wide mb-8 flex items-center gap-2">
                     <span className="material-symbols-outlined text-zinc-400">build</span> FASE MONTAJE
                   </h4>
                   <div className="space-y-6">
@@ -579,8 +579,8 @@ const NewQuotation = () => {
                      <BlindajeDatePicker id="m-f" label="Fin Montaje" value={m_f} onChange={setMF} />
                   </div>
                </div>
-               <div className="p-8 border-2 border-zinc-100 rounded bg-white shadow-sm">
-                  <h4 className="text-[11px] font-black  tracking-[0.2em] mb-8 flex items-center gap-2 text-primary">
+               <div className="p-8 border border-zinc-100 rounded bg-white shadow-sm">
+                  <h4 className="text-xs font-semibold  tracking-wide mb-8 flex items-center gap-2 text-primary">
                     <span className="material-symbols-outlined">celebration</span> FASE EVENTO
                   </h4>
                   <div className="space-y-6">
@@ -588,8 +588,8 @@ const NewQuotation = () => {
                      <BlindajeDatePicker id="e-f" label="Fin Evento" value={e_f} onChange={setEF} />
                   </div>
                </div>
-               <div className="p-8 border-2 border-zinc-100 rounded bg-white shadow-sm">
-                  <h4 className="text-[11px] font-black  tracking-[0.2em] mb-8 flex items-center gap-2">
+               <div className="p-8 border border-zinc-100 rounded bg-white shadow-sm">
+                  <h4 className="text-xs font-semibold  tracking-wide mb-8 flex items-center gap-2">
                     <span className="material-symbols-outlined text-zinc-400">restart_alt</span> FASE DESMONTAJE
                   </h4>
                   <div className="space-y-6">
@@ -603,7 +603,7 @@ const NewQuotation = () => {
           {activeTab === 3 && (
             <div className="space-y-6">
                <div className="flex justify-between items-center mb-4">
-                  <h3 className="text-[11px] font-black  tracking-widest text-zinc-400">Resumen de equipamiento y servicios</h3>
+                  <h3 className="text-xs font-semibold  tracking-widest text-zinc-500">Resumen de equipamiento y servicios</h3>
                   <div className="flex gap-2">
                      <button
                         type="button"
@@ -611,7 +611,7 @@ const NewQuotation = () => {
                            setEditingCustomItem(null);
                            setIsCustomItemModalOpen(true);
                         }}
-                        className="bg-blue-500 text-white px-6 py-2 rounded-lg text-[10px] font-black hover:opacity-90 transition-all shadow-md flex items-center gap-2"
+                        className="bg-blue-500 text-white px-6 py-2 rounded-lg text-xs font-semibold hover:opacity-90 transition-all shadow-md flex items-center gap-2"
                      >
                         + Externo
                      </button>
@@ -621,17 +621,17 @@ const NewQuotation = () => {
                            setEditingComposition(null);
                            setIsCompositionModalOpen(true);
                         }}
-                        className="bg-[#2D4A5A] text-white px-6 py-2 rounded-lg text-[10px] font-black hover:opacity-90 transition-all shadow-md flex items-center gap-2"
+                        className="bg-primary text-white px-6 py-2 rounded-lg text-xs font-semibold hover:opacity-90 transition-all shadow-md flex items-center gap-2"
                      >
                         + Personalizado
                      </button>
-                     <button type="button" onClick={() => setFormData(p => ({...p, items: [...p.items, {inventoryId: '', cantidad: 1, dias: 1, precio_pactado: 0, precio_dia_adicional: 0}]}))} className="bg-primary text-white px-6 py-2 rounded-lg text-[10px] font-black  hover:opacity-90 transition-all shadow-md">+ Equipo</button>
-                     <button type="button" onClick={() => setFormData(p => ({...p, services: [...p.services, {tipo: 'Transporte', descripcion: '', cantidad: 1, dias: 1, precio_pactado: 0, precio_dia_adicional: 0}]}))} className="bg-white border border-zinc-200 text-zinc-900 px-6 py-2 rounded-lg text-[10px] font-black  hover:bg-zinc-50 transition-all shadow-sm">+ Personal</button>
+                     <button type="button" onClick={() => setFormData(p => ({...p, items: [...p.items, {inventoryId: '', cantidad: 1, dias: 1, precio_pactado: 0, precio_dia_adicional: 0}]}))} className="bg-primary text-white px-6 py-2 rounded-lg text-xs font-semibold  hover:opacity-90 transition-all shadow-md">+ Equipo</button>
+                     <button type="button" onClick={() => setFormData(p => ({...p, services: [...p.services, {tipo: 'Transporte', descripcion: '', cantidad: 1, dias: 1, precio_pactado: 0, precio_dia_adicional: 0}]}))} className="bg-white border border-zinc-200 text-zinc-900 px-6 py-2 rounded-lg text-xs font-semibold  hover:bg-zinc-50 transition-all shadow-sm">+ Personal</button>
                   </div>
                </div>
                <div className="border border-zinc-200 rounded-lg overflow-x-auto shadow-sm custom-scrollbar">
                   <table className="w-full text-left text-xs min-w-[1000px]">
-                     <thead className="bg-zinc-50 text-zinc-900  font-black tracking-widest border-b border-zinc-200">
+                     <thead className="bg-zinc-50 text-zinc-900  font-semibold tracking-widest border-b border-zinc-200">
                         <tr>
                            <th className="p-6">Ítem / Servicio</th>
                            <th className="p-6 text-center">Cant</th>
@@ -642,7 +642,7 @@ const NewQuotation = () => {
                            <th className="p-6 w-[60px] min-w-[60px] text-center">Acción</th>
                         </tr>
                      </thead>
-                     <tbody className="font-bold border-t-4 border-zinc-50">
+                     <tbody className="font-bold border-t-2 border-zinc-50">
                         {/* SERVICES SECTION */}
                         <QuotationServiceRows formData={formData} setFormData={setFormData} setDeleteConfirm={setDeleteConfirm} />
 
@@ -689,15 +689,15 @@ const NewQuotation = () => {
                                                       setIsCompositionModalOpen(true);
                                                    }
                                                 }}
-                                                className={`flex-1 p-2.5 bg-zinc-50 border-2 rounded-lg flex items-center gap-2 cursor-pointer hover:bg-zinc-100 transition-all ${it.isExternal || it.inventory?.isExternal ? 'border-blue-200' : 'border-primary/20'}`}
+                                                className={`flex-1 p-2.5 bg-zinc-50 border rounded-lg flex items-center gap-2 cursor-pointer hover:bg-zinc-100 transition-all ${it.isExternal || it.inventory?.isExternal ? 'border-blue-200' : 'border-primary/20'}`}
                                              >
                                                 <span className={`material-symbols-outlined text-[18px] shrink-0 text-zinc-400 ${it.isExternal || it.inventory?.isExternal ? 'hidden' : ''}`}>
                                                    {it.isComposition ? 'auto_awesome' : 'package_2'}
                                                 </span>
-                                                <span className="text-xs font-black text-zinc-900 uppercase truncate">
+                                                <span className="text-xs font-semibold text-zinc-900 uppercase truncate">
                                                    {it.customName || it.inventory?.nombre_comercial || invItem?.nombre_comercial}
                                                    {(it.isExternal || it.inventory?.isExternal) && (
-                                                      <span className="ml-2 px-1.5 py-0.5 bg-blue-50 text-blue-500 text-[8px] font-black rounded border border-blue-100">EXT</span>
+                                                      <span className="ml-2 px-1.5 py-0.5 bg-blue-50 text-blue-500 text-xs font-semibold rounded border border-blue-100">EXT</span>
                                                    )}
                                                 </span>
                                                 <span className="material-symbols-outlined text-[14px] text-zinc-300 ml-auto">edit</span>
@@ -712,8 +712,8 @@ const NewQuotation = () => {
                                           )}
                                           {hasStockWarning && (
                                              <div className="group relative">
-                                                <span className="material-symbols-outlined text-[#FBAE17] font-black cursor-help">warning</span>
-                                                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block w-48 p-2 bg-zinc-900 text-white text-[10px] rounded-lg shadow-xl z-50 text-center">
+                                                <span className="material-symbols-outlined text-[#FBAE17] font-semibold cursor-help">warning</span>
+                                                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block w-48 p-2 bg-primary text-white text-xs rounded-lg shadow-md z-50 text-center">
                                                    Stock insuficiente. Disponibles: {stockDisponible}
                                                 </div>
                                              </div>
@@ -721,9 +721,9 @@ const NewQuotation = () => {
                                        </div>
                                        {(it.inventoryId || it.customName) && (
                                           <div className="px-1 flex flex-col gap-0.5">
-                                             <span className="text-[9px] text-zinc-400 font-bold ">({it.cantidad || 0} UNIDADES X {it.dias || 1} DÍAS)</span>
+                                             <span className="text-xs text-zinc-500 font-bold ">({it.cantidad || 0} UNIDADES X {it.dias || 1} DÍAS)</span>
                                              {(it.description || it.compositions?.length > 0) && (
-                                                <span className="text-[10px] text-zinc-500 font-medium italic">
+                                                <span className="text-xs text-zinc-500 font-medium italic">
                                                    ({it.description || `Incluye: ${it.compositions.map(c => `${c.quantity} ${c.componentCatalogItem?.nombre_comercial || c.warehouseItem?.nombre || c.nombre || 'Ítem no encontrado'}`).join(', ')}`})
                                                 </span>
                                              )}
@@ -735,12 +735,12 @@ const NewQuotation = () => {
                                  <td className="p-4"><input type="number" value={it.dias} onChange={e => update('dias', e.target.value)} className="w-16 text-center outline-none" /></td>
                                  <td className="p-4 text-right">$ <input type="number" value={it.precio_pactado} onChange={e => update('precio_pactado', e.target.value)} className="w-24 text-right outline-none focus:bg-white focus:border focus:border-primary/20 rounded" /></td>
                                  <td className="p-4 text-right">$ <input type="number" value={it.precio_dia_adicional} onChange={e => update('precio_dia_adicional', e.target.value)} className="w-24 text-right outline-none focus:bg-white focus:border focus:border-primary/20 rounded" /></td>
-                                 <td className="p-6 text-right text-zinc-900 font-black text-sm">$ {calculateLineTotal(it).toLocaleString()}</td>
+                                 <td className="p-6 text-right text-zinc-900 font-semibold text-sm">$ {calculateLineTotal(it).toLocaleString()}</td>
                                  <td className="p-6 text-center">
                                     <button
                                        type="button"
                                        onClick={() => setDeleteConfirm({ isOpen: true, type: 'item', index: idx })}
-                                       className="text-zinc-400 hover:text-red-600 transition-colors p-2 hover:bg-red-50 rounded-full"
+                                       className="text-zinc-500 hover:text-red-600 transition-colors p-2 hover:bg-red-50 rounded-full"
                                        title="Eliminar ítem"
                                     >
                                        <span className="material-symbols-outlined text-[20px]">delete</span>
@@ -756,26 +756,26 @@ const NewQuotation = () => {
           )}
 
           {activeTab === 4 && (
-             <div className="py-20 text-center space-y-8">
-                <div className="size-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto border-2 border-primary/20">
-                   <span className="material-symbols-outlined text-primary text-4xl font-black">check</span>
+             <div className="py-10 text-center space-y-8">
+                <div className="size-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto border border-primary/20">
+                   <span className="material-symbols-outlined text-primary text-4xl font-semibold">check</span>
                 </div>
                 <div>
-                   <h3 className="text-2xl font-black  tracking-tighter text-zinc-900">Validación Técnica Completa</h3>
+                   <h3 className="text-2xl font-semibold  tracking-tighter text-zinc-900">Validación Técnica Completa</h3>
                    <p className="text-zinc-500 font-bold text-xs  tracking-widest mt-2">Presione el botón inferior para formalizar la propuesta y generar el link seguro.</p>
                 </div>
              </div>
           )}
 
-          <div className="mt-16 flex justify-between items-center border-t border-zinc-100 pt-12">
-             <button type="button" onClick={() => setActiveTab(p => Math.max(1, p - 1))} className="px-12 py-4 rounded-lg border border-zinc-200 text-[11px] font-black  tracking-widest hover:bg-zinc-50 transition-all shadow-sm">Regresar</button>
+          <div className="mt-8 flex justify-between items-center border-t border-zinc-100 pt-12">
+             <button type="button" onClick={() => setActiveTab(p => Math.max(1, p - 1))} className="px-5 py-4 rounded-lg border border-zinc-200 text-xs font-semibold  tracking-widest hover:bg-zinc-50 transition-all shadow-sm">Regresar</button>
              {activeTab < 4 ? (
-                <button type="button" onClick={() => setActiveTab(p => Math.min(4, p + 1))} className="bg-primary text-white px-14 py-4 rounded-lg text-[11px] font-black  tracking-widest hover:opacity-90 shadow-lg shadow-primary/20 transition-all">Siguiente Estación</button>
+                <button type="button" onClick={() => setActiveTab(p => Math.min(4, p + 1))} className="bg-primary text-white px-5 py-4 rounded-lg text-xs font-semibold  tracking-widest hover:opacity-90 shadow-sm transition-all">Siguiente Estación</button>
              ) : (
                 <button
                   type="submit"
                   disabled={saving || clients.length === 0 || inventory.length === 0}
-                  className={`bg-primary text-white px-20 py-4 rounded-lg text-[11px] font-black tracking-widest shadow-xl shadow-primary/20 hover:opacity-90 transition-all ${ (clients.length === 0 || inventory.length === 0) ? 'opacity-50 cursor-not-allowed' : '' }`}
+                  className={`bg-primary text-white px-5 py-4 rounded-lg text-xs font-semibold tracking-widest shadow-md hover:opacity-90 transition-all ${ (clients.length === 0 || inventory.length === 0) ? 'opacity-50 cursor-not-allowed' : '' }`}
                 >
                    {saving ? 'Procesando...' : 'Finalizar Propuesta Maestro'}
                 </button>

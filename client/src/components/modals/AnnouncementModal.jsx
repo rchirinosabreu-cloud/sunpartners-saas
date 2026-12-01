@@ -60,7 +60,7 @@ const AnnouncementModal = ({ isOpen, onClose, onCreated }) => {
                 onClick={() => setTipo(t)}
                 className={`px-3 py-2 rounded-lg text-xs font-semibold transition-all ${
                   tipo === t
-                    ? t === 'URGENTE' ? 'bg-red-600 text-white shadow-md' : 'bg-zinc-900 text-white shadow-md'
+                    ? t === 'URGENTE' ? 'bg-red-600 text-white shadow-md' : 'bg-primary text-white shadow-md'
                     : 'bg-zinc-100 text-zinc-500 hover:bg-zinc-200'
                 }`}
               >
@@ -76,7 +76,7 @@ const AnnouncementModal = ({ isOpen, onClose, onCreated }) => {
           <textarea
             value={contenido}
             onChange={(e) => setContenido(e.target.value)}
-            className="w-full h-32 p-3 rounded-xl border border-zinc-200 bg-zinc-50 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all resize-none"
+            className="w-full h-32 p-3 rounded-lg border border-zinc-200 bg-zinc-50 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all resize-none"
             placeholder="Escribe el anuncio aquí..."
           />
         </div>

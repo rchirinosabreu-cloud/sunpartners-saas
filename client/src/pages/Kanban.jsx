@@ -254,15 +254,15 @@ const Kanban = () => {
       >
         <div className="space-y-4 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
           {cemeteryTasks.length === 0 ? (
-            <p className="text-center py-8 text-zinc-400 font-bold uppercase text-[10px] tracking-widest">No hay tareas muertas</p>
+            <p className="text-center py-8 text-zinc-500 font-bold uppercase text-xs tracking-widest">No hay tareas muertas</p>
           ) : (
             cemeteryTasks.map(t => (
-              <div key={t.id} className="p-4 border-2 border-zinc-100 rounded-xl bg-zinc-50 flex flex-col gap-2 grayscale opacity-70">
+              <div key={t.id} className="p-4 border border-zinc-100 rounded-lg bg-zinc-50 flex flex-col gap-2 grayscale opacity-70">
                 <div className="flex items-center justify-between">
-                  <h4 className="font-black text-zinc-900 text-xs">{t.titulo}</h4>
+                  <h4 className="font-semibold text-zinc-900 text-xs">{t.titulo}</h4>
                   <span className="text-xl">🪦</span>
                 </div>
-                <div className="flex items-center justify-between text-[10px] font-bold text-zinc-400">
+                <div className="flex items-center justify-between text-xs font-bold text-zinc-500">
                    <span>Responsable: {toTitleCase(t.user?.nombre)}</span>
                    <span className="text-red-600">Vencida: {new Date(t.fechaLimite).toLocaleDateString()}</span>
                 </div>
@@ -275,14 +275,14 @@ const Kanban = () => {
       {/* Kanban Header */}
       <header className="min-h-20 py-3 border-b border-zinc-100 flex flex-col gap-3 md:flex-row md:items-center md:justify-between px-4 md:px-8 bg-white shrink-0 shadow-sm z-20">
         <div className="flex flex-col">
-          <h2 className="font-display font-black text-2xl text-zinc-900 tracking-tighter">Tasks</h2>
-          <p className="text-[10px] font-black text-zinc-400 tracking-widest leading-none mt-1">Gestión operativa y seguimiento de pendientes</p>
+          <h1 className="ui-page-title">Tasks</h1>
+          <p className="text-xs font-semibold text-zinc-500 tracking-widest leading-none mt-1">Gestión operativa y seguimiento de pendientes</p>
         </div>
 
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2 bg-zinc-50 p-1 rounded-lg border border-zinc-100">
              <select
-               className="h-9 px-3 bg-white border border-zinc-200 rounded-md text-[11px] font-bold text-zinc-600 outline-none focus:border-primary transition-all min-w-[160px]"
+               className="h-9 px-3 bg-white border border-zinc-200 rounded-md text-xs font-bold text-zinc-600 outline-none focus:border-primary transition-all min-w-[160px]"
                value={filters.userId}
                onChange={(e) => setFilters({ ...filters, userId: e.target.value })}
              >
@@ -293,7 +293,7 @@ const Kanban = () => {
 
              <button
                onClick={() => setFilters({ ...filters, showToday: !filters.showToday })}
-               className={`h-9 px-4 rounded-md text-[10px] font-black tracking-widest transition-all ${filters.showToday ? 'bg-primary text-white shadow-md' : 'bg-white text-zinc-400 border border-zinc-200 hover:bg-zinc-50'}`}
+               className={`h-9 px-4 rounded-md text-xs font-semibold tracking-widest transition-all ${filters.showToday ? 'bg-primary text-white shadow-md' : 'bg-white text-zinc-500 border border-zinc-200 hover:bg-zinc-50'}`}
              >
                Hoy
              </button>
@@ -311,7 +311,7 @@ const Kanban = () => {
 
           <button
             onClick={() => { setEditingTask(null); setIsModalOpen(true); }}
-            className="h-10 px-6 bg-zinc-900 text-white text-[11px] font-black tracking-widest rounded-lg hover:bg-primary transition-all shadow-lg flex items-center gap-2"
+            className="h-10 px-6 bg-primary text-white text-xs font-semibold tracking-widest rounded-lg hover:bg-primary transition-all shadow-sm flex items-center gap-2"
           >
             <span className="material-symbols-outlined text-[18px]">add_task</span>
             Nueva tarea
@@ -321,7 +321,7 @@ const Kanban = () => {
 
       {/* Kanban Board */}
       {dragError && (
-        <div role="alert" className="mx-8 mt-4 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-xs font-bold text-red-700 shadow-sm">
+        <div role="alert" className="mx-8 mt-4 rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-xs font-bold text-red-700 shadow-sm">
           {dragError}
         </div>
       )}

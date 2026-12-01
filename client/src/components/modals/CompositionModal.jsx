@@ -133,30 +133,30 @@ const CompositionModal = ({ isOpen, onClose, onSave, initialData = null, title =
     >
       <div className="space-y-8 my-4">
         <div>
-          <label className="block text-[10px] font-black tracking-widest text-zinc-400 mb-2 uppercase">Nombre</label>
+          <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-2 uppercase">Nombre</label>
           <input
             type="text"
             value={nombre}
             onChange={e => setNombre(e.target.value)}
-            className="w-full border-2 border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-sm"
+            className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-sm"
             placeholder="Ej: Set Lounge Francia-Teca"
           />
         </div>
 
         <div className="relative">
-          <label className="block text-[10px] font-black tracking-widest text-zinc-400 mb-2 uppercase">Añadir productos del catálogo</label>
+          <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-2 uppercase">Añadir productos del catálogo</label>
           <div className="relative">
              <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 text-[18px]">search</span>
              <input
                type="text"
                value={search}
                onChange={e => setSearch(e.target.value)}
-               className="w-full pl-10 pr-4 py-3 border-2 border-zinc-100 rounded-lg font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
+               className="w-full pl-10 pr-4 py-3 border border-zinc-100 rounded-lg font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
                placeholder="Buscar en catálogo..."
              />
           </div>
           {filteredCatalog.length > 0 && (
-            <div className="absolute top-full left-0 w-full mt-1 bg-white border-2 border-primary/20 rounded-lg shadow-xl z-50 overflow-hidden max-h-[300px] overflow-y-auto custom-scrollbar">
+            <div className="absolute top-full left-0 w-full mt-1 bg-white border border-primary/20 rounded-lg shadow-md z-50 overflow-hidden max-h-[300px] overflow-y-auto custom-scrollbar">
               {filteredCatalog.map(item => (
                 <div
                   key={item.id}
@@ -165,9 +165,9 @@ const CompositionModal = ({ isOpen, onClose, onSave, initialData = null, title =
                 >
                   <div className="flex flex-col">
                     <span className="text-xs font-bold text-zinc-900">{item.nombre_comercial}</span>
-                    <span className="text-[9px] text-zinc-400 font-bold uppercase">Base: ${item.valor_alquiler.toLocaleString()}</span>
+                    <span className="text-xs text-zinc-500 font-bold uppercase">Base: ${item.valor_alquiler.toLocaleString()}</span>
                   </div>
-                  <span className="text-[10px] font-black text-primary bg-primary/5 px-2 py-1 rounded">Stock: {item.claseA + item.claseB}</span>
+                  <span className="text-xs font-semibold text-primary bg-primary/5 px-2 py-1 rounded">Stock: {item.claseA + item.claseB}</span>
                 </div>
               ))}
             </div>
@@ -176,27 +176,27 @@ const CompositionModal = ({ isOpen, onClose, onSave, initialData = null, title =
 
         <div className="space-y-2 max-h-[250px] overflow-y-auto custom-scrollbar pr-2">
           {items.length === 0 ? (
-             <div className="text-center py-10 border-2 border-dashed border-zinc-100 rounded-xl">
+             <div className="text-center py-6 border border-dashed border-zinc-100 rounded-lg">
                 <span className="material-symbols-outlined text-zinc-200 text-4xl mb-2">inventory_2</span>
-                <p className="text-[10px] font-black text-zinc-300 uppercase tracking-widest">Sin piezas añadidas</p>
+                <p className="text-xs font-semibold text-zinc-400 uppercase tracking-widest">Sin piezas añadidas</p>
              </div>
           ) : (
             items.map(item => (
               <div key={item.componentCatalogItemId || item.warehouseItemId} className="flex items-center gap-4 bg-zinc-50 p-3 rounded-lg border border-zinc-100">
                 <div className="flex-1">
                   <p className="text-xs font-bold text-zinc-900">{item.nombre}</p>
-                  <p className="text-[9px] font-bold text-zinc-400">UNIT: ${item.vlrUnitario?.toLocaleString()}</p>
+                  <p className="text-xs font-bold text-zinc-500">UNIT: ${item.vlrUnitario?.toLocaleString()}</p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <label className="text-[9px] font-black text-zinc-400">CANT:</label>
+                  <label className="text-xs font-semibold text-zinc-500">CANT:</label>
                   <input
                     type="number"
                     value={item.quantity}
                     onChange={e => updateQuantity(item.componentCatalogItemId || item.warehouseItemId, e.target.value)}
-                    className="w-12 p-1 text-center font-bold border-2 border-zinc-200 rounded outline-none focus:border-primary text-xs"
+                    className="w-12 p-1 text-center font-bold border border-zinc-200 rounded outline-none focus:border-primary text-xs"
                   />
                 </div>
-                <button onClick={() => removeItem(item.componentCatalogItemId || item.warehouseItemId)} className="text-zinc-300 hover:text-red-500 transition-colors">
+                <button onClick={() => removeItem(item.componentCatalogItemId || item.warehouseItemId)} className="text-zinc-400 hover:text-red-500 transition-colors">
                   <span className="material-symbols-outlined text-[18px]">close</span>
                 </button>
               </div>
@@ -206,21 +206,21 @@ const CompositionModal = ({ isOpen, onClose, onSave, initialData = null, title =
 
         <div className="grid grid-cols-2 gap-4 pt-4 border-t border-zinc-100">
           <div>
-            <label className="block text-[10px] font-black tracking-widest text-zinc-400 mb-2 uppercase">Vr. 1er Día (Sugerido: ${suggestedPrice.toLocaleString()})</label>
+            <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-2 uppercase">Vr. 1er Día (Sugerido: ${suggestedPrice.toLocaleString()})</label>
             <input
               type="number"
               value={precio1erDia}
               onChange={e => setPrecio1erDia(parseFloat(e.target.value) || 0)}
-              className="w-full border-2 border-primary/20 rounded-lg p-3 font-black text-primary bg-primary/5 outline-none focus:border-primary transition-all text-sm"
+              className="w-full border border-primary/20 rounded-lg p-3 font-semibold text-primary bg-primary/5 outline-none focus:border-primary transition-all text-sm"
             />
           </div>
           <div>
-            <label className="block text-[10px] font-black tracking-widest text-zinc-400 mb-2 uppercase">Vr. Día Adicional</label>
+            <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-2 uppercase">Vr. Día Adicional</label>
             <input
               type="number"
               value={precioDiaAdic}
               onChange={e => setPrecioDiaAdic(parseFloat(e.target.value) || 0)}
-              className="w-full border-2 border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-sm"
+              className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-sm"
             />
           </div>
         </div>
@@ -233,20 +233,20 @@ const CompositionModal = ({ isOpen, onClose, onSave, initialData = null, title =
              onChange={e => setSaveToCatalog(e.target.checked)}
              className="size-4 accent-primary rounded border-zinc-300"
            />
-           <label htmlFor="saveToCatalog" className="text-[11px] font-bold text-zinc-600 cursor-pointer">Guardar este ítem en el catálogo comercial</label>
+           <label htmlFor="saveToCatalog" className="text-xs font-bold text-zinc-600 cursor-pointer">Guardar este ítem en el catálogo comercial</label>
         </div>
 
         <div className="flex gap-4 pt-4">
           <button
             onClick={onClose}
-            className="flex-1 py-4 border-2 border-zinc-200 rounded-xl text-[11px] font-black tracking-widest uppercase hover:bg-zinc-50 text-zinc-500 transition-all"
+            className="flex-1 py-4 border border-zinc-200 rounded-lg text-xs font-semibold tracking-widest uppercase hover:bg-zinc-50 text-zinc-500 transition-all"
           >
             Cancelar
           </button>
           <button
             onClick={handleSave}
             disabled={!nombre || items.length === 0}
-            className="flex-[2] py-4 bg-primary text-white rounded-xl text-[11px] font-black tracking-widest uppercase hover:opacity-90 transition-all shadow-lg shadow-primary/20 disabled:opacity-50"
+            className="flex-[2] py-4 bg-primary text-white rounded-lg text-xs font-semibold tracking-widest uppercase hover:opacity-90 transition-all shadow-sm disabled:opacity-50"
           >
             Guardar Composición
           </button>

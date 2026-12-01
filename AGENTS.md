@@ -34,19 +34,21 @@ Hashing: Las contraseñas de usuario deben hasearse siempre con Bcrypt antes de 
 ## 4. Sistema de Diseño (Sunpartners Premium Style)
 Estética: Estrictamente Clean & Premium. Priorizar el espacio en blanco y sombras sutiles.
 
-Tipografía: Plus Jakarta Sans para toda la interfaz (Cuerpo y Encabezados).
+Tipografía: Urbanist para toda la interfaz (cuerpo, tablas, cifras y títulos). Playfair Display solo para el nombre de la marca. No usar serif en tablas, cifras ni encabezados.
 
-Paleta de Colores (Inamovible):
+Escala: título de pantalla 24px/600 (`.ui-page-title`), título de sección 16px/600 (`.ui-section-title`), texto 14px, etiquetas 12px (`.ui-label`). Peso máximo 700. No inventar tamaños fuera de la escala.
 
-Primario (Azul SP): #5486A1 para encabezados de tabla, botones principales y acentos de marca.
+Paleta de Colores (marca 2026, la del sitio sunpartners.com.co):
 
-Acento (Amarillo SP): #FBAE17 para alertas, iconos de estado y botones secundarios.
+Primario (Azul petróleo): #003C56 para botones principales y acentos de marca; #122F3F para el menú lateral.
 
-Fondo: Blanco puro (#FFFFFF) con secciones en gris tenue (#F5F6FA).
+Acento (Naranja): #F26B3A para el elemento activo y avisos puntuales.
 
-Prohibición Visual: Queda terminantemente PROHIBIDO el uso de bloques o franjas negras sólidas para encabezados o fondos.
+Neutros cálidos: crema #F4E7D3, arena #C8A57F, fondo #FBF8F3, tarjetas en blanco con borde #E9E3D9.
 
-Componentes: Bordes redondeados de 12px y sombras suaves (soft shadows) para contenedores y tarjetas.
+Prohibición Visual: no usar negro puro en bloques ni franjas; los fondos oscuros van en azul petróleo.
+
+Componentes: bordes de 1px, radio de 8px y sombras suaves. Usar las clases comunes (`.ui-card`, `.ui-btn`, `PageHeader`) antes de crear estilos nuevos.
 
 ## 5. Lógica de Negocio y Cálculo
 Motor de Cálculo Unificado: Aplicar la fórmula obligatoria para Inventario, Personal y Transporte:

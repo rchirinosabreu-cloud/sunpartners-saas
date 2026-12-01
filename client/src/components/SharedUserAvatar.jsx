@@ -17,7 +17,7 @@ const SharedUserAvatar = memo(({
 
   return (
     <div
-      className={`flex items-center justify-center overflow-hidden rounded-full border-2 border-white bg-zinc-50 shadow-sm shrink-0 ${className}`}
+      className={`flex items-center justify-center overflow-hidden rounded-full border border-white bg-zinc-50 shadow-sm shrink-0 ${className}`}
       style={{ width: size, height: size }}
       title={title || name}
     >

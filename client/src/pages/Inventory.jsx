@@ -164,14 +164,14 @@ const Inventory = () => {
       {/* Header */}
       <header className="min-h-16 py-3 flex flex-col gap-3 md:flex-row md:items-center md:justify-between px-4 md:px-8 border-b border-zinc-200 shrink-0">
         <div>
-          <h2 className="font-display font-semibold text-2xl tracking-tight text-zinc-900 ">Inventario de Bodega</h2>
-          <p className="text-[10px] text-zinc-500 font-bold  tracking-widest">Control de Activos y Costos Maestros</p>
+          <h1 className="ui-page-title">Inventario de Bodega</h1>
+          <p className="text-xs text-zinc-500 font-bold  tracking-widest">Control de Activos y Costos Maestros</p>
         </div>
         <div className="flex items-center gap-4">
           <div className="relative w-[240px]">
             <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-zinc-400">search</span>
             <input
-              className="w-full h-9 pl-9 pr-3 text-[14px] bg-white border border-zinc-200 rounded text-zinc-900 placeholder:text-zinc-400 focus:border-primary transition-colors"
+              className="w-full h-9 pl-9 pr-3 text-sm bg-white border border-zinc-200 rounded text-zinc-900 placeholder:text-zinc-500 focus:border-primary transition-colors"
               placeholder="Buscar por nombre o bodega..."
               type="text"
               value={searchTerm}
@@ -180,7 +180,7 @@ const Inventory = () => {
           </div>
           <button
             onClick={() => { resetForm(); setEditingItem(null); setIsModalOpen(true); }}
-            className="h-9 px-4 bg-primary text-white font-medium text-[14px] rounded hover:bg-primary-hover transition-colors flex items-center gap-2"
+            className="h-9 px-4 bg-primary text-white font-medium text-sm rounded hover:bg-primary-hover transition-colors flex items-center gap-2"
           >
             <span className="material-symbols-outlined text-[18px]">add</span>
             Nuevo Artículo
@@ -194,18 +194,18 @@ const Inventory = () => {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-zinc-50 border-b border-zinc-200">
-                <th className="font-display font-medium text-[11px]  text-zinc-500 px-3 py-3 w-[50px]">ID</th>
-                <th className="font-display font-medium text-[11px]  text-zinc-500 px-3 py-3 max-w-[200px]">Nombre</th>
-                <th className="font-display font-medium text-[11px]  text-zinc-500 px-3 py-3 w-[160px]">Clase (A|B|C)</th>
-                <th className="font-display font-medium text-[11px]  text-zinc-500 px-3 py-3 w-[120px]">Bodega</th>
-                <th className="font-display font-medium text-[11px]  text-zinc-500 px-3 py-3 w-[100px]">Sección</th>
-                <th className="font-display font-medium text-[11px]  text-zinc-500 px-3 py-3 w-[110px]">Estado Op.</th>
-                <th className="font-display font-medium text-[11px]  text-zinc-500 px-3 py-3 w-[100px] text-center">Estado (D/R)</th>
-                <th className="font-display font-medium text-[11px]  text-zinc-500 px-3 py-3 w-[100px] text-right">Existencia Total</th>
-                <th className="font-display font-medium text-[11px]  text-zinc-500 px-3 py-3 w-[120px] text-right">Vlr. Unitario</th>
-                <th className="font-display font-medium text-[11px]  text-zinc-500 px-3 py-3 w-[140px] text-right">Vlr. Total</th>
-                <th className="font-display font-medium text-[11px]  text-zinc-500 px-3 py-3 w-[150px]">Observaciones</th>
-                <th className="font-display font-medium text-[11px]  text-zinc-500 px-3 py-3 w-[60px]"></th>
+                <th className="font-medium text-xs  text-zinc-500 px-3 py-3 w-[50px]">ID</th>
+                <th className="font-medium text-xs  text-zinc-500 px-3 py-3 max-w-[200px]">Nombre</th>
+                <th className="font-medium text-xs  text-zinc-500 px-3 py-3 w-[160px]">Clase (A|B|C)</th>
+                <th className="font-medium text-xs  text-zinc-500 px-3 py-3 w-[120px]">Bodega</th>
+                <th className="font-medium text-xs  text-zinc-500 px-3 py-3 w-[100px]">Sección</th>
+                <th className="font-medium text-xs  text-zinc-500 px-3 py-3 w-[110px]">Estado Op.</th>
+                <th className="font-medium text-xs  text-zinc-500 px-3 py-3 w-[100px] text-center">Estado (D/R)</th>
+                <th className="font-medium text-xs  text-zinc-500 px-3 py-3 w-[100px] text-right">Existencia Total</th>
+                <th className="font-medium text-xs  text-zinc-500 px-3 py-3 w-[120px] text-right">Vlr. Unitario</th>
+                <th className="font-medium text-xs  text-zinc-500 px-3 py-3 w-[140px] text-right">Vlr. Total</th>
+                <th className="font-medium text-xs  text-zinc-500 px-3 py-3 w-[150px]">Observaciones</th>
+                <th className="font-medium text-xs  text-zinc-500 px-3 py-3 w-[60px]"></th>
               </tr>
             </thead>
             <tbody className="text-[13px]">
@@ -215,40 +215,40 @@ const Inventory = () => {
                 <tr><td colSpan="11" className="p-8 text-center text-zinc-500 font-body">No se encontraron artículos en la base de datos vinculada.</td></tr>
               ) : filteredItems.map((item, index) => (
                 <tr key={item.id} className="border-b border-zinc-200 hover:bg-zinc-50 transition-colors">
-                  <td className="px-3 py-3 text-zinc-400 font-display text-[11px]">#{index + 1}</td>
+                  <td className="px-3 py-3 text-zinc-500 text-xs">#{index + 1}</td>
                   <td className="px-3 py-3 font-medium text-zinc-900 max-w-[200px] truncate" title={item.nombre}>{item.nombre}</td>
                   <td className="px-3 py-3">
                     <div className="flex items-center gap-1">
-                      <span title="VIP" className="w-12 inline-flex justify-center py-0.5 text-[10px] font-bold rounded border bg-emerald-50 text-emerald-600 border-emerald-200 text-center">A:{item.claseA}</span>
-                      <span title="Operativo" className="w-12 inline-flex justify-center py-0.5 text-[10px] font-bold rounded border bg-[#109CCB] text-white border-[#109CCB] text-center">B:{item.claseB}</span>
-                      <span title="Dañado/Taller" className="w-12 inline-flex justify-center py-0.5 text-[10px] font-bold rounded border bg-red-50 text-red-600 border-red-200 text-center">C:{item.claseC}</span>
+                      <span title="VIP" className="w-12 inline-flex justify-center py-0.5 text-xs font-bold rounded border bg-emerald-50 text-emerald-600 border-emerald-200 text-center">A:{item.claseA}</span>
+                      <span title="Operativo" className="w-12 inline-flex justify-center py-0.5 text-xs font-bold rounded border bg-[#109CCB] text-white border-[#109CCB] text-center">B:{item.claseB}</span>
+                      <span title="Dañado/Taller" className="w-12 inline-flex justify-center py-0.5 text-xs font-bold rounded border bg-red-50 text-red-600 border-red-200 text-center">C:{item.claseC}</span>
                     </div>
                   </td>
-                  <td className="px-3 py-3 text-zinc-500  text-[11px] font-medium">{item.bodega}</td>
-                  <td className="px-3 py-3 text-zinc-500  text-[11px] font-medium">{(item.seccion || 'GENERAL').replace('_', ' ')}</td>
+                  <td className="px-3 py-3 text-zinc-500  text-xs font-medium">{item.bodega}</td>
+                  <td className="px-3 py-3 text-zinc-500  text-xs font-medium">{(item.seccion || 'GENERAL').replace('_', ' ')}</td>
                   <td className="px-3 py-3">
-                    <span className={`px-2 py-0.5 rounded-sm text-[9px] font-black  tracking-widest ${
-                      item.estado === 'ACTIVO' ? 'bg-zinc-900 text-white' :
+                    <span className={`px-2 py-0.5 rounded-sm text-xs font-semibold  tracking-widest ${
+                      item.estado === 'ACTIVO' ? 'bg-primary text-white' :
                       item.estado === 'MANTENIMIENTO' ? 'bg-brand-alert text-black' : 'bg-red-500 text-white'
                     }`}>
                       {item.estado}
                     </span>
                   </td>
                   <td className="px-3 py-3 text-center">
-                    <span className="font-display font-medium text-zinc-900 bg-zinc-100 px-2 py-0.5 rounded border border-zinc-200 text-[12px]">
+                    <span className="font-medium text-zinc-900 bg-zinc-100 px-2 py-0.5 rounded border border-zinc-200 text-xs">
                       {item.disponibles}/{item.enReparacion}
                     </span>
                   </td>
-                  <td className="px-3 py-3 text-right font-display text-[14px]">{item.existenciaTotal}</td>
-                  <td className="px-3 py-3 text-right text-zinc-600 font-display">${item.vlrUnitario.toLocaleString()}</td>
-                  <td className="px-3 py-3 text-right font-display font-semibold text-zinc-900">${(item.vlrTotal || 0).toLocaleString()}</td>
-                  <td className="px-3 py-3 text-zinc-400 text-[12px] truncate max-w-[150px]">{item.observaciones || '-'}</td>
+                  <td className="px-3 py-3 text-right text-sm">{item.existenciaTotal}</td>
+                  <td className="px-3 py-3 text-right text-zinc-600">${item.vlrUnitario.toLocaleString()}</td>
+                  <td className="px-3 py-3 text-right font-semibold text-zinc-900">${(item.vlrTotal || 0).toLocaleString()}</td>
+                  <td className="px-3 py-3 text-zinc-500 text-xs truncate max-w-[150px]">{item.observaciones || '-'}</td>
                   <td className="px-3 py-3 text-right">
                     <div className="flex items-center justify-end">
-                      <button onClick={() => handleEdit(item)} className="p-1 text-zinc-400 hover:text-primary transition-colors">
+                      <button onClick={() => handleEdit(item)} className="p-1 text-zinc-500 hover:text-primary transition-colors">
                         <span className="material-symbols-outlined text-[18px]">edit</span>
                       </button>
-                      <button onClick={() => handleDelete(item.id)} className="p-1 text-zinc-400 hover:text-brand-alert transition-colors">
+                      <button onClick={() => handleDelete(item.id)} className="p-1 text-zinc-500 hover:text-brand-alert transition-colors">
                         <span className="material-symbols-outlined text-[18px]">archive</span>
                       </button>
                     </div>
@@ -265,10 +265,10 @@ const Inventory = () => {
         <div className="fixed inset-0 bg-black/20 backdrop-blur-sm z-50 flex justify-end">
           <div className="w-[450px] bg-white h-full border-l border-zinc-200 flex flex-col animate-in slide-in-from-right duration-300 shadow-none">
             <div className="h-16 flex items-center justify-between px-6 border-b border-zinc-200 bg-zinc-50">
-              <h3 className="font-display font-semibold text-lg text-zinc-900">
+              <h3 className="font-semibold text-lg text-zinc-900">
                 {editingItem ? 'Editar Artículo' : 'Nuevo Artículo Maestro'}
               </h3>
-              <button onClick={() => setIsModalOpen(false)} className="text-zinc-400 hover:text-zinc-900 transition-colors">
+              <button onClick={() => setIsModalOpen(false)} className="text-zinc-500 hover:text-zinc-900 transition-colors">
                 <span className="material-symbols-outlined">close</span>
               </button>
             </div>
@@ -282,22 +282,22 @@ const Inventory = () => {
               <div className="grid grid-cols-3 gap-4">
                 <div className="flex flex-col gap-1.5">
                   <label className="text-[13px] font-medium text-zinc-600">Clase A (VIP) *</label>
-                  <input required type="number" name="claseA" value={formData.claseA} onChange={handleInputChange} className="h-9 px-3 border border-zinc-200 rounded focus:border-primary font-display" />
+                  <input required type="number" name="claseA" value={formData.claseA} onChange={handleInputChange} className="h-9 px-3 border border-zinc-200 rounded focus:border-primary" />
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <label className="text-[13px] font-medium text-zinc-600">Clase B (OP) *</label>
-                  <input required type="number" name="claseB" value={formData.claseB} onChange={handleInputChange} className="h-9 px-3 border border-zinc-200 rounded focus:border-primary font-display" />
+                  <input required type="number" name="claseB" value={formData.claseB} onChange={handleInputChange} className="h-9 px-3 border border-zinc-200 rounded focus:border-primary" />
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <label className="text-[13px] font-medium text-zinc-600">Clase C (Taller) *</label>
-                  <input required type="number" name="claseC" value={formData.claseC} onChange={handleInputChange} className="h-9 px-3 border border-zinc-200 rounded focus:border-primary font-display" />
+                  <input required type="number" name="claseC" value={formData.claseC} onChange={handleInputChange} className="h-9 px-3 border border-zinc-200 rounded focus:border-primary" />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="flex flex-col gap-1.5">
                   <label className="text-[13px] font-medium text-zinc-600">Estado Operacional *</label>
-                  <select name="estado" value={formData.estado} onChange={handleInputChange} className="h-9 px-2 border border-zinc-200 rounded focus:border-primary bg-white  text-[12px] font-bold">
+                  <select name="estado" value={formData.estado} onChange={handleInputChange} className="h-9 px-2 border border-zinc-200 rounded focus:border-primary bg-white  text-xs font-bold">
                     <option value="ACTIVO">ACTIVO</option>
                     <option value="MANTENIMIENTO">MANTENIMIENTO</option>
                     <option value="DANADO">DANADO</option>
@@ -305,13 +305,13 @@ const Inventory = () => {
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <label className="text-[13px] font-medium text-zinc-600">Bodega *</label>
-                  <select name="bodega" value={formData.bodega} onChange={handleInputChange} className="h-9 px-2 border border-zinc-200 rounded focus:border-primary bg-white  text-[12px]">
+                  <select name="bodega" value={formData.bodega} onChange={handleInputChange} className="h-9 px-2 border border-zinc-200 rounded focus:border-primary bg-white  text-xs">
                     {BodegaEnum.map(b => <option key={b} value={b}>{b}</option>)}
                   </select>
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <label className="text-[13px] font-medium text-zinc-600">Sección *</label>
-                  <select name="seccion" value={formData.seccion} onChange={handleInputChange} className="h-9 px-2 border border-zinc-200 rounded focus:border-primary bg-white  text-[12px]">
+                  <select name="seccion" value={formData.seccion} onChange={handleInputChange} className="h-9 px-2 border border-zinc-200 rounded focus:border-primary bg-white  text-xs">
                     {SeccionEnum.map(s => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}
                   </select>
                 </div>
@@ -319,7 +319,7 @@ const Inventory = () => {
 
               <div className="flex flex-col gap-1.5">
                 <label className="text-[13px] font-medium text-zinc-600">Valor Unitario ($) *</label>
-                <input required type="number" name="vlrUnitario" value={formData.vlrUnitario} onChange={handleInputChange} className="h-9 px-3 border border-zinc-200 rounded focus:border-primary font-display" />
+                <input required type="number" name="vlrUnitario" value={formData.vlrUnitario} onChange={handleInputChange} className="h-9 px-3 border border-zinc-200 rounded focus:border-primary" />
               </div>
 
               <div className="flex flex-col gap-1.5">
@@ -328,14 +328,14 @@ const Inventory = () => {
               </div>
 
               {/* Summary Area */}
-              <div className="mt-4 p-4 bg-zinc-900 rounded border border-zinc-800 flex flex-col gap-2 shadow-none">
-                <div className="flex justify-between text-zinc-400 text-[13px]">
+              <div className="mt-4 p-4 bg-primary rounded border border-zinc-800 flex flex-col gap-2 shadow-none">
+                <div className="flex justify-between text-zinc-500 text-[13px]">
                   <span>Existencia Total:</span>
-                  <span className="text-white font-display font-medium">{existenciaTotal} uds</span>
+                  <span className="text-white font-medium">{existenciaTotal} uds</span>
                 </div>
                 <div className="flex justify-between items-center text-white">
-                  <span className="text-[14px] font-semibold">Valor Total Calculado:</span>
-                  <span className="text-xl font-display font-bold text-primary">${vlrTotal.toLocaleString()}</span>
+                  <span className="text-sm font-semibold">Valor Total Calculado:</span>
+                  <span className="text-xl font-bold text-primary">${vlrTotal.toLocaleString()}</span>
                 </div>
               </div>
 

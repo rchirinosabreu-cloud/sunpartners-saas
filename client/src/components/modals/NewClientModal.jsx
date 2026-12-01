@@ -152,16 +152,16 @@ const NewClientModal = ({ isOpen, onClose, onClientCreated, initialData = null }
 
   return (
     <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-zinc-900/60 backdrop-blur-sm animate-in fade-in duration-200 font-body">
-      <div className="bg-white w-full max-w-2xl rounded-[12px] shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200 border-2 border-primary">
+      <div className="bg-white w-full max-w-2xl rounded-lg shadow-sm overflow-hidden animate-in zoom-in-95 duration-200 border border-primary">
         <div className="p-8">
           <div className="flex items-center justify-between mb-8">
             <div className="flex items-center gap-3">
               <span className="material-symbols-outlined text-primary text-3xl">{initialData?.id ? 'edit_note' : 'person_add'}</span>
-              <h3 className="font-display text-xl font-black tracking-tight text-zinc-900">
+              <h3 className="text-xl font-semibold tracking-tight text-zinc-900">
                 {initialData?.id ? 'Editar cliente maestro' : 'Registrar nuevo cliente'}
               </h3>
             </div>
-            <button onClick={onClose} className="text-zinc-400 hover:text-zinc-900 transition-colors">
+            <button onClick={onClose} className="text-zinc-500 hover:text-zinc-900 transition-colors">
               <span className="material-symbols-outlined">close</span>
             </button>
           </div>
@@ -169,23 +169,23 @@ const NewClientModal = ({ isOpen, onClose, onClientCreated, initialData = null }
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
-                <label className="block text-[10px] font-black tracking-widest text-zinc-400 mb-2">Empresa / Razón Social</label>
+                <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-2">Empresa / Razón Social</label>
                 <input
                   required
                   type="text"
                   placeholder="Ej: Sunpartners SAS"
                   value={clientData.razon_social}
                   onChange={e => setClientData({ ...clientData, razon_social: e.target.value })}
-                  className="w-full border-2 border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
+                  className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
                 />
               </div>
               <div className="grid grid-cols-3 gap-2">
                 <div className="col-span-1">
-                  <label className="block text-[10px] font-black tracking-widest text-zinc-400 mb-2">Tipo</label>
+                  <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-2">Tipo</label>
                   <select
                     value={clientData.documentType}
                     onChange={e => setClientData({ ...clientData, documentType: e.target.value })}
-                    className="w-full border-2 border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
+                    className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
                   >
                     <option value="NIT">NIT</option>
                     <option value="CC">C.C</option>
@@ -193,32 +193,32 @@ const NewClientModal = ({ isOpen, onClose, onClientCreated, initialData = null }
                   </select>
                 </div>
                 <div className="col-span-2">
-                  <label className="block text-[10px] font-black tracking-widest text-zinc-400 mb-2">Documento / ID</label>
+                  <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-2">Documento / ID</label>
                   <input
                     required
                     type="text"
                     placeholder={clientData.documentType === 'NIT' ? "900.123.456-1" : "Número de ID"}
                     value={clientData.nit_id}
                     onChange={e => handleNitChange(e.target.value)}
-                    className={`w-full border-2 ${isDuplicate.nit ? 'border-brand-alert' : 'border-zinc-100'} rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs`}
+                    className={`w-full border ${isDuplicate.nit ? 'border-brand-alert' : 'border-zinc-100'} rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs`}
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-[10px] font-black tracking-widest text-zinc-400 mb-2">Dirección fiscal</label>
+                <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-2">Dirección fiscal</label>
                 <input
                   required
                   type="text"
                   placeholder="Dirección para facturación"
                   value={clientData.direccion_fiscal}
                   onChange={e => setClientData({ ...clientData, direccion_fiscal: e.target.value })}
-                  className="w-full border-2 border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
+                  className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
                 />
               </div>
-              <div className="flex items-center justify-between p-3 border-2 border-zinc-100 rounded-lg bg-zinc-50/50">
+              <div className="flex items-center justify-between p-3 border border-zinc-100 rounded-lg bg-zinc-50/50">
                 <div>
-                   <p className="text-[10px] font-black tracking-widest text-zinc-900 leading-none">Exento de IVA</p>
-                   <p className="text-[9px] font-bold text-zinc-400 mt-1">Habilitar para clientes internacionales</p>
+                   <p className="text-xs font-semibold tracking-widest text-zinc-900 leading-none">Exento de IVA</p>
+                   <p className="text-xs font-bold text-zinc-500 mt-1">Habilitar para clientes internacionales</p>
                 </div>
                 <button
                   type="button"
@@ -230,35 +230,35 @@ const NewClientModal = ({ isOpen, onClose, onClientCreated, initialData = null }
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[10px] font-black tracking-widest text-zinc-400 mb-2">Ciudad</label>
+                  <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-2">Ciudad</label>
                   <input
                     required
                     type="text"
                     placeholder="Ciudad de operación"
                     value={clientData.ciudad}
                     onChange={e => setClientData({ ...clientData, ciudad: e.target.value })}
-                    className="w-full border-2 border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
+                    className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-[10px] font-black tracking-widest text-zinc-400 mb-2">Referido por</label>
+                <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-2">Referido por</label>
                 <input
                   type="text"
                   placeholder="Persona o empresa que refirió"
                   value={clientData.referidoPor}
                   onChange={e => setClientData({ ...clientData, referidoPor: e.target.value })}
-                  className="w-full border-2 border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
+                  className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
                 />
               </div>
             </div>
             <div className="border-t border-zinc-100 pt-6">
               <div className="flex items-center justify-between mb-4">
-                <h4 className="text-[11px] font-black tracking-widest text-zinc-900 uppercase">Contactos Responsables</h4>
+                <h4 className="text-xs font-semibold tracking-widest text-zinc-900 uppercase">Contactos Responsables</h4>
                 <button
                   type="button"
                   onClick={addContact}
-                  className="text-primary hover:text-primary-hover flex items-center gap-1 text-[10px] font-black tracking-widest"
+                  className="text-primary hover:text-primary-hover flex items-center gap-1 text-xs font-semibold tracking-widest"
                 >
                   <span className="material-symbols-outlined text-[16px]">add_circle</span>
                   Añadir Contacto
@@ -267,64 +267,64 @@ const NewClientModal = ({ isOpen, onClose, onClientCreated, initialData = null }
 
               <div className="space-y-4 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
                 {clientData.contacts.map((contact, idx) => (
-                  <div key={idx} className={`p-4 rounded-xl border-2 transition-all ${contact.isPrimary ? 'border-primary/20 bg-primary/5' : 'border-zinc-100 bg-zinc-50'}`}>
+                  <div key={idx} className={`p-4 rounded-lg border transition-all ${contact.isPrimary ? 'border-primary/20 bg-primary/5' : 'border-zinc-100 bg-zinc-50'}`}>
                     <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
                       <div className="md:col-span-4">
-                        <label className="block text-[9px] font-black text-zinc-400 uppercase mb-1">Nombre Completo *</label>
+                        <label className="block text-xs font-semibold text-zinc-500 uppercase mb-1">Nombre Completo *</label>
                         <input
                           required
                           type="text"
                           placeholder="Ej: Juan Pérez"
                           value={contact.name}
                           onChange={e => updateContact(idx, 'name', e.target.value)}
-                          className="w-full border-2 border-white rounded-lg p-2 font-bold outline-none focus:border-primary transition-all text-[11px]"
+                          className="w-full border border-white rounded-lg p-2 font-bold outline-none focus:border-primary transition-all text-xs"
                         />
                       </div>
                       <div className="md:col-span-4">
-                        <label className="block text-[9px] font-black text-zinc-400 uppercase mb-1">Email</label>
+                        <label className="block text-xs font-semibold text-zinc-500 uppercase mb-1">Email</label>
                         <input
                           type="email"
                           placeholder="juan@empresa.com"
                           value={contact.email || ''}
                           onChange={e => updateContact(idx, 'email', e.target.value)}
-                          className="w-full border-2 border-white rounded-lg p-2 font-bold outline-none focus:border-primary transition-all text-[11px]"
+                          className="w-full border border-white rounded-lg p-2 font-bold outline-none focus:border-primary transition-all text-xs"
                         />
                       </div>
                       <div className="md:col-span-3">
-                        <label className="block text-[9px] font-black text-zinc-400 uppercase mb-1">Teléfono</label>
+                        <label className="block text-xs font-semibold text-zinc-500 uppercase mb-1">Teléfono</label>
                         <input
                           type="text"
                           placeholder="+57..."
                           value={contact.phone || ''}
                           onChange={e => updateContact(idx, 'phone', e.target.value)}
-                          className="w-full border-2 border-white rounded-lg p-2 font-bold outline-none focus:border-primary transition-all text-[11px]"
+                          className="w-full border border-white rounded-lg p-2 font-bold outline-none focus:border-primary transition-all text-xs"
                         />
                       </div>
                       <div className="md:col-span-1 flex items-end justify-center pb-1">
                         <button
                           type="button"
                           onClick={() => removeContact(idx)}
-                          className="text-zinc-300 hover:text-red-500 transition-colors"
+                          className="text-zinc-400 hover:text-red-500 transition-colors"
                           title="Eliminar contacto"
                         >
                           <span className="material-symbols-outlined text-[20px]">delete</span>
                         </button>
                       </div>
                       <div className="md:col-span-4">
-                        <label className="block text-[9px] font-black text-zinc-400 uppercase mb-1">Cargo / Rol</label>
+                        <label className="block text-xs font-semibold text-zinc-500 uppercase mb-1">Cargo / Rol</label>
                         <input
                           type="text"
                           placeholder="Ej: Dir. Logística"
                           value={contact.role || ''}
                           onChange={e => updateContact(idx, 'role', e.target.value)}
-                          className="w-full border-2 border-white rounded-lg p-2 font-bold outline-none focus:border-primary transition-all text-[11px]"
+                          className="w-full border border-white rounded-lg p-2 font-bold outline-none focus:border-primary transition-all text-xs"
                         />
                       </div>
                       <div className="md:col-span-8 flex items-center gap-2 pt-2">
                         <button
                           type="button"
                           onClick={() => updateContact(idx, 'isPrimary', true)}
-                          className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[9px] font-black tracking-widest transition-all ${contact.isPrimary ? 'bg-primary text-white' : 'bg-white text-zinc-400 border border-zinc-200 hover:bg-zinc-50'}`}
+                          className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold tracking-widest transition-all ${contact.isPrimary ? 'bg-primary text-white' : 'bg-white text-zinc-500 border border-zinc-200 hover:bg-zinc-50'}`}
                         >
                           <span className="material-symbols-outlined text-[14px]">
                             {contact.isPrimary ? 'check_circle' : 'circle'}
@@ -340,32 +340,32 @@ const NewClientModal = ({ isOpen, onClose, onClientCreated, initialData = null }
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
-                <label className="block text-[10px] font-black tracking-widest text-zinc-400 mb-2">Referido por</label>
+                <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-2">Referido por</label>
                 <input
                   type="text"
                   placeholder="Persona o empresa que refirió"
                   value={clientData.referidoPor}
                   onChange={e => setClientData({ ...clientData, referidoPor: e.target.value })}
-                  className="w-full border-2 border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
+                  className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-black tracking-widest text-zinc-400 mb-2">Observaciones</label>
+                <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-2">Observaciones</label>
                 <textarea
                   placeholder="Notas adicionales sobre el cliente..."
                   value={clientData.observaciones}
                   onChange={e => setClientData({ ...clientData, observaciones: e.target.value })}
-                  className="w-full border-2 border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs h-12 resize-none"
+                  className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs h-12 resize-none"
                 ></textarea>
               </div>
             </div>
 
             {(isDuplicate.nit || error) && (
-              <div className={`p-4 rounded-lg flex items-center gap-3 animate-in slide-in-from-top-2 duration-300 ${error ? 'bg-red-50 border-2 border-red-100' : 'bg-[#FBAE17]/10 border-2 border-brand-alert'}`}>
+              <div className={`p-4 rounded-lg flex items-center gap-3 animate-in slide-in-from-top-2 duration-300 ${error ? 'bg-red-50 border border-red-100' : 'bg-[#FBAE17]/10 border border-brand-alert'}`}>
                 <span className={`material-symbols-outlined ${error ? 'text-red-500' : 'text-brand-alert'}`}>
                   {error ? 'cloud_off' : 'warning'}
                 </span>
-                <p className={`text-[11px] font-bold ${error ? 'text-red-700' : 'text-zinc-900'}`}>
+                <p className={`text-xs font-bold ${error ? 'text-red-700' : 'text-zinc-900'}`}>
                   {error || 'Este NIT ya se encuentra registrado en el sistema. Por favor, verifícalo en el directorio.'}
                 </p>
               </div>
@@ -375,14 +375,14 @@ const NewClientModal = ({ isOpen, onClose, onClientCreated, initialData = null }
               <button
                 type="button"
                 onClick={onClose}
-                className="px-8 py-3 rounded-lg border-2 border-zinc-100 text-[11px] font-black tracking-widest hover:bg-zinc-50 transition-all"
+                className="px-8 py-3 rounded-lg border border-zinc-100 text-xs font-semibold tracking-widest hover:bg-zinc-50 transition-all"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={saving || (isDuplicate.nit && !initialData?.id)}
-                className="bg-primary text-white px-10 py-3 rounded-lg text-[11px] font-black tracking-widest hover:opacity-90 transition-all shadow-lg shadow-primary/20 disabled:opacity-50"
+                className="bg-primary text-white px-5 py-3 rounded-lg text-xs font-semibold tracking-widest hover:opacity-90 transition-all shadow-sm disabled:opacity-50"
               >
                 {saving ? 'Guardando...' : (initialData?.id ? 'Actualizar cliente' : 'Guardar cliente')}
               </button>

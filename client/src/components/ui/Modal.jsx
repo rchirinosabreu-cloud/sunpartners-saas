@@ -34,7 +34,7 @@ const Modal = ({ isOpen, onClose, title, children, type = 'info', action = null,
                 {iconMap[type]}
               </span>
             </div>
-            <h3 className="font-display text-xl font-black tracking-tight text-zinc-900 leading-tight">{title}</h3>
+            <h3 className="text-xl font-black tracking-tight text-zinc-900 leading-tight">{title}</h3>
           </div>
           <div className="text-[13px] text-zinc-600 font-semibold leading-relaxed mb-2">
             {children}

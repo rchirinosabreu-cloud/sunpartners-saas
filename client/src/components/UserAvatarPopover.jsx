@@ -50,18 +50,18 @@ const UserAvatarPopover = ({
       {position && createPortal(
         <div
           role="tooltip"
-          className="pointer-events-none fixed z-[9999] w-56 rounded-xl border border-zinc-200 bg-white p-3 text-left shadow-xl"
+          className="pointer-events-none fixed z-[9999] w-56 rounded-lg border border-zinc-200 bg-white p-3 text-left shadow-md"
           style={{ left: position.left, top: position.top }}
         >
           <div className="flex items-center gap-3">
             <SharedUserAvatar user={user} size={40} colors={colors} />
             <div className="min-w-0">
               <p className="truncate text-sm font-bold text-zinc-900">{toTitleCase(name)}</p>
-              <p className="text-[10px] font-black uppercase tracking-widest text-primary">{relationship}</p>
+              <p className="text-xs font-semibold uppercase tracking-widest text-primary">{relationship}</p>
             </div>
           </div>
           {(user?.username || user?.role) && (
-            <div className="mt-3 border-t border-zinc-100 pt-2 text-[11px] text-zinc-500">
+            <div className="mt-3 border-t border-zinc-100 pt-2 text-xs text-zinc-500">
               {user?.username && <p className="truncate">@{user.username}</p>}
               {user?.role && <p className="mt-0.5 font-bold uppercase tracking-wider">{user.role}</p>}
             </div>
