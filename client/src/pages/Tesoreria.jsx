@@ -5,6 +5,7 @@ import SearchInput from '../components/ui/SearchInput';
 import StatusBadge from '../components/ui/StatusBadge';
 import Dialog from '../components/ui/Dialog';
 import { confirmDialog } from '../components/ui/ConfirmDialog';
+import CajaMenor from '../components/tesoreria/CajaMenor';
 import Informes from '../components/tesoreria/Informes';
 import NuevoDocumento from '../components/tesoreria/NuevoDocumento';
 import { dinero, fechaCorta, numeroDocumento, formularioDe } from '../components/tesoreria/formato';
@@ -16,6 +17,7 @@ const PESTANAS = [
   ['cobrar', 'Por cobrar'],
   ['pagar', 'Por pagar'],
   ['bancos', 'Bancos'],
+  ['caja', 'Caja menor'],
   ['terceros', 'Terceros'],
   ['cuentas', 'Plan de cuentas'],
   ['informes', 'Informes'],
@@ -610,6 +612,7 @@ const Tesoreria = () => {
           </>
         )}
 
+        {pestana === 'caja' && <CajaMenor version={datos.documentos} onDocumento={(inicial) => setNuevo({ inicial })} />}
         {pestana === 'informes' && <Informes eventos={datos.eventos} />}
 
         {pestana === 'cuentas' && (

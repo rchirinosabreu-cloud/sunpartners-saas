@@ -472,3 +472,24 @@ model LineaAsiento {
   @@index([terceroId])
   @@index([documentoId])
 }
+
+// Solicitud de reembolso de caja menor: los gastos de un ciclo que se piden reponer al fondo.
+model SolicitudCajaMenor {
+  id          String   @id @default(uuid())
+  numero      Int      @unique @default(autoincrement())
+  cuenta      String
+  desde       DateTime @db.Date
+  hasta       DateTime @db.Date
+  total       Float
+  gastos      Json
+  createdById String?
+  createdAt   DateTime @default(now())
+}
+
+// Constancia escrita sobre un hallazgo de caja menor. Aclarar no corrige el dato.
+model AclaracionCajaMenor {
+  clave       String   @id
+  texto       String
+  createdById String?
+  createdAt   DateTime @default(now())
+}

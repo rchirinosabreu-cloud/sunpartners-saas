@@ -3,12 +3,7 @@
 const prisma = require('../db');
 const { generarAsientos, TIPOS_DOCUMENTO, IMPUTACIONES, esCuentaCaja, redondear } = require('./asientos');
 
-class TesoreriaError extends Error {
-  constructor(message, status = 400) {
-    super(message);
-    this.status = status;
-  }
-}
+const { TesoreriaError } = require('./errores');
 
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 const aFecha = (texto) => new Date(`${texto}T00:00:00.000Z`);

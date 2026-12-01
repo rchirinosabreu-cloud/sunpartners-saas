@@ -148,4 +148,58 @@ const salud = async () => {
   return { cuadra: Math.abs(debitos - creditos) <= 0.01, debitos: redondear(debitos), creditos: redondear(creditos), documentos: porDocumento.size, hallazgos };
 };
 
-module.exports = { estadoResultados, balancePrueba, retiros, salud, periodosDe };
+const SIGLAS = { mantenimiento: 'GM', estructura: 'GA', comision: 'GC', inversion: 'INV', dividendo: 'RET', reembolsable: 'REE' };
+
+// Lo que se le debe a cada proveedor por una semana de operación (lunes a domingo). Entra todo costo de
+// un evento de esa semana, sin importar cuándo se registró la factura, más el mantenimiento de la semana.
+// Lo pagado se reparte por antigüedad, porque el egreso dice a quién se pagó pero no qué factura.
+const cxpSemana = async (lunesTexto) => {
+  const hoy = new Date(Date.now() - 5 * 3600000);
+  const base = /^\d{4}-\d{2}-\d{2}$/.test(lunesTexto || '') ? new Date(`${lunesTexto}T00:00:00Z`) : hoy;
+  const lunes = new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate() - ((base.getUTCDay() + 6) % 7)));
+  const finSemana = new Date(lunes.getTime() + 7 * 86400000);
+  const enSemana = (fecha) => fecha >= lunes && fecha < finSemana;
+  const lineas = await prisma.lineaAsiento.findMany({
+    where: { cuenta: '2335', terceroId: { not: null }, documento: { anulado: false } },
+    orderBy: [{ fecha: 'asc' }, { id: 'asc' }],
+    select: { terceroId: true, debito: true, credito: true, fecha: true, documento: { select: { id: true, tipo: true, numero: true, detalle: true, tipoImputacion: true, quotation: { select: { id: true, consecutivo: true, nombre_evento: true, evento_inicio: true, tesoreriaCerrada: true } } } } }
+  });
+  const porTercero = new Map();
+  for (const l of lineas) {
+    const t = porTercero.get(l.terceroId) || { cargos: [], pagado: 0 };
+    if (l.credito > 0) t.cargos.push({ valor: l.credito, fecha: l.fecha, documento: l.documento });
+    t.pagado += l.debito;
+    porTercero.set(l.terceroId, t);
+  }
+  const terceros = await prisma.client.findMany({ where: { id: { in: [...porTercero.keys()] } }, select: { id: true, razon_social: true } });
+  const nombre = new Map(terceros.map((t) => [t.id, t.razon_social]));
+  const bloques = [];
+  for (const [terceroId, t] of porTercero) {
+    let porAplicar = t.pagado;
+    const cargos = []; let arrastre = 0;
+    for (const c of t.cargos) {
+      const pagado = Math.min(porAplicar, c.valor);
+      porAplicar -= pagado;
+      const q = c.documento.quotation;
+      const fechaOperacion = q?.evento_inicio ? new Date(q.evento_inicio.getTime() - 5 * 3600000) : c.fecha;
+      const deLaSemana = enSemana(fechaOperacion) && (q || c.documento.tipoImputacion === 'mantenimiento');
+      if (!deLaSemana) { if (fechaOperacion < lunes) arrastre += c.valor - pagado; continue; }
+      cargos.push({ documentoId: c.documento.id, documento: `${c.documento.tipo}-${String(c.documento.numero).padStart(4, '0')}`, fecha: c.fecha, ss: q ? String(q.consecutivo) : SIGLAS[c.documento.tipoImputacion] || 'GA', evento: q?.nombre_evento || null, detalle: c.documento.detalle, causado: redondear(c.valor), pagado: redondear(pagado), saldo: redondear(c.valor - pagado) });
+    }
+    if (cargos.length) bloques.push({ terceroId, nombre: nombre.get(terceroId) || 'Tercero sin ficha', cargos, arrastre: redondear(arrastre), causado: redondear(cargos.reduce((s, c) => s + c.causado, 0)), pagado: redondear(cargos.reduce((s, c) => s + c.pagado, 0)), saldo: redondear(cargos.reduce((s, c) => s + c.saldo, 0)) });
+  }
+  bloques.sort((a, b) => b.saldo - a.saldo);
+  const eventosSemana = await prisma.quotation.findMany({
+    where: { evento_inicio: { gte: new Date(lunes.getTime() + 5 * 3600000), lt: new Date(finSemana.getTime() + 5 * 3600000) }, estado: { in: ['APROBADA', 'EJECUCION', 'CONFIRMED', 'ACCEPTED_PENDING_OC'] } },
+    select: { id: true, consecutivo: true, nombre_evento: true, tesoreriaCerrada: true }
+  });
+  const conCosto = new Set(lineas.filter((l) => l.credito > 0 && l.documento.quotation).map((l) => l.documento.quotation.id));
+  return {
+    lunes: lunes.toISOString().slice(0, 10), domingo: new Date(finSemana.getTime() - 86400000).toISOString().slice(0, 10),
+    bloques, total: redondear(bloques.reduce((s, b) => s + b.saldo, 0)),
+    sinCerrar: eventosSemana.filter((e) => !e.tesoreriaCerrada).map((e) => ({ consecutivo: e.consecutivo, evento: e.nombre_evento })),
+    sinCostos: eventosSemana.filter((e) => !conCosto.has(e.id)).map((e) => ({ consecutivo: e.consecutivo, evento: e.nombre_evento }))
+  };
+};
+
+module.exports = { cxpSemana, estadoResultados, balancePrueba, retiros, salud, periodosDe };

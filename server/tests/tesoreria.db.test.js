@@ -190,8 +190,46 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     const retiros = (await como(adminCookie, 'get', '/api/tesoreria/informes/retiros')).body;
     expect(retiros.grupos.find((g) => g.beneficiario === `Retiro ${stamp}`)).toMatchObject({ tipo: 'Giro a tercero contra dividendo', total: 90 });
 
+    // 2026-12-08 es martes: el costo del evento de ese día entra en la semana del lunes 7.
+    const semana = (await como(adminCookie, 'get', '/api/tesoreria/informes/cxp-semana?lunes=2026-12-09')).body;
+    expect(semana).toMatchObject({ lunes: '2026-12-07', domingo: '2026-12-13' });
+    const bloque = semana.bloques.find((b) => b.nombre === `Evento ${stamp}`);
+    expect(bloque).toMatchObject({ causado: 300, pagado: 0, saldo: 300 });
+    expect(bloque.cargos[0].ss).toMatch(/^9\d{5}$/);
+    expect(semana.sinCerrar.some((e) => e.evento === `Evento ${stamp}`)).toBe(true);
+
     const salud = (await como(adminCookie, 'get', '/api/tesoreria/informes/salud')).body;
     expect(salud.cuadra).toBe(true);
     expect(salud.hallazgos.filter((h) => h.gravedad === 'alta')).toEqual([]);
+  });
+
+  it('caja menor: fondo, gastos del ciclo, tope, solicitud de reembolso y reposición', async () => {
+    const fondo = (await como(adminCookie, 'post', '/api/tesoreria/cuentas').send({ nombre: `Fondo ${stamp}` })).body.codigo;
+    await prisma.cuentaContable.updateMany({ where: { codigo: { not: fondo } }, data: { cajaMenor: require('@prisma/client').Prisma.DbNull } });
+    await prisma.cuentaContable.update({ where: { codigo: fondo }, data: { cajaMenor: { fondoAutorizado: 1000, fechaConstitucion: '2026-12-10', topeGastoIndividual: 200, reposicionDias: 10, reposicionPctEjecutado: 0.7 } } });
+    const tercero = await prisma.client.create({ data: { razon_social: `Mensajero ${stamp}` } });
+    const post = (cuerpo) => como(adminCookie, 'post', '/api/tesoreria/documentos').send(cuerpo);
+    await post({ tipo: 'CI', fecha: '2026-12-10', terceroId: tercero.id, total: 5000, cuentaCaja: banco, tipoImputacion: 'custodia' });
+    await post({ tipo: 'TR', fecha: '2026-12-10', total: 1000, cuentaCaja: banco, cuentaDestino: fondo });
+    await post({ tipo: 'CE', fecha: '2026-12-11', terceroId: tercero.id, total: 150, cuentaCaja: fondo, tipoImputacion: 'reembolsable' });
+    const grande = (await post({ tipo: 'CE', fecha: '2026-12-12', terceroId: tercero.id, total: 600, cuentaCaja: fondo, tipoImputacion: 'reembolsable' })).body;
+
+    let a = (await como(adminCookie, 'get', '/api/tesoreria/caja-menor')).body;
+    expect(a).toMatchObject({ configurada: true, fondoAutorizado: 1000, billetera: 250, pendienteReembolso: 750, diferencia: 0 });
+    expect(a.hallazgos.map((h) => h.clave)).toEqual([`tope:${grande.id}`]);
+    expect(a.avisos.join(' ')).toMatch(/75 %/);
+
+    expect((await como(adminCookie, 'post', '/api/tesoreria/caja-menor/aclaraciones').send({ clave: `tope:${grande.id}`, texto: 'Compra urgente autorizada' })).status).toBe(201);
+    expect((await como(adminCookie, 'post', '/api/tesoreria/caja-menor/aclaraciones').send({ clave: 'inventada', texto: 'x' })).status).toBe(404);
+    const solicitud = await como(adminCookie, 'post', '/api/tesoreria/caja-menor/solicitudes');
+    expect(solicitud.status).toBe(201);
+    expect(solicitud.body.total).toBe(750);
+    expect((await como(adminCookie, 'post', '/api/tesoreria/caja-menor/solicitudes')).status).toBe(400);
+
+    const hoy = new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10);
+    await post({ tipo: 'TR', fecha: hoy > '2026-12-11' ? hoy : '2026-12-11', total: 750, cuentaCaja: banco, cuentaDestino: fondo });
+    a = (await como(adminCookie, 'get', '/api/tesoreria/caja-menor')).body;
+    expect(a).toMatchObject({ billetera: 1000, pendienteReembolso: 0, sinAclarar: 0 });
+    expect(a.solicitudes[0]).toMatchObject({ estado: 'REEMBOLSADA', total: 750 });
   });
 });
