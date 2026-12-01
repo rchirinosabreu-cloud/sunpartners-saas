@@ -8,20 +8,20 @@ datasource db {
 }
 
 model User {
-  id                   String      @id @default(uuid())
-  username             String      @unique @default("admin_legacy")
-  email                String?     @unique
+  id                   String         @id @default(uuid())
+  username             String         @unique @default("admin_legacy")
+  email                String?        @unique
   password             String
   nombre               String
   position             String?
-  role                 Role        @default(EDITOR)
+  role                 Role           @default(EDITOR)
   department           Department?
-  isActive             Boolean     @default(true)
+  isActive             Boolean        @default(true)
   // Casillas marcadas en Equipo. null = lo que propone el rol (server/src/permissions.js).
   modulePermissions    Json?
   fotoPerfilUrl        String?
-  createdAt            DateTime    @default(now())
-  updatedAt            DateTime    @updatedAt
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
   deletedAt            DateTime?
   deletedJustification String?
   logs                 EventLog[]
@@ -43,25 +43,33 @@ model Announcement {
 }
 
 model Client {
-  id                   String          @id @default(uuid())
-  razon_social         String          @default("Sin Empresa")
-  nit_id               String?         @unique
-  documentType         DocumentType    @default(NIT)
-  isTaxExempt          Boolean         @default(false)
+  id                   String              @id @default(uuid())
+  razon_social         String              @default("Sin Empresa")
+  nit_id               String?             @unique
+  documentType         DocumentType        @default(NIT)
+  isTaxExempt          Boolean             @default(false)
   responsable          String?
   direccion_fiscal     String?
-  email                String?         @unique
+  email                String?             @unique
   telefono             String?
   ciudad               String?
   referidoPor          String?
   observaciones        String?
-  createdAt            DateTime        @default(now())
-  updatedAt            DateTime        @updatedAt
+  // Papeles del tercero en tesorería. Un cliente de siempre queda con esCliente = true.
+  esCliente            Boolean             @default(true)
+  esProveedor          Boolean             @default(false)
+  esVendedor           Boolean             @default(false)
+  esComunidad          Boolean             @default(false)
+  comisionPct          Float?
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
   deletedAt            DateTime?
   deletedJustification String?
   quotations           Quotation[]
   tasks                Task[]
   contacts             ClientContact[]
+  documentosContables  DocumentoContable[]
+  lineasAsiento        LineaAsiento[]
 }
 
 model ClientContact {
@@ -101,30 +109,30 @@ model Inventory_Bodega {
 }
 
 model Inventory_Commercial {
-  id                   String           @id @default(uuid())
+  id                   String            @id @default(uuid())
   nombre_comercial     String
-  claseA               Int              @default(0)
-  claseB               Int              @default(0)
-  claseC               Int              @default(0)
-  valor_alquiler       Float            @default(0)
-  isExternal           Boolean          @default(false)
-  isComposition        Boolean          @default(false)
+  claseA               Int               @default(0)
+  claseB               Int               @default(0)
+  claseC               Int               @default(0)
+  valor_alquiler       Float             @default(0)
+  isExternal           Boolean           @default(false)
+  isComposition        Boolean           @default(false)
   vendorCost           Float?
   vendorName           String?
-  estado               ItemStatus       @default(ACTIVO)
-  bodegaId             String?          @unique
-  createdAt            DateTime         @default(now())
-  updatedAt            DateTime         @updatedAt
+  estado               ItemStatus        @default(ACTIVO)
+  bodegaId             String?           @unique
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
   deletedAt            DateTime?
   deletedJustification String?
   bodega               Inventory_Bodega? @relation(fields: [bodegaId], references: [id], onDelete: Cascade)
-  quotationItems   QuotationItem[]
-  compositions     Composition[]     @relation("CatalogItemCompositions")
-  asComponentIn    Composition[]     @relation("ComponentCatalogItems")
+  quotationItems       QuotationItem[]
+  compositions         Composition[]     @relation("CatalogItemCompositions")
+  asComponentIn        Composition[]     @relation("ComponentCatalogItems")
 }
 
 model Quotation {
-  id                   String             @id @default(uuid())
+  id                   String              @id @default(uuid())
   nombre_evento        String
   tipo_evento          String?
   montaje_inicio       DateTime
@@ -134,14 +142,14 @@ model Quotation {
   desmontaje_inicio    DateTime
   desmontaje_fin       DateTime
   ubicacion            String
-  estado               QuotationStatus    @default(BORRADOR)
+  estado               QuotationStatus     @default(BORRADOR)
   pago_metodo          String?
   evento_servicio      String?
   evento_duracion      String?
-  vlrNeto              Float              @default(0)
-  vlrTotal             Float              @default(0)
+  vlrNeto              Float               @default(0)
+  vlrTotal             Float               @default(0)
   bitacora             String?
-  secureHash           String?            @unique
+  secureHash           String?             @unique
   purchaseOrderUrl     String?
   purchaseOrderKey     String?
   rejectionType        RejectionType?
@@ -152,20 +160,22 @@ model Quotation {
   contactEmail         String?
   contactPhone         String?
   consultantId         String?
-  consecutivo          Int?               @unique
+  consecutivo          Int?                @unique
   archivedAt           DateTime?
-  createdAt            DateTime           @default(now())
-  updatedAt            DateTime           @updatedAt
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
   deletedAt            DateTime?
   deletedJustification String?
   logs                 EventLog[]
   planning             PlanningStep?
   inventoryAlerts      InventoryAlert[]
-  client               Client             @relation(fields: [clientId], references: [id])
-  clientContact        ClientContact?     @relation(fields: [clientContactId], references: [id])
-  consultant           User?              @relation(fields: [consultantId], references: [id])
+  client               Client              @relation(fields: [clientId], references: [id])
+  clientContact        ClientContact?      @relation(fields: [clientContactId], references: [id])
+  consultant           User?               @relation(fields: [consultantId], references: [id])
   items                QuotationItem[]
   services             QuotationService[]
+  documentosContables  DocumentoContable[]
+  lineasAsiento        LineaAsiento[]
 }
 
 model QuotationItem {
@@ -224,19 +234,19 @@ model QuotationService {
 }
 
 model PlanningStep {
-  id          String    @id @default(uuid())
-  quotationId String    @unique
-  cronograma  String?
-  personal    Json?
-  viaticos    Json?     // v53.0: New Travel/Allowance module
-  transporte  Json?
-  materiales  Json?     // v50.0: For exploded materials and manual items
-  presupuesto Json?     // v50.3: Budget matrix
-  observaciones String?   // v55.0: Observaciones generales
-  footer      Json?     // v50.3: Signature fields
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-  quotation   Quotation @relation(fields: [quotationId], references: [id])
+  id            String    @id @default(uuid())
+  quotationId   String    @unique
+  cronograma    String?
+  personal      Json?
+  viaticos      Json? // v53.0: New Travel/Allowance module
+  transporte    Json?
+  materiales    Json? // v50.0: For exploded materials and manual items
+  presupuesto   Json? // v50.3: Budget matrix
+  observaciones String? // v55.0: Observaciones generales
+  footer        Json? // v50.3: Signature fields
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  quotation     Quotation @relation(fields: [quotationId], references: [id])
 }
 
 model EventLog {
@@ -250,24 +260,24 @@ model EventLog {
 }
 
 model Task {
-  id                   String      @id @default(uuid())
+  id                   String     @id @default(uuid())
   titulo               String
-  status               TaskStatus  @default(PENDIENTE)
-  isPriority           Boolean     @default(false)
-  isImprorrogable      Boolean     @default(false)
-  order                Int         @default(0)
+  status               TaskStatus @default(PENDIENTE)
+  isPriority           Boolean    @default(false)
+  isImprorrogable      Boolean    @default(false)
+  order                Int        @default(0)
   fechaLimite          DateTime
   comentarios          String?
   clientId             String?
   userId               String
   collaboratorId       String?
-  createdAt            DateTime    @default(now())
-  updatedAt            DateTime    @updatedAt
+  createdAt            DateTime   @default(now())
+  updatedAt            DateTime   @updatedAt
   deletedAt            DateTime?
   deletedJustification String?
-  client               Client?      @relation(fields: [clientId], references: [id])
-  user                 User         @relation(fields: [userId], references: [id])
-  collaborator         User?        @relation("TaskCollaborator", fields: [collaboratorId], references: [id])
+  client               Client?    @relation(fields: [clientId], references: [id])
+  user                 User       @relation(fields: [userId], references: [id])
+  collaborator         User?      @relation("TaskCollaborator", fields: [collaboratorId], references: [id])
 }
 
 enum Role {
@@ -377,7 +387,82 @@ model InventoryAlert {
   startDate       DateTime
   endDate         DateTime
   resolvedAt      DateTime?
-  motivo          String?   // v69.0: "Déficit físico en bodega" or "Conflicto por cruce de fechas"
+  motivo          String? // v69.0: "Déficit físico en bodega" or "Conflicto por cruce de fechas"
   createdAt       DateTime  @default(now())
   quotation       Quotation @relation(fields: [quotationId], references: [id])
+}
+
+// ── Tesorería ──────────────────────────────────────────────────────────
+// Plan de cuentas (PUC). Las cuentas de banco cuelgan de 1110 con un código de seis dígitos.
+model CuentaContable {
+  codigo     String         @id
+  nombre     String
+  naturaleza Naturaleza
+  activa     Boolean        @default(true)
+  esPadre    Boolean        @default(false)
+  banco      String?
+  numero     String?
+  // Cuenta personal del dueño: lo que entra se dispone como dividendo anticipado.
+  personal   Boolean        @default(false)
+  cajaMenor  Json?
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+  lineas     LineaAsiento[]
+}
+
+enum Naturaleza {
+  DEBITO
+  CREDITO
+}
+
+// Un documento (factura, comprobante, nota) y sus líneas de asiento, que se generan juntas.
+model DocumentoContable {
+  id              String         @id @default(uuid())
+  tipo            String
+  numero          Int
+  fecha           DateTime       @db.Date
+  terceroId       String?
+  quotationId     String?
+  // Número de orden de servicio traído de la tesorería anterior, cuando no hay cotización.
+  ordenRef        String?
+  subtotal        Float          @default(0)
+  iva             Float          @default(0)
+  retencion       Float          @default(0)
+  total           Float          @default(0)
+  detalle         String?
+  tipoImputacion  String?
+  anticipoRef     String?
+  cuentaCaja      String?
+  anulado         Boolean        @default(false)
+  motivoAnulacion String?
+  createdById     String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  tercero         Client?        @relation(fields: [terceroId], references: [id])
+  quotation       Quotation?     @relation(fields: [quotationId], references: [id])
+  lineas          LineaAsiento[]
+
+  @@unique([tipo, numero])
+  @@index([fecha])
+  @@index([terceroId])
+}
+
+model LineaAsiento {
+  id          String            @id @default(uuid())
+  documentoId String
+  cuenta      String
+  terceroId   String?
+  quotationId String?
+  debito      Float             @default(0)
+  credito     Float             @default(0)
+  descripcion String?
+  fecha       DateTime          @db.Date
+  documento   DocumentoContable @relation(fields: [documentoId], references: [id], onDelete: Cascade)
+  cuentaRef   CuentaContable    @relation(fields: [cuenta], references: [codigo])
+  tercero     Client?           @relation(fields: [terceroId], references: [id])
+  quotation   Quotation?        @relation(fields: [quotationId], references: [id])
+
+  @@index([cuenta])
+  @@index([terceroId])
+  @@index([documentoId])
 }

@@ -15,7 +15,8 @@ const MODULES = Object.freeze([
   { key: 'inventario', label: 'Bodega', path: '/inventario', roles: TODOS },
   { key: 'comercial', label: 'Catálogo', path: '/comercial', roles: TODOS },
   { key: 'clientes', label: 'Clientes', path: '/clientes', roles: TODOS },
-  { key: 'equipo', label: 'Equipo', path: '/equipo', roles: ['EDITOR'] }
+  { key: 'equipo', label: 'Equipo', path: '/equipo', roles: ['EDITOR'] },
+  { key: 'tesoreria', label: 'Tesorería', path: '/tesoreria', roles: [] }
 ].map((item) => Object.freeze(item)));
 
 // Casillas sin entrada propia en el menú: acciones delicadas dentro de un módulo.

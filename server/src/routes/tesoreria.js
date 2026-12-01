@@ -1,0 +1,31 @@
+const express = require('express');
+const router = express.Router();
+const { authMiddleware } = require('../middleware/auth');
+const { requirePermission } = require('../permissions');
+const tesoreria = require('../tesoreria/service');
+const { NOMBRES_TIPO, IMPUTACIONES } = require('../tesoreria/asientos');
+
+const puede = requirePermission('tesoreria');
+
+// Envuelve cada ruta: los errores de validación responden con su mensaje y el resto como error interno.
+const ruta = (fn) => async (req, res) => {
+  try {
+    res.status(req.method === 'POST' ? 201 : 200).json(await fn(req));
+  } catch (error) {
+    if (error instanceof tesoreria.TesoreriaError) return res.status(error.status).json({ error: error.message });
+    console.error('Tesorería:', error);
+    res.status(500).json({ error: 'No se pudo completar la operación de tesorería.' });
+  }
+};
+
+router.get('/tipos', authMiddleware, puede, ruta(async () => ({ tipos: NOMBRES_TIPO, imputaciones: IMPUTACIONES })));
+router.get('/resumen', authMiddleware, puede, ruta((req) => tesoreria.resumen(req.query.mes)));
+router.get('/cuentas', authMiddleware, puede, ruta(() => tesoreria.listarCuentas()));
+router.post('/cuentas', authMiddleware, puede, ruta((req) => tesoreria.crearCuentaBanco(req.body || {})));
+router.get('/documentos', authMiddleware, puede, ruta((req) => tesoreria.listarDocumentos(req.query)));
+router.post('/documentos', authMiddleware, puede, ruta((req) => tesoreria.crearDocumento(req.body || {}, req.userId)));
+router.post('/documentos/:id/anular', authMiddleware, puede, ruta((req) => tesoreria.anularDocumento(req.params.id, req.body?.motivo)));
+router.get('/terceros', authMiddleware, puede, ruta(() => tesoreria.listarTerceros()));
+router.put('/terceros/:id', authMiddleware, puede, ruta((req) => tesoreria.actualizarPapeles(req.params.id, req.body || {})));
+
+module.exports = router;

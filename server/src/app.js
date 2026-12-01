@@ -46,6 +46,7 @@ app.use('/api/users', userRoutes);
 app.use('/api/tasks', taskRoutes);
 app.use('/api/announcements', announcementRoutes);
 app.use('/api/settings', settingRoutes);
+app.use('/api/tesoreria', require('./routes/tesoreria'));
 
 // Chequeo de salud: responde bien solo si el servidor puede consultar la base de datos.
 // Lo usan Railway (para pasar el tráfico a una versión nueva) y el vigilante externo.
