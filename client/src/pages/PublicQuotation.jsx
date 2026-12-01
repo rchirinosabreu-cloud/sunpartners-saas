@@ -484,7 +484,7 @@ const PublicQuotation = () => {
             <h3 className="text-2xl font-semibold  tracking-tighter mb-6 text-red-500">Solicitud de Ajustes</h3>
             <div className="space-y-8">
               <div>
-                <label className="ui-field-label">Motivo de la Revisión</label>
+                <label className="block text-xs font-semibold  tracking-wide text-zinc-500 mb-4">Motivo de la Revisión</label>
                 <select
                   value={rejection.type}
                   onChange={e => setRejection({...rejection, type: e.target.value})}
@@ -498,7 +498,7 @@ const PublicQuotation = () => {
                 </select>
               </div>
               <div>
-                <label className="ui-field-label">Comentarios del Cliente</label>
+                <label className="block text-xs font-semibold  tracking-wide text-zinc-500 mb-4">Comentarios del Cliente</label>
                 <textarea
                   rows="5"
                   value={rejection.reason}

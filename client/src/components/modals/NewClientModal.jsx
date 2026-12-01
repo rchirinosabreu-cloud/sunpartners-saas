@@ -169,7 +169,7 @@ const NewClientModal = ({ isOpen, onClose, onClientCreated, initialData = null }
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
-                <label className="ui-field-label">Empresa / Razón Social</label>
+                <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-2">Empresa / Razón Social</label>
                 <input
                   required
                   type="text"
@@ -181,7 +181,7 @@ const NewClientModal = ({ isOpen, onClose, onClientCreated, initialData = null }
               </div>
               <div className="grid grid-cols-3 gap-2">
                 <div className="col-span-1">
-                  <label className="ui-field-label">Tipo</label>
+                  <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-2">Tipo</label>
                   <select
                     value={clientData.documentType}
                     onChange={e => setClientData({ ...clientData, documentType: e.target.value })}
@@ -193,7 +193,7 @@ const NewClientModal = ({ isOpen, onClose, onClientCreated, initialData = null }
                   </select>
                 </div>
                 <div className="col-span-2">
-                  <label className="ui-field-label">Documento / ID</label>
+                  <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-2">Documento / ID</label>
                   <input
                     required
                     type="text"
@@ -205,7 +205,7 @@ const NewClientModal = ({ isOpen, onClose, onClientCreated, initialData = null }
                 </div>
               </div>
               <div>
-                <label className="ui-field-label">Dirección fiscal</label>
+                <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-2">Dirección fiscal</label>
                 <input
                   required
                   type="text"
@@ -230,7 +230,7 @@ const NewClientModal = ({ isOpen, onClose, onClientCreated, initialData = null }
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="ui-field-label">Ciudad</label>
+                  <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-2">Ciudad</label>
                   <input
                     required
                     type="text"
@@ -242,7 +242,7 @@ const NewClientModal = ({ isOpen, onClose, onClientCreated, initialData = null }
                 </div>
               </div>
               <div>
-                <label className="ui-field-label">Referido por</label>
+                <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-2">Referido por</label>
                 <input
                   type="text"
                   placeholder="Persona o empresa que refirió"
@@ -270,7 +270,7 @@ const NewClientModal = ({ isOpen, onClose, onClientCreated, initialData = null }
                   <div key={idx} className={`p-4 rounded-lg border transition-all ${contact.isPrimary ? 'border-primary/20 bg-primary/5' : 'border-zinc-100 bg-zinc-50'}`}>
                     <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
                       <div className="md:col-span-4">
-                        <label className="ui-field-label">Nombre Completo *</label>
+                        <label className="block text-xs font-semibold text-zinc-500 uppercase mb-1">Nombre Completo *</label>
                         <input
                           required
                           type="text"
@@ -281,7 +281,7 @@ const NewClientModal = ({ isOpen, onClose, onClientCreated, initialData = null }
                         />
                       </div>
                       <div className="md:col-span-4">
-                        <label className="ui-field-label">Email</label>
+                        <label className="block text-xs font-semibold text-zinc-500 uppercase mb-1">Email</label>
                         <input
                           type="email"
                           placeholder="juan@empresa.com"
@@ -291,7 +291,7 @@ const NewClientModal = ({ isOpen, onClose, onClientCreated, initialData = null }
                         />
                       </div>
                       <div className="md:col-span-3">
-                        <label className="ui-field-label">Teléfono</label>
+                        <label className="block text-xs font-semibold text-zinc-500 uppercase mb-1">Teléfono</label>
                         <input
                           type="text"
                           placeholder="+57..."
@@ -311,7 +311,7 @@ const NewClientModal = ({ isOpen, onClose, onClientCreated, initialData = null }
                         </button>
                       </div>
                       <div className="md:col-span-4">
-                        <label className="ui-field-label">Cargo / Rol</label>
+                        <label className="block text-xs font-semibold text-zinc-500 uppercase mb-1">Cargo / Rol</label>
                         <input
                           type="text"
                           placeholder="Ej: Dir. Logística"
@@ -340,7 +340,7 @@ const NewClientModal = ({ isOpen, onClose, onClientCreated, initialData = null }
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
-                <label className="ui-field-label">Referido por</label>
+                <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-2">Referido por</label>
                 <input
                   type="text"
                   placeholder="Persona o empresa que refirió"
@@ -350,7 +350,7 @@ const NewClientModal = ({ isOpen, onClose, onClientCreated, initialData = null }
                 />
               </div>
               <div>
-                <label className="ui-field-label">Observaciones</label>
+                <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-2">Observaciones</label>
                 <textarea
                   placeholder="Notas adicionales sobre el cliente..."
                   value={clientData.observaciones}

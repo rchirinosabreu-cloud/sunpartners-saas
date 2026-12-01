@@ -611,7 +611,7 @@ const Planner = () => {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pt-12 border-t border-zinc-200">
            {['elaboro', 'reviso', 'verifico'].map(field => (
               <div key={field} className="space-y-2">
-                 <label className="ui-field-label">{field}</label>
+                 <label className="text-xs font-semibold tracking-widest text-zinc-500 uppercase">{field}</label>
                  <input
                    value={footer[field]}
                    onChange={e => setFooter({ ...footer, [field]: e.target.value })}

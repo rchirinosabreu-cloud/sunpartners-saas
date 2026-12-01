@@ -11,7 +11,7 @@ export const ComboBox = ({ label, value, options, onChange }) => {
 
   return (
     <div className="space-y-2">
-      <label className="ui-field-label">{label}</label>
+      <label className="block text-xs font-semibold  tracking-widest text-zinc-500">{label}</label>
       <div className="flex gap-2">
         {!isManual ? (
           <select
@@ -202,7 +202,7 @@ export const BlindajeDatePicker = ({ id, label, value, onChange }) => {
 
   return (
     <div className="space-y-1">
-      <label className="ui-field-label">{label}</label>
+      <label className="block text-xs font-semibold  text-zinc-500 tracking-tighter">{label}</label>
       <Flatpickr
         id={id}
         name={id}

@@ -318,17 +318,17 @@ const InventoryCommercial = () => {
 
             <form onSubmit={handleSubmit} className="flex-1 overflow-auto p-8 flex flex-col gap-8">
               <div className="flex flex-col gap-2">
-                <label className="ui-field-label">Nombre Comercial (Embellecido)</label>
+                <label className="text-xs font-semibold  tracking-widest text-zinc-500">Nombre Comercial (Embellecido)</label>
                 <input required name="nombre_comercial" value={formData.nombre_comercial} onChange={handleInputChange} className="h-11 px-4 border border-zinc-100 rounded-sm focus:border-primary outline-none transition-all font-bold text-lg" />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                   <div className="flex flex-col gap-2">
-                    <label className="ui-field-label">Precio Renta Sugerido</label>
+                    <label className="text-xs font-semibold  tracking-widest text-zinc-500">Precio Renta Sugerido</label>
                     <input required type="number" name="valor_alquiler" value={formData.valor_alquiler} onChange={handleInputChange} className="h-11 px-4 border border-zinc-100 rounded-sm focus:border-primary outline-none text-xl font-semibold text-primary" />
                   </div>
                   <div className="flex flex-col gap-2">
-                    <label className="ui-field-label">Costo Base Proveedor</label>
+                    <label className="text-xs font-semibold  tracking-widest text-zinc-500">Costo Base Proveedor</label>
                     <input type="number" name="vendorCost" value={formData.vendorCost} onChange={handleInputChange} className="h-11 px-4 border border-zinc-100 rounded-sm focus:border-primary outline-none text-xl font-semibold text-zinc-500 bg-zinc-50" />
                   </div>
               </div>

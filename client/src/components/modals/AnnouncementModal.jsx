@@ -50,7 +50,7 @@ const AnnouncementModal = ({ isOpen, onClose, onCreated }) => {
     >
       <div className="space-y-4 py-2">
         <div>
-          <label className="ui-field-label">
+          <label className="block text-xs font-bold text-zinc-500 uppercase tracking-wider mb-2">
             Tipo de anuncio
           </label>
           <div className="flex gap-2">
@@ -70,7 +70,7 @@ const AnnouncementModal = ({ isOpen, onClose, onCreated }) => {
           </div>
         </div>
         <div>
-          <label className="ui-field-label">
+          <label className="block text-xs font-bold text-zinc-500 uppercase tracking-wider mb-2">
             Contenido
           </label>
           <textarea

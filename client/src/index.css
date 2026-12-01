@@ -263,34 +263,3 @@
 .ui-icon-btn.ui-danger:hover { background: #FDEEEE; color: #B42318; }
 .ui-icon-btn .material-symbols-outlined { font-size: 18px; }
 .ui-table-dense thead th, .ui-table-dense tbody td { padding-left: 10px; padding-right: 10px; }
-
-/* ───────── Campos de formulario: un solo aspecto en toda la plataforma ───────── */
-input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"], [type="hidden"], .border-none, .ui-raw),
-select:not(.border-none, .ui-raw),
-textarea:not(.border-none, .ui-raw) {
-  border: 1px solid var(--color-border-color);
-  border-radius: 8px;
-  background-color: #fff;
-  color: var(--color-text-dark);
-  font-family: var(--font-body);
-  font-weight: 400;
-  letter-spacing: 0;
-  text-transform: none;
-  box-shadow: none;
-  outline: none;
-  transition: border-color .15s, box-shadow .15s;
-}
-input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"], [type="hidden"], .border-none, .ui-raw):focus,
-select:not(.border-none, .ui-raw):focus,
-textarea:not(.border-none, .ui-raw):focus {
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgb(0 60 86 / 0.12);
-}
-input:disabled, select:disabled, textarea:disabled, input[readonly]:not(.ui-raw), textarea[readonly] {
-  background-color: var(--color-zinc-50) !important;
-  color: var(--color-text-muted);
-}
-input::placeholder, textarea::placeholder { color: var(--color-zinc-400); font-weight: 400; text-transform: none; letter-spacing: 0; }
-input[type="checkbox"], input[type="radio"] { accent-color: var(--color-primary); }
-label { letter-spacing: 0; }
-.ui-field-label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 500; color: var(--color-text-dark); text-transform: none; letter-spacing: 0; }

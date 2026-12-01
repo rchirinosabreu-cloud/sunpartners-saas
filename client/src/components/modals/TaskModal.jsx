@@ -188,7 +188,7 @@ const TaskModal = ({ isOpen, onClose, onTaskCreated, editingTask }) => {
     >
       <form onSubmit={handleSubmit} className="space-y-4 p-2">
         <div className="space-y-1">
-          <label className="ui-field-label">Título de la tarea</label>
+          <label className="block text-xs font-semibold tracking-widest text-zinc-500">Título de la tarea</label>
           <input
             required
             className="w-full h-11 border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
@@ -200,7 +200,7 @@ const TaskModal = ({ isOpen, onClose, onTaskCreated, editingTask }) => {
 
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-1">
-            <label className="ui-field-label">Cliente</label>
+            <label className="block text-xs font-semibold tracking-widest text-zinc-500">Cliente</label>
             <select
               className="w-full h-11 border border-zinc-100 rounded-lg px-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
               value={formData.clientId || ''}
@@ -212,7 +212,7 @@ const TaskModal = ({ isOpen, onClose, onTaskCreated, editingTask }) => {
           </div>
 
           <div className="space-y-1">
-            <label className="ui-field-label">Responsable</label>
+            <label className="block text-xs font-semibold tracking-widest text-zinc-500">Responsable</label>
             <select
               required
               className="w-full h-11 border border-zinc-100 rounded-lg px-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
@@ -227,7 +227,7 @@ const TaskModal = ({ isOpen, onClose, onTaskCreated, editingTask }) => {
 
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-1">
-            <label className="ui-field-label">Fecha límite</label>
+            <label className="block text-xs font-semibold tracking-widest text-zinc-500">Fecha límite</label>
             <input
               required
               type="date"
@@ -238,7 +238,7 @@ const TaskModal = ({ isOpen, onClose, onTaskCreated, editingTask }) => {
           </div>
 
           <div className="space-y-1">
-            <label className="ui-field-label">Colaborador</label>
+            <label className="block text-xs font-semibold tracking-widest text-zinc-500">Colaborador</label>
             <select
               className="w-full h-11 border border-zinc-100 rounded-lg px-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
               value={formData.collaboratorId || ''}
@@ -251,7 +251,7 @@ const TaskModal = ({ isOpen, onClose, onTaskCreated, editingTask }) => {
         </div>
 
         <div className="space-y-1">
-          <label className="ui-field-label">Comentarios operativos</label>
+          <label className="block text-xs font-semibold tracking-widest text-zinc-500">Comentarios operativos</label>
           <textarea
             className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs resize-none"
             rows="3"
