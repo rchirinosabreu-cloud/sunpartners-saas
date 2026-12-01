@@ -36,7 +36,7 @@ const Modal = ({ isOpen, onClose, title, children, type = 'info', action = null,
                 {iconMap[type]}
               </span>
             </div>
-            <h3 className="ui-section-title" style={{ fontSize: 18 }}>{title}</h3>
+            <h3 className="ui-section-title">{title}</h3>
           </div>
           <div className="text-sm text-zinc-600 leading-relaxed">
             {children}
