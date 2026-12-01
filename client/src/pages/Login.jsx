@@ -39,9 +39,7 @@ const Login = () => {
 
         <div className="z-10 flex flex-col items-center text-center max-w-md">
           {/* Brand Name */}
-          <h1 className="font-display text-4xl font-semibold text-brand-cream mb-3">
-            Sun Partners
-          </h1>
+          <img src="/logo_sp_claro_vertical.png" alt="Sun Partners" className="w-64 h-auto mb-6" />
 
           {/* Subtitle / Version */}
           <p className="text-brand-cream/70 text-base leading-relaxed">
@@ -59,14 +57,7 @@ const Login = () => {
       <div className="w-full lg:w-1/2 bg-background-light flex flex-col items-center justify-center p-8 sm:p-6 border-l border-border-color">
         {/* Mobile Logo */}
         <div className="lg:hidden flex flex-col items-center mb-6">
-          <div className="w-12 h-12 bg-primary rounded flex items-center justify-center mb-4">
-            <span className="material-symbols-outlined text-white text-2xl fill">
-              architecture
-            </span>
-          </div>
-          <h1 className="text-text-dark text-2xl font-bold tracking-tight">
-            Sun Partners
-          </h1>
+          <img src="/logo_sp.png" alt="Sun Partners" className="w-52 h-auto" />
         </div>
 
         {/* Form Container */}

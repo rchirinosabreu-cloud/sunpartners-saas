@@ -23,7 +23,7 @@ export const generateQuotationPDF = (quotation) => {
     const logoUrl = '/logo_sp.png';
     try {
       // Logo on the top left
-      doc.addImage(logoUrl, 'PNG', 15, 10, 60, 24);
+      doc.addImage(logoUrl, 'PNG', 15, 15, 58, 10);
     } catch (e) {
       console.warn('Logo could not be loaded for PDF', e);
     }
@@ -361,7 +361,7 @@ export const generatePlannerPDF = (quotation, type = 'ROUTER', overrides = {}) =
   // 1. Header
   const logoUrl = '/logo_sp.png';
   try {
-    doc.addImage(logoUrl, 'JPEG', 15, 10, 50, 20, undefined, 'FAST');
+    doc.addImage(logoUrl, 'PNG', 15, 14, 52, 9, undefined, 'FAST');
   } catch {
     // Sin logo el PDF se genera igual.
   }

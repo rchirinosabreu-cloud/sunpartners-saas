@@ -154,8 +154,8 @@ const AppLayout = () => {
         {/* Brand / Logo Area */}
         <div className="flex items-center gap-3 border-b border-white/10 px-5 h-14 shrink-0">
           <div className="flex flex-col w-full">
-            <span className="font-display text-[19px] font-semibold text-brand-cream leading-none">Sun Partners</span>
-            <span className="text-[11px] font-medium text-brand-sand mt-1 leading-none">EventSuite</span>
+            <img src="/logo_sp_claro.png" alt="Sun Partners" className="h-[26px] w-auto self-start" />
+            <span className="text-[11px] font-medium text-brand-sand mt-1.5 leading-none">EventSuite</span>
           </div>
         </div>
 

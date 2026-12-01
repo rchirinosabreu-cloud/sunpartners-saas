@@ -44,7 +44,7 @@
   --color-zinc-900: #18181b;
 
   /* Typography */
-  --font-display: "Playfair Display", Georgia, serif;
+  --font-display: "Urbanist", system-ui, sans-serif;
   --font-body: "Urbanist", system-ui, sans-serif;
   --font-sans: "Urbanist", system-ui, sans-serif;
 
@@ -93,10 +93,6 @@
     @apply font-body bg-white text-zinc-900 antialiased;
   }
 
-  /* La serif de marca solo en títulos de página (.font-display); el resto de la interfaz usa Urbanist. */
-  .font-display {
-    @apply font-display;
-  }
 
   /* Escala única de la interfaz. Úsese esto en vez de tamaños sueltos. */
   .ui-page-title { @apply text-2xl leading-tight font-semibold text-text-dark; letter-spacing: -0.01em; }

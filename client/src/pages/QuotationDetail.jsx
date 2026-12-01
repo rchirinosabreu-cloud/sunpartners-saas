@@ -244,7 +244,7 @@ const QuotationDetail = () => {
             <div className="flex flex-col gap-4 md:flex-row md:items-start md:gap-6 min-w-0">
               {quotation.client?.documentType !== 'CC' ? (
                 <>
-                  <img src="/logo_sp.png" alt="Sunpartners" className="h-16 w-auto" />
+                  <img src="/logo_sp.png" alt="Sun Partners" className="h-8 w-auto" />
                   <div className="h-14 w-px bg-zinc-100"></div>
                 </>
               ) : (

@@ -34,7 +34,7 @@ Hashing: Las contraseñas de usuario deben hasearse siempre con Bcrypt antes de 
 ## 4. Sistema de Diseño (Sunpartners Premium Style)
 Estética: Estrictamente Clean & Premium. Priorizar el espacio en blanco y sombras sutiles.
 
-Tipografía: Urbanist para toda la interfaz (cuerpo, tablas, cifras y títulos). Playfair Display solo para el nombre de la marca. No usar serif en tablas, cifras ni encabezados.
+Tipografía: Urbanist para toda la interfaz (cuerpo, tablas, cifras y títulos). No usar fuentes serif. La marca va con los archivos del logo (`client/public/logo_sp*.png`), nunca escrita con otra fuente.
 
 Escala: título de pantalla 24px/600 (`.ui-page-title`), título de sección 16px/600 (`.ui-section-title`), texto 14px, etiquetas 12px (`.ui-label`). Peso máximo 700. No inventar tamaños fuera de la escala.
 
