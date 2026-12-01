@@ -1,0 +1,193 @@
+import { useEffect, useState } from 'react';
+import axios from 'axios';
+import StatusBadge from '../ui/StatusBadge';
+import { dinero, fechaCorta } from './formato';
+import { toTitleCase } from '../../utils/formatters';
+
+const api = (url) => axios.get(`/api/tesoreria/${url}`, { withCredentials: true }).then((r) => r.data);
+const INFORMES = [['resultados', 'Estado de resultados'], ['salud', 'Salud contable'], ['rentabilidad', 'Rentabilidad por evento'], ['retiros', 'Retiros del dueño'], ['balance', 'Balance de prueba']];
+const cifra = (valor) => (Math.abs(valor) < 0.5 ? '—' : new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 }).format(Math.round(valor)));
+const GRAVEDAD = { alta: 'bad', media: 'warn', baja: 'off' };
+
+const Resultados = () => {
+  const [vista, setVista] = useState('trimestral');
+  const [anio, setAnio] = useState(new Date().getFullYear());
+  const [datos, setDatos] = useState(null);
+  useEffect(() => { api(`informes/resultados?vista=${vista}&anio=${anio}`).then(setDatos); }, [vista, anio]);
+  const actual = new Date().getFullYear();
+  return (
+    <>
+      <div className="mb-4 flex flex-wrap items-end gap-3 print:hidden">
+        <div><label className="ui-field-label">Vista</label>
+          <select className="ui-input" value={vista} onChange={(e) => setVista(e.target.value)}>
+            <option value="mensual">Mensual</option><option value="trimestral">Trimestral</option><option value="fiscal">Q fiscal</option><option value="anual">Anual</option>
+          </select></div>
+        <div><label className="ui-field-label">Año</label>
+          <select className="ui-input" value={anio} onChange={(e) => setAnio(Number(e.target.value))}>
+            {[actual + 1, actual, actual - 1, actual - 2].map((a) => <option key={a}>{a}</option>)}
+          </select></div>
+        <button type="button" className="ui-btn ui-btn-secondary ml-auto" onClick={() => window.print()}><span className="material-symbols-outlined text-[18px]">print</span>Imprimir / PDF</button>
+      </div>
+      <div className="ui-table-wrap">
+        <table className="ui-table ui-table-dense">
+          <thead><tr><th>Concepto</th>{datos?.periodos.map((p) => <th key={p} className="ui-cell-num">{p}</th>)}</tr></thead>
+          <tbody>
+            {!datos && <tr><td className="ui-table-empty">Calculando…</td></tr>}
+            {datos?.filas.map((f) => (
+              <tr key={f.concepto} className={f.tipo === 'total' ? 'bg-background-light' : ''}>
+                <td className={f.tipo === 'total' ? 'ui-cell-strong' : f.tipo === 'porcentaje' ? 'ui-cell-muted italic' : 'pl-8'}>{f.concepto}</td>
+                {f.valores.map((valor, i) => (
+                  <td key={i} className={`ui-cell-num ${f.tipo === 'total' ? 'ui-cell-strong' : ''} ${f.tipo !== 'porcentaje' && valor < -0.5 ? 'text-brand-alert' : ''}`}>
+                    {f.tipo === 'porcentaje' ? (valor === null ? '—' : `${String(valor).replace('.', ',')} %`) : cifra(valor)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-3 text-xs text-text-muted">Cifras en pesos. El ingreso y el costo de un evento caen en el mes del evento, no en el de la factura. El año fiscal inicia el 1 de noviembre. Los retiros no son gasto: se muestran al final para comparar lo retirado contra lo generado. No incluye documentos anulados.</p>
+    </>
+  );
+};
+
+const Salud = () => {
+  const [datos, setDatos] = useState(null);
+  useEffect(() => { api('informes/salud').then(setDatos); }, []);
+  if (!datos) return <p className="ui-table-empty">Revisando los asientos…</p>;
+  return (
+    <>
+      <div className={`ui-card mb-4 flex items-center gap-3 p-4 ${datos.cuadra ? '' : 'border-brand-alert'}`}>
+        <span className={`material-symbols-outlined ${datos.cuadra ? 'text-primary' : 'text-brand-alert'}`}>{datos.cuadra ? 'verified' : 'error'}</span>
+        <div>
+          <p className="font-semibold text-text-dark">{datos.cuadra ? 'La contabilidad cuadra' : 'La contabilidad no cuadra'}</p>
+          <p className="text-sm text-text-muted">{datos.documentos} documentos · débitos {dinero(datos.debitos)} · créditos {dinero(datos.creditos)}</p>
+        </div>
+      </div>
+      <div className="ui-table-wrap">
+        <table className="ui-table">
+          <thead><tr><th>Gravedad</th><th>Hallazgo</th><th>Documento</th><th>Fecha</th><th>Detalle</th></tr></thead>
+          <tbody>
+            {datos.hallazgos.length === 0 && <tr><td colSpan="5" className="ui-table-empty">Sin hallazgos estructurales. Es el estado normal: no falta nada por hacer.</td></tr>}
+            {datos.hallazgos.map((h, i) => (
+              <tr key={i}>
+                <td><StatusBadge tone={GRAVEDAD[h.gravedad]}>{h.gravedad.toUpperCase()}</StatusBadge></td>
+                <td className="ui-cell-strong">{h.tipo}</td><td>{h.documento}</td><td>{fechaCorta(h.fecha)}</td><td className="ui-cell-muted">{h.detalle}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+};
+
+const Th = ({ campo, children, num, orden, setOrden }) => (
+  <th className={num ? 'ui-cell-num' : ''}><button type="button" className="uppercase tracking-wider" onClick={() => setOrden({ campo, asc: orden.campo === campo ? !orden.asc : true })}>{children}{orden.campo === campo ? (orden.asc ? ' ↑' : ' ↓') : ''}</button></th>
+);
+
+const Rentabilidad = ({ eventos }) => {
+  const [orden, setOrden] = useState({ campo: 'margen', asc: true });
+  const filas = (eventos?.filas || []).filter((f) => f.ingreso || f.costo)
+    .map((f) => ({ ...f, margen: f.ingreso ? Math.round((f.resultado / f.ingreso) * 1000) / 10 : null }))
+    .sort((a, b) => ((a[orden.campo] ?? -Infinity) > (b[orden.campo] ?? -Infinity) ? 1 : -1) * (orden.asc ? 1 : -1));
+  const th = { orden, setOrden };
+  return (
+    <>
+      <div className="ui-table-wrap">
+        <table className="ui-table">
+          <thead><tr><Th {...th} campo="consecutivo">N.º</Th><Th {...th} campo="evento">Evento</Th><Th {...th} campo="cliente">Cliente</Th><Th {...th} campo="estado">Estado</Th><Th {...th} campo="ingreso" num>Ingreso</Th><Th {...th} campo="costo" num>Costo</Th><Th {...th} campo="resultado" num>Utilidad</Th><Th {...th} campo="margen" num>Margen</Th></tr></thead>
+          <tbody>
+            {filas.length === 0 && <tr><td colSpan="8" className="ui-table-empty">Todavía no hay eventos con ingresos o costos registrados.</td></tr>}
+            {filas.map((f) => (
+              <tr key={f.id}>
+                <td className="ui-cell-strong">{f.consecutivo}</td><td>{f.evento}</td><td>{toTitleCase(f.cliente)}</td><td className="ui-cell-muted">{toTitleCase(f.estado)}</td>
+                <td className="ui-cell-num">{dinero(f.ingreso)}</td><td className="ui-cell-num">{dinero(f.costo)}</td><td className="ui-cell-num ui-cell-strong">{dinero(f.resultado)}</td>
+                <td className={`ui-cell-num ${f.margen === null || f.margen < 0 || f.margen >= 100 ? 'font-semibold text-brand-alert' : ''}`}>{f.margen === null ? 'Sin venta' : `${String(f.margen).replace('.', ',')} %`}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-3 text-xs text-text-muted">El margen es de contribución: ingreso menos costo directo del evento. Un margen del 100 % casi siempre son costos sin registrar; uno negativo, falta facturar o hay costos en el evento equivocado.</p>
+    </>
+  );
+};
+
+const Retiros = () => {
+  const [datos, setDatos] = useState(null);
+  const [abierto, setAbierto] = useState(null);
+  useEffect(() => { api('informes/retiros').then(setDatos); }, []);
+  if (!datos) return <p className="ui-table-empty">Calculando…</p>;
+  return (
+    <div className="ui-table-wrap">
+      <table className="ui-table">
+        <thead><tr><th>Tipo</th><th>Beneficiario</th><th className="ui-cell-num">Movimientos</th><th className="ui-cell-num">Total</th></tr></thead>
+        <tbody>
+          {datos.grupos.length === 0 && <tr><td colSpan="4" className="ui-table-empty">No hay retiros registrados.</td></tr>}
+          {datos.grupos.flatMap((g) => {
+            const llave = `${g.tipo}|${g.beneficiario}`;
+            return [
+              <tr key={llave} className="cursor-pointer" onClick={() => setAbierto(abierto === llave ? null : llave)}>
+                <td className="ui-cell-muted">{g.tipo}</td><td className="ui-cell-strong">{toTitleCase(g.beneficiario)}</td><td className="ui-cell-num">{g.movimientos.length}</td><td className="ui-cell-num ui-cell-strong">{dinero(g.total)}</td>
+              </tr>,
+              ...(abierto === llave ? g.movimientos.map((m, i) => (
+                <tr key={`${llave}-${i}`} className="bg-background-light">
+                  <td className="pl-8">{fechaCorta(m.fecha)}</td>
+                  <td>{m.documento.tipo}-{String(m.documento.numero).padStart(4, '0')} <span className="ui-cell-muted">{m.detalle || ''}</span></td>
+                  <td className="ui-cell-num">{m.revisar && <StatusBadge tone="warn">REVISAR</StatusBadge>}</td>
+                  <td className="ui-cell-num">{dinero(m.valor)}</td>
+                </tr>
+              )) : [])
+            ];
+          })}
+          {datos.grupos.length > 0 && <tr><td colSpan="3" className="ui-cell-strong">Total retirado</td><td className="ui-cell-num ui-cell-strong">{dinero(datos.total)}</td></tr>}
+        </tbody>
+      </table>
+    </div>
+  );
+};
+
+const Balance = () => {
+  const [datos, setDatos] = useState(null);
+  useEffect(() => { api('informes/balance').then(setDatos); }, []);
+  if (!datos) return <p className="ui-table-empty">Calculando…</p>;
+  const cuadra = Math.abs(datos.diferencia) < 0.01;
+  return (
+    <>
+      <div className={`ui-card mb-4 flex items-center gap-3 p-4 ${cuadra ? '' : 'border-brand-alert'}`}>
+        <span className={`material-symbols-outlined ${cuadra ? 'text-primary' : 'text-brand-alert'}`}>{cuadra ? 'verified' : 'error'}</span>
+        <p className="font-semibold text-text-dark">Diferencia global: {dinero(datos.diferencia)}{cuadra ? '' : '. Hay un asiento descuadrado: revisa Salud contable.'}</p>
+      </div>
+      <div className="ui-table-wrap">
+        <table className="ui-table ui-table-dense">
+          <thead><tr><th>Código</th><th>Cuenta</th><th className="ui-cell-num">Débitos</th><th className="ui-cell-num">Créditos</th><th className="ui-cell-num">Saldo</th></tr></thead>
+          <tbody>
+            {datos.filas.map((f) => <tr key={f.codigo}><td className="ui-cell-strong">{f.codigo}</td><td>{f.nombre}</td><td className="ui-cell-num">{dinero(f.debito)}</td><td className="ui-cell-num">{dinero(f.credito)}</td><td className="ui-cell-num ui-cell-strong">{dinero(f.saldo)}</td></tr>)}
+            <tr><td colSpan="2" className="ui-cell-strong">Sumas</td><td className="ui-cell-num ui-cell-strong">{dinero(datos.debitos)}</td><td className="ui-cell-num ui-cell-strong">{dinero(datos.creditos)}</td><td></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+};
+
+const Informes = ({ eventos }) => {
+  const [informe, setInforme] = useState('resultados');
+  return (
+    <>
+      <div className="mb-5 flex flex-wrap gap-2 print:hidden">
+        {INFORMES.map(([clave, etiqueta]) => (
+          <button key={clave} type="button" onClick={() => setInforme(clave)} data-testid={`tes-inf-${clave}`} className={`ui-btn ${informe === clave ? 'ui-btn-primary' : 'ui-btn-secondary'}`}>{etiqueta}</button>
+        ))}
+      </div>
+      {informe === 'resultados' && <Resultados />}
+      {informe === 'salud' && <Salud />}
+      {informe === 'rentabilidad' && <Rentabilidad eventos={eventos} />}
+      {informe === 'retiros' && <Retiros />}
+      {informe === 'balance' && <Balance />}
+    </>
+  );
+};
+
+export default Informes;

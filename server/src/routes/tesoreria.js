@@ -3,6 +3,7 @@ const router = express.Router();
 const { authMiddleware } = require('../middleware/auth');
 const { requirePermission } = require('../permissions');
 const tesoreria = require('../tesoreria/service');
+const informes = require('../tesoreria/informes');
 const { NOMBRES_TIPO, IMPUTACIONES } = require('../tesoreria/asientos');
 
 const puede = requirePermission('tesoreria');
@@ -28,6 +29,10 @@ router.post('/documentos/:id/anular', authMiddleware, puede, ruta((req) => tesor
 router.post('/documentos/:id/reactivar', authMiddleware, puede, ruta((req) => tesoreria.reactivarDocumento(req.params.id)));
 router.put('/documentos/:id', authMiddleware, puede, ruta((req) => tesoreria.editarDocumento(req.params.id, req.body || {})));
 router.get('/terceros/:id/extracto', authMiddleware, puede, ruta((req) => tesoreria.extractoTercero(req.params.id)));
+router.get('/informes/resultados', authMiddleware, puede, ruta((req) => informes.estadoResultados(req.query)));
+router.get('/informes/balance', authMiddleware, puede, ruta(() => informes.balancePrueba()));
+router.get('/informes/retiros', authMiddleware, puede, ruta(() => informes.retiros()));
+router.get('/informes/salud', authMiddleware, puede, ruta(() => informes.salud()));
 router.get('/eventos', authMiddleware, puede, ruta(() => tesoreria.eventos()));
 router.get('/cartera/:lado', authMiddleware, puede, ruta((req) => tesoreria.cartera(req.params.lado === 'pagar' ? 'pagar' : 'cobrar')));
 router.get('/cuentas/:codigo/movimientos', authMiddleware, puede, ruta((req) => tesoreria.movimientosCuenta(req.params.codigo)));

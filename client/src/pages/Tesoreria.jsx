@@ -5,6 +5,7 @@ import SearchInput from '../components/ui/SearchInput';
 import StatusBadge from '../components/ui/StatusBadge';
 import Dialog from '../components/ui/Dialog';
 import { confirmDialog } from '../components/ui/ConfirmDialog';
+import Informes from '../components/tesoreria/Informes';
 import NuevoDocumento from '../components/tesoreria/NuevoDocumento';
 import { dinero, fechaCorta, numeroDocumento, formularioDe } from '../components/tesoreria/formato';
 import { matchesSearch, toTitleCase } from '../utils/formatters';
@@ -17,6 +18,7 @@ const PESTANAS = [
   ['bancos', 'Bancos'],
   ['terceros', 'Terceros'],
   ['cuentas', 'Plan de cuentas'],
+  ['informes', 'Informes'],
 ];
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 const POR_PAGINA = 15;
@@ -526,6 +528,8 @@ const Tesoreria = () => {
             </div>
           </>
         )}
+
+        {pestana === 'informes' && <Informes eventos={datos.eventos} />}
 
         {pestana === 'cuentas' && (
           <div className="ui-table-wrap">

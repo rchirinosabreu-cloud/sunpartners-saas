@@ -156,4 +156,26 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     const { body } = await como(adminCookie, 'get', '/api/tesoreria/eventos');
     expect(body.filas.find((f) => f.id === cotizacion.id)).toMatchObject({ ingreso: 1000, costo: 300, resultado: 700, cartera: 1190, porPagar: 300, estado: 'EN PRODUCCIÓN', tipoCobro: 'F' });
   });
+
+  it('los informes salen de los asientos: resultados por periodo, balance cuadrado, retiros y salud', async () => {
+    const resultados = (await como(adminCookie, 'get', '/api/tesoreria/informes/resultados?vista=mensual&anio=2026')).body;
+    expect(resultados.periodos).toHaveLength(12);
+    const fila = (texto) => resultados.filas.find((f) => f.concepto.includes(texto)).valores[11];
+    expect(fila('Ingresos operacionales')).toBeGreaterThanOrEqual(1000);
+    expect(fila('Utilidad bruta')).toBeCloseTo(fila('Ingresos operacionales') - fila('Costos de servicios'), 2);
+    expect((await como(adminCookie, 'get', '/api/tesoreria/informes/resultados?vista=fiscal&anio=2027')).body.periodos[0]).toBe('Q1 nov-ene');
+
+    const balance = (await como(adminCookie, 'get', '/api/tesoreria/informes/balance')).body;
+    expect(balance.diferencia).toBe(0);
+    expect(balance.filas.find((f) => f.codigo === '4135').saldo).toBeGreaterThan(0);
+
+    const tercero = await prisma.client.create({ data: { razon_social: `Retiro ${stamp}` } });
+    await como(adminCookie, 'post', '/api/tesoreria/documentos').send({ tipo: 'DIV', fecha: '2026-12-09', terceroId: tercero.id, total: 90, cuentaCaja: banco });
+    const retiros = (await como(adminCookie, 'get', '/api/tesoreria/informes/retiros')).body;
+    expect(retiros.grupos.find((g) => g.beneficiario === `Retiro ${stamp}`)).toMatchObject({ tipo: 'Giro a tercero contra dividendo', total: 90 });
+
+    const salud = (await como(adminCookie, 'get', '/api/tesoreria/informes/salud')).body;
+    expect(salud.cuadra).toBe(true);
+    expect(salud.hallazgos.filter((h) => h.gravedad === 'alta')).toEqual([]);
+  });
 });
