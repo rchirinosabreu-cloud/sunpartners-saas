@@ -64,6 +64,16 @@ describe('límite de intentos', () => {
     expect(blocked.headers['retry-after']).toBeDefined();
   });
 
+  it('cuenta por la dirección real de quien llama (X-Real-IP de Railway), no por la del proxy', async () => {
+    const app = appWith(createPublicLimiter({ max: 2 }), (req, res) => res.json({}));
+    app.set('trust proxy', 1);
+    const from = (realIp, proxyIp) => request(app).get('/').set('X-Real-IP', realIp).set('X-Forwarded-For', proxyIp);
+    expect((await from('203.0.113.7', '10.0.0.1')).status).toBe(200);
+    expect((await from('203.0.113.7', '10.0.0.2')).status).toBe(200);
+    expect((await from('203.0.113.7', '10.0.0.3')).status).toBe(429);
+    expect((await from('203.0.113.8', '10.0.0.3')).status).toBe(200);
+  });
+
   it('frena el uso repetido de los enlaces públicos y de la subida de archivos', async () => {
     const pub = appWith(createPublicLimiter({ max: 2 }), (req, res) => res.json({}));
     expect((await request(pub).get('/')).status).toBe(200);

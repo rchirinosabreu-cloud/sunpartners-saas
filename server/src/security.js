@@ -2,7 +2,7 @@
 // quién puede llamar a la API desde un navegador, cabeceras de seguridad, límite de intentos y manejo de errores.
 const crypto = require('crypto');
 const helmet = require('helmet');
-const { rateLimit } = require('express-rate-limit');
+const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 
 const OWN_ORIGIN = 'https://eventsuite.sunpartners.com.co';
 const LOCALHOST = /^http:\/\/localhost:\d+$/;
@@ -53,8 +53,16 @@ const securityHeaders = () => helmet({
   crossOriginEmbedderPolicy: false
 });
 
+// Railway pone la dirección real de quien llama en X-Real-IP; la que ve Express es la de su proxy, que cambia
+// de una petición a otra. Sin esto cada persona tendría varios contadores y el límite no frenaría.
+const clientKey = (req) => {
+  const realIp = String(req.headers['x-real-ip'] || '').trim();
+  return ipKeyGenerator(require('net').isIP(realIp) ? realIp : req.ip);
+};
+
 const limiter = ({ windowMs, max, body, ...rest }) => rateLimit({
   windowMs,
+  keyGenerator: clientKey,
   limit: max,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
