@@ -34,19 +34,23 @@ Hashing: Las contraseñas de usuario deben hasearse siempre con Bcrypt antes de 
 ## 4. Sistema de Diseño (Sunpartners Premium Style)
 Estética: Estrictamente Clean & Premium. Priorizar el espacio en blanco y sombras sutiles.
 
-Tipografía: Plus Jakarta Sans para toda la interfaz (Cuerpo y Encabezados).
+Tipografía: Urbanist para toda la interfaz (cuerpo, tablas, cifras y títulos). No usar fuentes serif. La marca va con los archivos del logo (`client/public/logo_sp*.png`), nunca escrita con otra fuente.
 
-Paleta de Colores (Inamovible):
+Escala: título de pantalla 24px/600 (`.ui-page-title`), título de sección 16px/600 (`.ui-section-title`), texto 14px, etiquetas 12px (`.ui-label`). Peso máximo 700. No inventar tamaños fuera de la escala.
 
-Primario (Azul SP): #5486A1 para encabezados de tabla, botones principales y acentos de marca.
+Paleta de Colores (marca 2026, la del sitio sunpartners.com.co):
 
-Acento (Amarillo SP): #FBAE17 para alertas, iconos de estado y botones secundarios.
+Primario (Azul petróleo): #003C56 para botones principales y acentos de marca; #122F3F para el menú lateral.
 
-Fondo: Blanco puro (#FFFFFF) con secciones en gris tenue (#F5F6FA).
+Acento (Naranja): #F26B3A para el elemento activo y avisos puntuales.
 
-Prohibición Visual: Queda terminantemente PROHIBIDO el uso de bloques o franjas negras sólidas para encabezados o fondos.
+Neutros cálidos: crema #F4E7D3, arena #C8A57F, fondo #FBF8F3, tarjetas en blanco con borde #E9E3D9.
 
-Componentes: Bordes redondeados de 12px y sombras suaves (soft shadows) para contenedores y tarjetas.
+Una sola fuente de color: los tokens de `client/src/index.css` (y `client/src/lib/brand.js` para PDF y confeti). Prohibido escribir colores sueltos (`#...`, `bg-[#...]`) en pantallas; `client/tests/designTokens.test.js` lo impide. Las familias azul, cian, ámbar, amarillo y gris de Tailwind ya están reasignadas a la marca. Botón principal siempre `bg-primary`; el naranja queda para avisos y para marcar lo activo. Rojo solo para errores y borrar; verde solo para estados correctos.
+
+Prohibición Visual: no usar negro puro en bloques ni franjas; los fondos oscuros van en azul petróleo.
+
+Componentes: bordes de 1px, radio de 8px y sombras suaves. Toda pantalla de lista se arma con las mismas piezas y no con clases sueltas: contenedor `.ui-page`, cabecera `PageHeader` (título, subtítulo, buscador `SearchInput` y botones `.ui-btn`), tabla `.ui-table-wrap` + `.ui-table`, estados con `StatusBadge` / `.ui-badge-*` y acciones de fila con `.ui-icon-btn`. Un solo botón principal (`.ui-btn-primary`) por pantalla; los demás van en `.ui-btn-secondary`. Texto de botones en minúscula normal, nunca todo en mayúsculas.
 
 ## 5. Lógica de Negocio y Cálculo
 Motor de Cálculo Unificado: Aplicar la fórmula obligatoria para Inventario, Personal y Transporte:

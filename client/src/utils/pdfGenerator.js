@@ -1,6 +1,7 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { calculateLineTotal, calculateTotals } from './quotationUtils';
+import { BRAND } from '../lib/brand';
 
 export const generateQuotationPDF = (quotation) => {
   // Compress PDF streams, including the full-resolution corporate PNG logo.
@@ -23,7 +24,7 @@ export const generateQuotationPDF = (quotation) => {
     const logoUrl = '/logo_sp.png';
     try {
       // Logo on the top left
-      doc.addImage(logoUrl, 'PNG', 15, 10, 60, 24);
+      doc.addImage(logoUrl, 'PNG', 15, 15, 58, 10);
     } catch (e) {
       console.warn('Logo could not be loaded for PDF', e);
     }
@@ -34,14 +35,14 @@ export const generateQuotationPDF = (quotation) => {
   doc.setFont('helvetica', 'bold');
 
   if (isNaturalPerson) {
-    doc.setTextColor(0, 0, 0); // Pure Black
+    doc.setTextColor(24, 36, 43); // Pure Black
     doc.setFontSize(9);
     doc.text('Evelyn Pérez', 195, 45 + headerOffset, { align: 'right' });
     doc.setFont('helvetica', 'normal');
     doc.text('NIT: 22.793.894-1', 195, 50 + headerOffset, { align: 'right' });
     doc.text('+57 301 400 4743', 195, 55 + headerOffset, { align: 'right' });
   } else {
-    doc.setTextColor(113, 113, 122); // Zinc-500
+    doc.setTextColor(107, 116, 121); // Zinc-500
     doc.text('SUN PARTNERS GLOBAL LOGISTIC S.A.S. | NIT: 901480536-2', 195, 13, { align: 'right' });
     doc.setFont('helvetica', 'normal');
     doc.text('Cra. 15 No. 15-25, local 2, Cartagena de Indias.', 195, 17, { align: 'right' });
@@ -50,40 +51,40 @@ export const generateQuotationPDF = (quotation) => {
   }
 
   // Title Area (Below Logo, Left Side)
-  doc.setTextColor(24, 24, 27); // Zinc-900
+  doc.setTextColor(24, 36, 43); // Zinc-900
   doc.setFontSize(12); // Reduced size for elegance
   doc.setFont('helvetica', 'bold');
   doc.text('COTIZACIÓN', 15, 45 + headerOffset);
 
   doc.setFontSize(8);
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(0, 0, 0); // v60.2: Pure Black for high contrast
+  doc.setTextColor(24, 36, 43); // v60.2: Pure Black for high contrast
   const refLabel = quotation?.consecutivo ? `SP-${quotation.consecutivo}` : `#Q-${(quotation?.id || 'REF').substring(0, 6).toUpperCase()}`;
   doc.text(`REF: ${refLabel}`, 15, 50 + headerOffset);
   doc.text(`EMISIÓN: ${new Date().toLocaleDateString('es-CO')}`, 15, 54 + headerOffset);
 
   // 2. Client & Logistics Grid (v51.4: Symmetric Block System)
   const gridBaseY = 58 + headerOffset;
-  doc.setDrawColor(244, 244, 245);
+  doc.setDrawColor(241, 238, 232);
   doc.line(15, gridBaseY, 195, gridBaseY);
 
   // A. Left Column: CLIENTE
   let leftY = gridBaseY + 10;
   doc.setFontSize(8);
-  doc.setTextColor(113, 113, 122);
+  doc.setTextColor(107, 116, 121);
   doc.setFont('helvetica', 'bold');
   doc.text('CLIENTE', 15, leftY);
 
   leftY += 15; // Mandatory offset (v36.1)
   doc.setFontSize(9);
-  doc.setTextColor(24, 24, 27);
+  doc.setTextColor(24, 36, 43);
   doc.setFont('helvetica', 'bold');
   doc.text(quotation.client.razon_social, 15, leftY);
 
   leftY += 5;
   doc.setFontSize(7);
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(113, 113, 122);
+  doc.setTextColor(107, 116, 121);
   doc.text(`${quotation.client.documentType || 'NIT'}: ${quotation.client.nit_id || 'PENDIENTE'}`, 15, leftY);
 
   leftY += 4;
@@ -108,12 +109,12 @@ export const generateQuotationPDF = (quotation) => {
   let rightY = gridBaseY + 10;
   doc.setFontSize(7);
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(113, 113, 122);
+  doc.setTextColor(107, 116, 121);
   doc.text('DATOS DEL EVENTO', 110, rightY);
 
   const labelX = 110;
   const dataX = 140;
-  const dataColor = "#27272a"; // Zinc-800
+  const dataColor = BRAND.text;
 
   doc.text('Nombre del evento: ', labelX, rightY + 15); // +15px mandatory offset (v36.1)
   doc.setTextColor(dataColor);
@@ -125,28 +126,28 @@ export const generateQuotationPDF = (quotation) => {
   rightY += (eventNameLines.length > 1 ? (eventNameLines.length * 3.5) : 5);
 
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(113, 113, 122);
+  doc.setTextColor(107, 116, 121);
   doc.text('Lugar evento: ', labelX, rightY);
   doc.setTextColor(dataColor);
   doc.text((quotation.ubicacion || 'POR DEFINIR'), dataX, rightY);
 
   rightY += 5;
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(113, 113, 122);
+  doc.setTextColor(107, 116, 121);
   doc.text('Inicio montaje: ', labelX, rightY);
   doc.setTextColor(dataColor);
   doc.text(new Date(quotation.montaje_inicio).toLocaleString('es-CO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }), dataX, rightY);
 
   rightY += 5;
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(113, 113, 122);
+  doc.setTextColor(107, 116, 121);
   doc.text('Inicio evento: ', labelX, rightY);
   doc.setTextColor(dataColor);
   doc.text(new Date(quotation.evento_inicio).toLocaleString('es-CO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }), dataX, rightY);
 
   rightY += 5;
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(113, 113, 122);
+  doc.setTextColor(107, 116, 121);
   doc.text('Fin desmontaje: ', labelX, rightY);
   doc.setTextColor(dataColor);
   doc.text(new Date(quotation.desmontaje_fin).toLocaleString('es-CO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }), dataX, rightY);
@@ -201,15 +202,15 @@ export const generateQuotationPDF = (quotation) => {
     body: tableData,
     headStyles: {
       fillColor: [255, 255, 255],
-      textColor: [24, 24, 27],
+      textColor: [24, 36, 43],
       fontSize: 8,
       fontStyle: 'bold',
       lineWidth: 0.1,
-      lineColor: [228, 228, 231]
+      lineColor: [230, 225, 216]
     },
     bodyStyles: {
       fontSize: 8,
-      textColor: [63, 63, 70],
+      textColor: [55, 68, 75],
       cellPadding: 5
     },
     willDrawCell: (data) => {
@@ -223,10 +224,10 @@ export const generateQuotationPDF = (quotation) => {
            // But we can suggest the font change for the WHOLE cell if it has a breakdown.
            // To keep it informative but secondary as requested:
            doc.setFontSize(7);
-           doc.setTextColor(100, 100, 110);
+           doc.setTextColor(107, 116, 121);
         } else {
            doc.setFontSize(8);
-           doc.setTextColor(63, 63, 70);
+           doc.setTextColor(55, 68, 75);
         }
       }
     },
@@ -235,13 +236,13 @@ export const generateQuotationPDF = (quotation) => {
       1: { halign: 'center' },
       2: { halign: 'center' },
       3: { halign: 'right' },
-      4: { halign: 'right', fontSize: 10, fontStyle: 'bold', textColor: [24, 24, 27] }
+      4: { halign: 'right', fontSize: 10, fontStyle: 'bold', textColor: [24, 36, 43] }
     },
     margin: { bottom: TABLE_BOTTOM_MARGIN },
     theme: 'plain',
     didDrawCell: (data) => {
       if (data.section === 'body') {
-        doc.setDrawColor(244, 244, 245);
+        doc.setDrawColor(241, 238, 232);
         doc.line(data.cell.x, data.cell.y + data.cell.height, data.cell.x + data.cell.width, data.cell.y + data.cell.height);
       }
     }
@@ -260,58 +261,58 @@ export const generateQuotationPDF = (quotation) => {
   // A. Totals
   const summaryX = 130;
   doc.setFontSize(8);
-  doc.setTextColor(113, 113, 122);
+  doc.setTextColor(107, 116, 121);
   doc.text('SUBTOTAL NETO', summaryX, closingY);
-  doc.setTextColor(24, 24, 27);
+  doc.setTextColor(24, 36, 43);
   doc.text(`$ ${subtotal.toLocaleString()}`, 195, closingY, { align: 'right' });
 
   closingY += 6;
-  doc.setTextColor(113, 113, 122);
+  doc.setTextColor(107, 116, 121);
   doc.text(quotation.client.isTaxExempt ? 'IVA (0% - EXENTO)' : 'IVA CAUSADO (19%)', summaryX, closingY);
-  doc.setTextColor(24, 24, 27);
+  doc.setTextColor(24, 36, 43);
   doc.text(`$ ${iva.toLocaleString()}`, 195, closingY, { align: 'right' });
 
   closingY += 4;
-  doc.setDrawColor(228, 228, 231);
+  doc.setDrawColor(230, 225, 216);
   doc.line(summaryX, closingY, 195, closingY);
 
   closingY += 10;
   doc.setFontSize(9);
-  doc.setTextColor(84, 134, 161);
+  doc.setTextColor(0, 60, 86);
   doc.setFont('helvetica', 'bold');
   doc.text('TOTAL', summaryX, closingY);
   doc.setFontSize(14);
-  doc.setTextColor(24, 24, 27);
+  doc.setTextColor(24, 36, 43);
   doc.text(`$ ${total.toLocaleString()}`, 195, closingY, { align: 'right' });
 
   // B. Forma de Pago Box
   const paymentY = closingY - 15;
-  doc.setDrawColor(244, 244, 245);
-  doc.setFillColor(250, 250, 251);
+  doc.setDrawColor(241, 238, 232);
+  doc.setFillColor(248, 246, 242);
   doc.roundedRect(15, paymentY, 80, 15, 2, 2, 'FD');
 
   doc.setFontSize(7);
-  doc.setTextColor(113, 113, 122);
+  doc.setTextColor(107, 116, 121);
   doc.setFont('helvetica', 'bold');
   doc.text('FORMA DE PAGO:', 20, paymentY + 6);
-  doc.setTextColor(24, 24, 27);
+  doc.setTextColor(24, 36, 43);
   doc.text((quotation.pago_metodo || 'CONTADO').toUpperCase(), 20, paymentY + 11);
 
   // v60.3: Advisor re-location
   doc.setFontSize(7.5);
-  doc.setTextColor(24, 24, 27);
+  doc.setTextColor(24, 36, 43);
   doc.setFont('helvetica', 'bold');
   doc.text(`Asesor: ${quotation.consultant?.nombre || 'SISTEMA'} | Cel: +57 301 400 4743`, 15, paymentY + 22);
 
   // 6. Terms & Conditions (v42.1: Absolute Anchoring at bottom)
   doc.setFontSize(8);
-  doc.setTextColor(84, 134, 161);
+  doc.setTextColor(0, 60, 86);
   doc.setFont('helvetica', 'bold');
   doc.text('TÉRMINOS Y CONDICIONES LEGALES', 15, ANCHOR_Y_TERMS);
 
   doc.setFontSize(6.5);
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(161, 161, 170);
+  doc.setTextColor(152, 161, 165);
 
   const terms = [
     "1. La reserva de equipos se confirma con el pago del 70% del valor total.",
@@ -361,17 +362,17 @@ export const generatePlannerPDF = (quotation, type = 'ROUTER', overrides = {}) =
   // 1. Header
   const logoUrl = '/logo_sp.png';
   try {
-    doc.addImage(logoUrl, 'JPEG', 15, 10, 50, 20, undefined, 'FAST');
+    doc.addImage(logoUrl, 'PNG', 15, 14, 52, 9, undefined, 'FAST');
   } catch {
     // Sin logo el PDF se genera igual.
   }
 
-  doc.setTextColor(113, 113, 122);
+  doc.setTextColor(107, 116, 121);
   doc.setFontSize(7);
   doc.setFont('helvetica', 'bold');
   doc.text('SUN PARTNERS GLOBAL LOGISTIC S.A.S. | OPERACIONES', 195, 13, { align: 'right' });
 
-  doc.setTextColor(24, 24, 27);
+  doc.setTextColor(24, 36, 43);
   doc.setFontSize(14);
   doc.setFont('helvetica', 'bold');
   const refLabel = quotation?.consecutivo ? `SS-${quotation.consecutivo}` : `#Q-${(quotation?.id || 'REF').substring(0, 6).toUpperCase()}`;
@@ -383,7 +384,7 @@ export const generatePlannerPDF = (quotation, type = 'ROUTER', overrides = {}) =
 
   // 2. Logistics Brief
   let currentY = 65;
-  doc.setDrawColor(244, 244, 245);
+  doc.setDrawColor(241, 238, 232);
   doc.line(15, currentY, 195, currentY);
   currentY += 8;
 
@@ -420,7 +421,7 @@ export const generatePlannerPDF = (quotation, type = 'ROUTER', overrides = {}) =
     head: [isReport ? ['Concepto', 'Descripción', 'Cant', 'Proveedor', 'Costo'] : ['Concepto', 'Descripción', 'Cant']],
     body: equipamiento.map(m => isReport ? [m.nombre, m.notas || '', m.cantidad, m.proveedor || '', `$ ${m.costo?.toLocaleString() || 0}`] : [m.nombre, m.notas || '', m.cantidad]),
     theme: 'grid',
-    headStyles: { fillColor: [84, 134, 161], textColor: [255, 255, 255], fontSize: 7 },
+    headStyles: { fillColor: [0, 60, 86], textColor: [255, 255, 255], fontSize: 7 },
     bodyStyles: { fontSize: 7 },
     styles: { cellPadding: 2 }
   });
@@ -445,7 +446,7 @@ export const generatePlannerPDF = (quotation, type = 'ROUTER', overrides = {}) =
         head: [isReport ? ['Descripción', 'Cant', 'Proveedor', 'Costo'] : ['Descripción', 'Cant']],
         body: items.map(m => isReport ? [m.nombre, m.cantidad, m.proveedor || '', `$ ${m.costo?.toLocaleString() || 0}`] : [m.nombre, m.cantidad]),
         theme: 'grid',
-        headStyles: { fillColor: [84, 134, 161], textColor: [255, 255, 255], fontSize: 7 },
+        headStyles: { fillColor: [0, 60, 86], textColor: [255, 255, 255], fontSize: 7 },
         bodyStyles: { fontSize: 7 },
         styles: { cellPadding: 2 }
       });
@@ -487,7 +488,7 @@ export const generatePlannerPDF = (quotation, type = 'ROUTER', overrides = {}) =
       head: [isReport ? ['Cargo', 'Nombre', 'Montaje', 'Evento', 'Desmontaje', 'Total'] : ['Cargo', 'Nombre', 'Mont.', 'Evt.', 'Desm.']],
       body: personalBody,
       theme: 'grid',
-      headStyles: { fillColor: [84, 134, 161], textColor: [255,255,255], fontSize: 7 },
+      headStyles: { fillColor: [0, 60, 86], textColor: [255,255,255], fontSize: 7 },
       bodyStyles: { fontSize: 7 },
       styles: { cellPadding: 2 },
       columnStyles: isReport ? {} : {
@@ -533,7 +534,7 @@ export const generatePlannerPDF = (quotation, type = 'ROUTER', overrides = {}) =
       head: [isReport ? ['Cargo', 'Nombre', 'Montaje', 'Evento', 'Desmontaje', 'Total'] : ['Cargo', 'Nombre', 'Mont.', 'Evt.', 'Desm.']],
       body: viaticosBody,
       theme: 'grid',
-      headStyles: { fillColor: [84, 134, 161], textColor: [255,255,255], fontSize: 7 },
+      headStyles: { fillColor: [0, 60, 86], textColor: [255,255,255], fontSize: 7 },
       bodyStyles: { fontSize: 7 },
       styles: { cellPadding: 2 },
       columnStyles: isReport ? {} : {
@@ -570,8 +571,8 @@ export const generatePlannerPDF = (quotation, type = 'ROUTER', overrides = {}) =
     // v52.2: Add Final Summary Row
     const totalValue = overrides.totalPresupuesto || budgetBody.reduce((acc, row) => acc + parseFloat(row[4].replace(/[^0-9.-]+/g, "")), 0);
     budgetBody.push([
-      { content: 'TOTAL PRESUPUESTO OPERATIVO', colSpan: 4, styles: { halign: 'right', fillColor: [251, 174, 23], textColor: [0, 0, 0] } },
-      { content: `$ ${totalValue.toLocaleString()}`, styles: { halign: 'right', fillColor: [251, 174, 23], textColor: [0, 0, 0], fontSize: 9 } }
+      { content: 'TOTAL PRESUPUESTO OPERATIVO', colSpan: 4, styles: { halign: 'right', fillColor: [242, 107, 58], textColor: [255, 255, 255] } },
+      { content: `$ ${totalValue.toLocaleString()}`, styles: { halign: 'right', fillColor: [242, 107, 58], textColor: [255, 255, 255], fontSize: 9 } }
     ]);
 
     autoTable(doc, {
@@ -579,7 +580,7 @@ export const generatePlannerPDF = (quotation, type = 'ROUTER', overrides = {}) =
       head: [['Ítem', 'Montaje', 'Evento', 'Desmontaje', 'Total']],
       body: budgetBody,
       theme: 'grid',
-      headStyles: { fillColor: [251, 174, 23], textColor: [0,0,0], fontSize: 7 },
+      headStyles: { fillColor: [242, 107, 58], textColor: [255, 255, 255], fontSize: 7 },
       bodyStyles: { fontSize: 7, fontStyle: 'bold' },
       styles: { cellPadding: 2 },
       columnStyles: {
@@ -598,7 +599,7 @@ export const generatePlannerPDF = (quotation, type = 'ROUTER', overrides = {}) =
     currentY += 5;
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7);
-    doc.setTextColor(63, 63, 70);
+    doc.setTextColor(55, 68, 75);
     const obsLines = doc.splitTextToSize(planning.observaciones, 180);
     doc.text(obsLines, 15, currentY);
     currentY += (obsLines.length * 4) + 10;
@@ -609,7 +610,7 @@ export const generatePlannerPDF = (quotation, type = 'ROUTER', overrides = {}) =
   currentY += 10;
   doc.setFontSize(7);
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(113, 113, 122);
+  doc.setTextColor(107, 116, 121);
 
   const footerData = planning.footer || {};
   const sigX = [15, 80, 145];

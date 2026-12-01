@@ -163,13 +163,13 @@ const TaskModal = ({ isOpen, onClose, onTaskCreated, editingTask }) => {
       }}
     >
       <div className="space-y-4">
-        <p className="text-[11px] font-bold text-zinc-500 uppercase">
+        <p className="text-xs font-bold text-zinc-500 uppercase">
           Esta acción requiere una justificación obligatoria:
         </p>
         <textarea
           autoFocus
           required
-          className="w-full border-2 border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs resize-none"
+          className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs resize-none"
           rows="3"
           placeholder="Escribe el motivo aquí..."
           value={reasonModal.value}
@@ -188,10 +188,10 @@ const TaskModal = ({ isOpen, onClose, onTaskCreated, editingTask }) => {
     >
       <form onSubmit={handleSubmit} className="space-y-4 p-2">
         <div className="space-y-1">
-          <label className="block text-[10px] font-black tracking-widest text-zinc-400">Título de la tarea</label>
+          <label className="block text-xs font-semibold tracking-widest text-zinc-500">Título de la tarea</label>
           <input
             required
-            className="w-full h-11 border-2 border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
+            className="w-full h-11 border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
             placeholder="Ej: Preparar cronograma evento X"
             value={formData.titulo}
             onChange={(e) => setFormData({ ...formData, titulo: e.target.value })}
@@ -200,9 +200,9 @@ const TaskModal = ({ isOpen, onClose, onTaskCreated, editingTask }) => {
 
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-1">
-            <label className="block text-[10px] font-black tracking-widest text-zinc-400">Cliente</label>
+            <label className="block text-xs font-semibold tracking-widest text-zinc-500">Cliente</label>
             <select
-              className="w-full h-11 border-2 border-zinc-100 rounded-lg px-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
+              className="w-full h-11 border border-zinc-100 rounded-lg px-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
               value={formData.clientId || ''}
               onChange={(e) => setFormData({ ...formData, clientId: e.target.value || null })}
             >
@@ -212,10 +212,10 @@ const TaskModal = ({ isOpen, onClose, onTaskCreated, editingTask }) => {
           </div>
 
           <div className="space-y-1">
-            <label className="block text-[10px] font-black tracking-widest text-zinc-400">Responsable</label>
+            <label className="block text-xs font-semibold tracking-widest text-zinc-500">Responsable</label>
             <select
               required
-              className="w-full h-11 border-2 border-zinc-100 rounded-lg px-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
+              className="w-full h-11 border border-zinc-100 rounded-lg px-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
               value={formData.userId}
               onChange={(e) => handleResponsibleChange(e.target.value)}
             >
@@ -227,20 +227,20 @@ const TaskModal = ({ isOpen, onClose, onTaskCreated, editingTask }) => {
 
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-1">
-            <label className="block text-[10px] font-black tracking-widest text-zinc-400">Fecha límite</label>
+            <label className="block text-xs font-semibold tracking-widest text-zinc-500">Fecha límite</label>
             <input
               required
               type="date"
-              className="w-full h-11 border-2 border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
+              className="w-full h-11 border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
               value={formData.fechaLimite}
               onChange={(e) => setFormData({ ...formData, fechaLimite: e.target.value })}
             />
           </div>
 
           <div className="space-y-1">
-            <label className="block text-[10px] font-black tracking-widest text-zinc-400">Colaborador</label>
+            <label className="block text-xs font-semibold tracking-widest text-zinc-500">Colaborador</label>
             <select
-              className="w-full h-11 border-2 border-zinc-100 rounded-lg px-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
+              className="w-full h-11 border border-zinc-100 rounded-lg px-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs"
               value={formData.collaboratorId || ''}
               onChange={(e) => setFormData({ ...formData, collaboratorId: e.target.value || null })}
             >
@@ -251,9 +251,9 @@ const TaskModal = ({ isOpen, onClose, onTaskCreated, editingTask }) => {
         </div>
 
         <div className="space-y-1">
-          <label className="block text-[10px] font-black tracking-widest text-zinc-400">Comentarios operativos</label>
+          <label className="block text-xs font-semibold tracking-widest text-zinc-500">Comentarios operativos</label>
           <textarea
-            className="w-full border-2 border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs resize-none"
+            className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs resize-none"
             rows="3"
             placeholder="Instrucciones o notas adicionales..."
             value={formData.comentarios}
@@ -262,29 +262,29 @@ const TaskModal = ({ isOpen, onClose, onTaskCreated, editingTask }) => {
         </div>
 
         <div className="grid grid-cols-2 gap-4">
-          <div className="flex items-center gap-3 p-3 bg-zinc-50 rounded-lg border-2 border-zinc-100">
+          <div className="flex items-center gap-3 p-3 bg-zinc-50 rounded-lg border border-zinc-100">
              <input
                type="checkbox"
                id="isPriority"
-               className="w-4 h-4 rounded-sm border-2 border-zinc-200 text-primary accent-primary"
+               className="w-4 h-4 rounded-sm border border-zinc-200 text-primary accent-primary"
                checked={formData.isPriority}
                onChange={(e) => setFormData({ ...formData, isPriority: e.target.checked })}
              />
-             <label htmlFor="isPriority" className="text-[11px] font-black uppercase tracking-widest text-zinc-600 cursor-pointer">Prioritario</label>
+             <label htmlFor="isPriority" className="text-xs font-semibold uppercase tracking-widest text-zinc-600 cursor-pointer">Prioritario</label>
           </div>
 
           <div
-            className="flex items-center gap-3 p-3 bg-zinc-50 rounded-lg border-2 border-zinc-100 group relative"
+            className="flex items-center gap-3 p-3 bg-zinc-50 rounded-lg border border-zinc-100 group relative"
             title="Si se vence, la tarea se marcará como incumplida y no podrá completarse"
           >
              <input
                type="checkbox"
                id="isImprorrogable"
-               className="w-4 h-4 rounded-sm border-2 border-zinc-200 text-primary accent-primary"
+               className="w-4 h-4 rounded-sm border border-zinc-200 text-primary accent-primary"
                checked={formData.isImprorrogable}
                onChange={(e) => setFormData({ ...formData, isImprorrogable: e.target.checked })}
              />
-             <label htmlFor="isImprorrogable" className="text-[11px] font-black uppercase tracking-widest text-zinc-600 cursor-pointer">Improrrogable</label>
+             <label htmlFor="isImprorrogable" className="text-xs font-semibold uppercase tracking-widest text-zinc-600 cursor-pointer">Improrrogable</label>
           </div>
         </div>
 
@@ -299,8 +299,8 @@ const TaskModal = ({ isOpen, onClose, onTaskCreated, editingTask }) => {
               <span className="material-symbols-outlined">delete</span>
             </button>
           )}
-          <button type="button" onClick={onClose} className="px-6 py-2 rounded-lg text-[10px] font-black tracking-widest text-zinc-500 hover:bg-zinc-100 transition-colors">Cancelar</button>
-          <button type="submit" className="bg-primary text-white px-10 py-3 rounded-lg text-[11px] font-black tracking-widest hover:opacity-90 shadow-lg transition-all">{editingTask ? 'Actualizar' : 'Crear tarea'}</button>
+          <button type="button" onClick={onClose} className="px-6 py-2 rounded-lg text-xs font-semibold tracking-widest text-zinc-500 hover:bg-zinc-100 transition-colors">Cancelar</button>
+          <button type="submit" className="bg-primary text-white px-5 py-3 rounded-lg text-xs font-semibold tracking-widest hover:opacity-90 shadow-sm transition-all">{editingTask ? 'Actualizar' : 'Crear tarea'}</button>
         </div>
       </form>
     </Modal>

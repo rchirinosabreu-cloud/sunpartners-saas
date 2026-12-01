@@ -16,7 +16,7 @@ const QuotationServiceRows = ({ formData, setFormData, setDeleteConfirm }) => (
                       <select
                          value={sv.tipo}
                          onChange={e => updateSv('tipo', e.target.value)}
-                         className="w-40 p-2 bg-white border border-zinc-200 rounded text-[10px] font-black  outline-none focus:border-primary"
+                         className="w-40 p-2 bg-white border border-zinc-200 rounded text-xs font-semibold  outline-none focus:border-primary"
                       >
                          <option value="Transporte">Transporte</option>
                          <option value="Cargue / Descargue">Cargue / Descargue</option>
@@ -31,7 +31,7 @@ const QuotationServiceRows = ({ formData, setFormData, setDeleteConfirm }) => (
                       />
                    </div>
                    <div className="px-1">
-                      <span className="text-[9px] text-zinc-400 font-bold ">({sv.cantidad || 0} UNIDADES X {sv.dias || 1} DÍAS)</span>
+                      <span className="text-xs text-zinc-500 font-bold ">({sv.cantidad || 0} UNIDADES X {sv.dias || 1} DÍAS)</span>
                    </div>
                 </div>
              </td>
@@ -39,12 +39,12 @@ const QuotationServiceRows = ({ formData, setFormData, setDeleteConfirm }) => (
              <td className="p-4"><input type="number" value={sv.dias} onChange={e => updateSv('dias', e.target.value)} className="w-16 text-center bg-transparent outline-none" /></td>
              <td className="p-4 text-right">$ <input type="number" value={sv.precio_pactado} onChange={e => updateSv('precio_pactado', e.target.value)} className="w-24 text-right bg-transparent outline-none" /></td>
              <td className="p-4 text-right">$ <input type="number" value={sv.precio_dia_adicional} onChange={e => updateSv('precio_dia_adicional', e.target.value)} className="w-24 text-right bg-transparent outline-none" /></td>
-             <td className="p-6 text-right text-primary font-black text-sm">$ {calculateLineTotal(sv).toLocaleString()}</td>
+             <td className="p-6 text-right text-primary font-semibold text-sm">$ {calculateLineTotal(sv).toLocaleString()}</td>
              <td className="p-6 text-center">
                 <button
                    type="button"
                    onClick={() => setDeleteConfirm({ isOpen: true, type: 'service', index: idx })}
-                   className="text-zinc-400 hover:text-red-600 transition-colors p-2 hover:bg-red-50 rounded-full"
+                   className="text-zinc-500 hover:text-red-600 transition-colors p-2 hover:bg-red-50 rounded-full"
                    title="Eliminar servicio"
                 >
                    <span className="material-symbols-outlined text-[20px]">delete</span>

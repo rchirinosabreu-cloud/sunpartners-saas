@@ -305,62 +305,62 @@ const Planner = () => {
     setList(list.filter(i => i.id !== itemId));
   };
 
-  if (loading || !quotation) return <div className="p-20 text-center font-display text-zinc-400">INFLANDO PLANEADOR v50.7...</div>;
+  if (loading || !quotation) return <div className="p-8 text-center text-zinc-500">INFLANDO PLANEADOR v50.7...</div>;
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#F8FAFC] font-body text-zinc-900">
+    <div className="flex flex-col min-h-screen bg-background-light font-body text-zinc-900">
       <Modal isOpen={uiModal.isOpen} onClose={() => setUiModal({ ...uiModal, isOpen: false })} title={uiModal.title} type={uiModal.type}>{uiModal.content}</Modal>
 
-      <header className="bg-white border-b border-zinc-200 px-12 py-6 sticky top-0 z-40 shadow-sm">
+      <header className="bg-white border-b border-border-color px-4 md:px-8 py-4 sticky top-0 z-40">
         <div className="flex items-center justify-between">
-           <div className="flex items-center gap-6">
-              <button onClick={() => navigate(`/cotizaciones/${id}`)} className="size-10 rounded-full border border-zinc-200 flex items-center justify-center text-zinc-400 hover:text-zinc-900 transition-all">
+           <div className="flex items-center gap-4">
+              <button onClick={() => navigate(`/cotizaciones/${id}`)} className="ui-btn ui-btn-secondary" style={{ padding: 0, width: 40 }} aria-label="Volver">
                 <span className="material-symbols-outlined">arrow_back</span>
               </button>
               <div>
                 <div className="flex items-center gap-3">
-                   <h2 className="text-2xl font-black tracking-tighter">Mesa de Trabajo Logística</h2>
-                   <span className="px-2 py-1 bg-[#5486A1] text-white text-[10px] font-black rounded tracking-widest uppercase">
+                   <h1 className="ui-page-title">Mesa de Trabajo Logística</h1>
+                   <span className="ui-badge ui-badge-info">
                      {quotation.consecutivo ? `SS-${quotation.consecutivo}` : `#Q-${quotation.id.substring(0,6).toUpperCase()}`}
                    </span>
                 </div>
-                <p className="text-xs text-zinc-500 font-bold uppercase tracking-widest mt-1">{quotation.nombre_evento} • {quotation.client.razon_social}</p>
+                <p className="ui-page-subtitle">{quotation.nombre_evento} · {quotation.client.razon_social}</p>
               </div>
            </div>
-           <div className="flex gap-3">
-             <button onClick={() => generatePlannerPDF(quotation, 'ROUTER', { materiales, personal, viaticos, presupuesto, observaciones, footer })} className="bg-white border border-zinc-200 text-zinc-600 px-6 py-3 rounded-lg text-[10px] font-black tracking-widest hover:bg-zinc-50 transition-all flex items-center gap-2">
+           <div className="flex flex-wrap gap-2">
+             <button onClick={() => generatePlannerPDF(quotation, 'ROUTER', { materiales, personal, viaticos, presupuesto, observaciones, footer })} className="ui-btn ui-btn-secondary">
                <span className="material-symbols-outlined text-[18px]">print</span>
-               REMISIÓN
+               Remisión
              </button>
-             <button onClick={() => generatePlannerPDF(quotation, 'REPORT', { materiales, personal, viaticos, presupuesto, totalPresupuesto, observaciones, footer })} className="bg-white border border-zinc-200 text-zinc-600 px-6 py-3 rounded-lg text-[10px] font-black tracking-widest hover:bg-zinc-50 transition-all flex items-center gap-2">
+             <button onClick={() => generatePlannerPDF(quotation, 'REPORT', { materiales, personal, viaticos, presupuesto, totalPresupuesto, observaciones, footer })} className="ui-btn ui-btn-secondary">
                <span className="material-symbols-outlined text-[18px]">analytics</span>
-               SS
+               Solicitud de servicio
              </button>
-             <button onClick={handleSync} className={`px-8 py-3 rounded-lg text-[10px] font-black tracking-widest shadow-lg transition-all flex items-center gap-2 ml-4 ${hasDiscrepancy ? 'bg-[#FBAE17] text-white animate-pulse shadow-yellow-900/20' : 'bg-[#5486A1] text-white shadow-blue-900/10 hover:opacity-90'}`}>
+             <button onClick={handleSync} className={`ui-btn ${hasDiscrepancy ? 'bg-alert text-white animate-pulse' : 'ui-btn-secondary'}`}>
                <span className="material-symbols-outlined text-[20px]">{hasDiscrepancy ? 'warning' : 'sync'}</span>
-               {hasDiscrepancy ? 'ACTUALIZACIÓN DISPONIBLE' : 'SINCRONIZAR DATOS'}
+               {hasDiscrepancy ? 'Actualización disponible' : 'Sincronizar datos'}
              </button>
-             <button onClick={handleSave} disabled={saving} className="bg-zinc-900 text-white px-8 py-3 rounded-lg text-[10px] font-black tracking-widest shadow-lg shadow-zinc-900/10 hover:opacity-90 transition-all flex items-center gap-2">
+             <button onClick={handleSave} disabled={saving} className="ui-btn ui-btn-primary">
                <span className="material-symbols-outlined text-[20px]">{saving ? 'refresh' : 'cloud_upload'}</span>
-               {saving ? 'GUARDANDO...' : 'GUARDAR CAMBIOS'}
+               {saving ? 'Guardando...' : 'Guardar cambios'}
              </button>
            </div>
         </div>
       </header>
 
-      <main className="p-12 max-w-7xl mx-auto w-full space-y-12 pb-32">
+      <main className="p-6 max-w-7xl mx-auto w-full space-y-6 pb-32">
 
         {/* 1. Inventario asignado al evento */}
-        <section className="bg-white rounded-xl border border-zinc-200 shadow-sm overflow-hidden">
-           <div className="px-8 py-5 border-b border-zinc-100 flex items-center justify-between bg-[#5486A1]/[0.02]">
-              <h3 className="text-[11px] font-black tracking-[0.2em] text-[#5486A1]">1. INVENTARIO ASIGNADO AL EVENTO</h3>
-              <button onClick={() => addLogisticsItem('EQUIPAMIENTO')} className="text-[10px] font-black text-[#5486A1] hover:underline flex items-center gap-1">
+        <section className="bg-white rounded-lg border border-zinc-200 shadow-sm overflow-hidden">
+           <div className="px-8 py-5 border-b border-zinc-100 flex items-center justify-between bg-primary/[0.02]">
+              <h3 className="text-xs font-semibold tracking-wide text-primary">1. INVENTARIO ASIGNADO AL EVENTO</h3>
+              <button onClick={() => addLogisticsItem('EQUIPAMIENTO')} className="text-xs font-semibold text-primary hover:underline flex items-center gap-1">
                  <span className="material-symbols-outlined text-[16px]">add_circle</span> AÑADIR FILA
               </button>
            </div>
            <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                 <thead className="bg-zinc-50 text-[9px] font-black tracking-widest text-zinc-400 border-b border-zinc-100">
+                 <thead className="bg-zinc-50 text-xs font-semibold tracking-widest text-zinc-500 border-b border-zinc-100">
                     <tr>
                        <th className="px-8 py-4">CONCEPTO</th>
                        <th className="px-4 py-4">DESCRIPCIÓN / NOTAS</th>
@@ -380,15 +380,15 @@ const Planner = () => {
                              <input value={item.notas || ''} onChange={e => updateList(materiales, setMateriales, item.id, 'notas', e.target.value)} className="w-full bg-transparent text-zinc-500 italic outline-none" placeholder="Notas..." />
                           </td>
                           <td className="px-4 py-4">
-                             <input type="number" value={item.cantidad} onChange={e => updateList(materiales, setMateriales, item.id, 'cantidad', parseInt(e.target.value) || 0)} className="w-full text-center bg-zinc-100 rounded p-1 font-black outline-none" />
+                             <input type="number" value={item.cantidad} onChange={e => updateList(materiales, setMateriales, item.id, 'cantidad', parseInt(e.target.value) || 0)} className="w-full text-center bg-zinc-100 rounded p-1 font-semibold outline-none" />
                           </td>
                           <td className="px-4 py-4">
-                             <input value={item.proveedor || ''} onChange={e => updateList(materiales, setMateriales, item.id, 'proveedor', e.target.value)} className="w-full border border-zinc-200 rounded p-1 text-[10px] outline-none" placeholder="Proveedor..." />
+                             <input value={item.proveedor || ''} onChange={e => updateList(materiales, setMateriales, item.id, 'proveedor', e.target.value)} className="w-full border border-zinc-200 rounded p-1 text-xs outline-none" placeholder="Proveedor..." />
                           </td>
                           <td className="px-4 py-4 text-right">
                              <div className="flex items-center justify-end gap-1">
-                                <span className="text-zinc-400">$</span>
-                                <input type="number" value={item.costo} onChange={e => updateList(materiales, setMateriales, item.id, 'costo', parseFloat(e.target.value) || 0)} className="w-24 text-right border border-zinc-200 rounded p-1 font-black outline-none" />
+                                <span className="text-zinc-500">$</span>
+                                <input type="number" value={item.costo} onChange={e => updateList(materiales, setMateriales, item.id, 'costo', parseFloat(e.target.value) || 0)} className="w-24 text-right border border-zinc-200 rounded p-1 font-semibold outline-none" />
                              </div>
                           </td>
                           <td className="px-4 py-4 text-center">
@@ -408,16 +408,16 @@ const Planner = () => {
              { id: 'INSUMOS', label: '3. MATERIALES E INSUMOS' },
              { id: 'TRANSPORTE', label: '4. TRANSPORTE' }
            ].map(block => (
-              <section key={block.id} className="bg-white rounded-xl border border-zinc-200 shadow-sm overflow-hidden">
-                 <div className="px-8 py-5 border-b border-zinc-100 flex items-center justify-between bg-[#5486A1]/[0.02]">
-                    <h3 className="text-[11px] font-black tracking-[0.2em] text-[#5486A1]">{block.label}</h3>
-                    <button onClick={() => addLogisticsItem(block.id)} className="text-[10px] font-black text-[#5486A1] hover:underline flex items-center gap-1">
+              <section key={block.id} className="bg-white rounded-lg border border-zinc-200 shadow-sm overflow-hidden">
+                 <div className="px-8 py-5 border-b border-zinc-100 flex items-center justify-between bg-primary/[0.02]">
+                    <h3 className="text-xs font-semibold tracking-wide text-primary">{block.label}</h3>
+                    <button onClick={() => addLogisticsItem(block.id)} className="text-xs font-semibold text-primary hover:underline flex items-center gap-1">
                        <span className="material-symbols-outlined text-[16px]">add_circle</span> AÑADIR FILA
                     </button>
                  </div>
                  <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
-                       <thead className="bg-zinc-50 text-[9px] font-black tracking-widest text-zinc-400 border-b border-zinc-100">
+                       <thead className="bg-zinc-50 text-xs font-semibold tracking-widest text-zinc-500 border-b border-zinc-100">
                           <tr>
                              <th className="px-8 py-4">DESCRIPCIÓN</th>
                              <th className="px-4 py-4 text-center w-[80px]">CANT</th>
@@ -434,7 +434,7 @@ const Planner = () => {
                                 <td className="px-4 py-3"><input value={item.proveedor || ''} onChange={e => updateList(materiales, setMateriales, item.id, 'proveedor', e.target.value)} className="w-full border border-zinc-100 rounded p-1 outline-none" /></td>
                                 <td className="px-4 py-3 text-right">
                                    <div className="flex items-center justify-end gap-1">
-                                      <span className="text-zinc-400">$</span>
+                                      <span className="text-zinc-500">$</span>
                                       <input type="number" value={item.costo} onChange={e => updateList(materiales, setMateriales, item.id, 'costo', parseFloat(e.target.value) || 0)} className="w-24 text-right outline-none" />
                                    </div>
                                 </td>
@@ -449,16 +449,16 @@ const Planner = () => {
         </div>
 
         {/* 5. Personal asignado al evento */}
-        <section className="bg-white rounded-xl border border-zinc-200 shadow-sm overflow-hidden">
-           <div className="px-8 py-5 border-b border-zinc-100 flex items-center justify-between bg-[#5486A1]/[0.02]">
-              <h3 className="text-[11px] font-black tracking-[0.2em] text-[#5486A1]">5. PERSONAL ASIGNADO AL EVENTO</h3>
-              <button onClick={addPersonnel} className="text-[10px] font-black text-[#5486A1] hover:underline flex items-center gap-1">
+        <section className="bg-white rounded-lg border border-zinc-200 shadow-sm overflow-hidden">
+           <div className="px-8 py-5 border-b border-zinc-100 flex items-center justify-between bg-primary/[0.02]">
+              <h3 className="text-xs font-semibold tracking-wide text-primary">5. PERSONAL ASIGNADO AL EVENTO</h3>
+              <button onClick={addPersonnel} className="text-xs font-semibold text-primary hover:underline flex items-center gap-1">
                  <span className="material-symbols-outlined text-[16px]">person_add</span> AÑADIR PERSONAL
               </button>
            </div>
            <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                 <thead className="bg-zinc-50 text-[9px] font-black tracking-widest text-zinc-400 border-b border-zinc-100">
+                 <thead className="bg-zinc-50 text-xs font-semibold tracking-widest text-zinc-500 border-b border-zinc-100">
                     <tr>
                        <th className="px-8 py-4">CARGO / NIVEL</th>
                        <th className="px-4 py-4">DESCRIPCIÓN (NOMBRE)</th>
@@ -472,12 +472,12 @@ const Planner = () => {
                  <tbody className="divide-y divide-zinc-50">
                     {personal.map(p => (
                        <tr key={p.id}>
-                          <td className="px-8 py-4"><input value={p.cargo} onChange={e => updateList(personal, setPersonal, p.id, 'cargo', e.target.value)} className="w-full bg-transparent font-black outline-none" placeholder="Ej: Logístico..." /></td>
+                          <td className="px-8 py-4"><input value={p.cargo} onChange={e => updateList(personal, setPersonal, p.id, 'cargo', e.target.value)} className="w-full bg-transparent font-semibold outline-none" placeholder="Ej: Logístico..." /></td>
                           <td className="px-4 py-4"><input value={p.nombre} onChange={e => updateList(personal, setPersonal, p.id, 'nombre', e.target.value)} className="w-full bg-transparent outline-none" placeholder="Nombre..." /></td>
                           <td className="px-4 py-4 text-right">$ <input type="number" value={p.montaje} onChange={e => updateList(personal, setPersonal, p.id, 'montaje', parseFloat(e.target.value) || 0)} className="w-20 text-right outline-none" /></td>
                           <td className="px-4 py-4 text-right">$ <input type="number" value={p.evento} onChange={e => updateList(personal, setPersonal, p.id, 'evento', parseFloat(e.target.value) || 0)} className="w-20 text-right outline-none" /></td>
                           <td className="px-4 py-4 text-right">$ <input type="number" value={p.desmontaje} onChange={e => updateList(personal, setPersonal, p.id, 'desmontaje', parseFloat(e.target.value) || 0)} className="w-20 text-right outline-none" /></td>
-                          <td className="px-4 py-4 text-right font-black bg-zinc-100/30">$ {((parseFloat(p.montaje) || 0) + (parseFloat(p.evento) || 0) + (parseFloat(p.desmontaje) || 0)).toLocaleString()}</td>
+                          <td className="px-4 py-4 text-right font-semibold bg-zinc-100/30">$ {((parseFloat(p.montaje) || 0) + (parseFloat(p.evento) || 0) + (parseFloat(p.desmontaje) || 0)).toLocaleString()}</td>
                           <td className="px-4 py-4 text-center"><button onClick={() => removeList(personal, setPersonal, p.id)} className="text-zinc-300 hover:text-red-500"><span className="material-symbols-outlined text-[18px]">close</span></button></td>
                        </tr>
                     ))}
@@ -487,16 +487,16 @@ const Planner = () => {
         </section>
 
         {/* 6. Viáticos */}
-        <section className="bg-white rounded-xl border border-zinc-200 shadow-sm overflow-hidden">
-           <div className="px-8 py-5 border-b border-zinc-100 flex items-center justify-between bg-[#5486A1]/[0.02]">
-              <h3 className="text-[11px] font-black tracking-[0.2em] text-[#5486A1]">6. VIÁTICOS</h3>
-              <button onClick={addViaticos} className="text-[10px] font-black text-[#5486A1] hover:underline flex items-center gap-1">
+        <section className="bg-white rounded-lg border border-zinc-200 shadow-sm overflow-hidden">
+           <div className="px-8 py-5 border-b border-zinc-100 flex items-center justify-between bg-primary/[0.02]">
+              <h3 className="text-xs font-semibold tracking-wide text-primary">6. VIÁTICOS</h3>
+              <button onClick={addViaticos} className="text-xs font-semibold text-primary hover:underline flex items-center gap-1">
                  <span className="material-symbols-outlined text-[16px]">add_circle</span> AÑADIR FILA LIBRE
               </button>
            </div>
            <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                 <thead className="bg-zinc-50 text-[9px] font-black tracking-widest text-zinc-400 border-b border-zinc-100">
+                 <thead className="bg-zinc-50 text-xs font-semibold tracking-widest text-zinc-500 border-b border-zinc-100">
                     <tr>
                        <th className="px-8 py-4">CARGO</th>
                        <th className="px-4 py-4">NOMBRE</th>
@@ -510,12 +510,12 @@ const Planner = () => {
                  <tbody className="divide-y divide-zinc-50">
                     {viaticos.map(v => (
                        <tr key={v.id}>
-                          <td className="px-8 py-4"><input value={v.cargo} onChange={e => updateList(viaticos, setViaticos, v.id, 'cargo', e.target.value)} className="w-full bg-transparent font-black outline-none" placeholder="Ej: Chofer..." /></td>
+                          <td className="px-8 py-4"><input value={v.cargo} onChange={e => updateList(viaticos, setViaticos, v.id, 'cargo', e.target.value)} className="w-full bg-transparent font-semibold outline-none" placeholder="Ej: Chofer..." /></td>
                           <td className="px-4 py-4"><input value={v.nombre} onChange={e => updateList(viaticos, setViaticos, v.id, 'nombre', e.target.value)} className="w-full bg-transparent outline-none" placeholder="Nombre..." /></td>
                           <td className="px-4 py-4 text-right">$ <input type="number" value={v.montaje} onChange={e => updateList(viaticos, setViaticos, v.id, 'montaje', parseFloat(e.target.value) || 0)} className="w-20 text-right outline-none" /></td>
                           <td className="px-4 py-4 text-right">$ <input type="number" value={v.evento} onChange={e => updateList(viaticos, setViaticos, v.id, 'evento', parseFloat(e.target.value) || 0)} className="w-20 text-right outline-none" /></td>
                           <td className="px-4 py-4 text-right">$ <input type="number" value={v.desmontaje} onChange={e => updateList(viaticos, setViaticos, v.id, 'desmontaje', parseFloat(e.target.value) || 0)} className="w-20 text-right outline-none" /></td>
-                          <td className="px-4 py-4 text-right font-black bg-zinc-100/30">$ {((parseFloat(v.montaje) || 0) + (parseFloat(v.evento) || 0) + (parseFloat(v.desmontaje) || 0)).toLocaleString()}</td>
+                          <td className="px-4 py-4 text-right font-semibold bg-zinc-100/30">$ {((parseFloat(v.montaje) || 0) + (parseFloat(v.evento) || 0) + (parseFloat(v.desmontaje) || 0)).toLocaleString()}</td>
                           <td className="px-4 py-4 text-center"><button onClick={() => removeList(viaticos, setViaticos, v.id)} className="text-zinc-300 hover:text-red-500"><span className="material-symbols-outlined text-[18px]">close</span></button></td>
                        </tr>
                     ))}
@@ -525,17 +525,17 @@ const Planner = () => {
         </section>
 
         {/* TABLA DE PRESUPUESTO */}
-        <section className="bg-white rounded-xl border-2 border-[#FBAE17] shadow-xl overflow-hidden">
-           <div className="px-8 py-6 border-b-2 border-[#FBAE17] bg-[#FBAE17] text-zinc-900 flex justify-between items-center">
-              <h3 className="text-[12px] font-black tracking-[0.2em]">PRESUPUESTO</h3>
+        <section className="bg-white rounded-lg border border-alert shadow-md overflow-hidden">
+           <div className="px-8 py-6 border-b-2 border-alert bg-alert text-white flex justify-between items-center">
+              <h3 className="text-xs font-semibold tracking-wide">PRESUPUESTO</h3>
               <div className="text-right">
-                 <p className="text-[9px] font-black opacity-60 tracking-widest">TOTAL PRESUPUESTO</p>
-                 <p className="text-2xl font-black">$ {totalPresupuesto.toLocaleString()}</p>
+                 <p className="text-xs font-semibold opacity-60 tracking-widest">TOTAL PRESUPUESTO</p>
+                 <p className="text-2xl font-semibold">$ {totalPresupuesto.toLocaleString()}</p>
               </div>
            </div>
            <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                 <thead className="bg-zinc-50 text-[9px] font-black tracking-widest text-zinc-400 border-b border-zinc-200">
+                 <thead className="bg-zinc-50 text-xs font-semibold tracking-widest text-zinc-500 border-b border-zinc-200">
                     <tr>
                        <th className="px-8 py-4">ÍTEM</th>
                        <th className="px-4 py-4 text-right">MONTAJE ($)</th>
@@ -552,10 +552,10 @@ const Planner = () => {
 
                        return (
                           <tr key={row.id}>
-                             <td className="px-8 py-4 font-black">
+                             <td className="px-8 py-4 font-semibold">
                                 {row.concepto}
                                 {linkedSubtotal > 0 && (
-                                   <div className="text-[8px] text-primary font-black uppercase mt-0.5">Incluye ${linkedSubtotal.toLocaleString()} auto</div>
+                                   <div className="text-xs text-primary font-semibold uppercase mt-0.5">Incluye ${linkedSubtotal.toLocaleString()} auto</div>
                                 )}
                              </td>
                              <td className="px-4 py-4 text-right">
@@ -585,7 +585,7 @@ const Planner = () => {
                                   disabled={['per', 'ali'].includes(row.id)}
                                 />
                              </td>
-                             <td className="px-4 py-4 text-right font-black bg-zinc-100/30">
+                             <td className="px-4 py-4 text-right font-semibold bg-zinc-100/30">
                                 $ {rowTotal.toLocaleString()}
                              </td>
                           </tr>
@@ -597,12 +597,12 @@ const Planner = () => {
         </section>
 
         {/* 7. OBSERVACIONES GENERALES */}
-        <section className="bg-white rounded-xl border border-zinc-200 shadow-sm overflow-hidden p-8">
-           <h3 className="text-[11px] font-black tracking-[0.2em] text-[#5486A1] mb-4">7. OBSERVACIONES GENERALES</h3>
+        <section className="bg-white rounded-lg border border-zinc-200 shadow-sm overflow-hidden p-8">
+           <h3 className="text-xs font-semibold tracking-wide text-primary mb-4">7. OBSERVACIONES GENERALES</h3>
            <textarea
              value={observaciones}
              onChange={e => setObservaciones(e.target.value)}
-             className="w-full h-32 p-4 bg-zinc-50 border border-zinc-100 rounded-lg text-sm outline-none focus:ring-2 focus:ring-[#5486A1]/20 transition-all resize-none"
+             className="w-full h-32 p-4 bg-zinc-50 border border-zinc-100 rounded-lg text-sm outline-none focus:ring-2 focus:ring-primary/20 transition-all resize-none"
              placeholder="Escriba aquí observaciones adicionales, aclaraciones o notas críticas para la operación..."
            />
         </section>
@@ -611,11 +611,11 @@ const Planner = () => {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pt-12 border-t border-zinc-200">
            {['elaboro', 'reviso', 'verifico'].map(field => (
               <div key={field} className="space-y-2">
-                 <label className="text-[10px] font-black tracking-widest text-zinc-400 uppercase">{field}</label>
+                 <label className="text-xs font-semibold tracking-widest text-zinc-500 uppercase">{field}</label>
                  <input
                    value={footer[field]}
                    onChange={e => setFooter({ ...footer, [field]: e.target.value })}
-                   className="w-full border-b-2 border-zinc-200 py-2 font-bold outline-none focus:border-[#5486A1] transition-all bg-transparent"
+                   className="w-full border-b-2 border-zinc-200 py-2 font-bold outline-none focus:border-primary transition-all bg-transparent"
                    placeholder="Nombre y Firma..."
                  />
               </div>

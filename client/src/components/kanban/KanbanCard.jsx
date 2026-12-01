@@ -1,3 +1,4 @@
+import { AVATAR_COLORS_ALT } from '../../lib/brand';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { format, isBefore, startOfDay, differenceInDays } from 'date-fns';
@@ -42,10 +43,10 @@ const KanbanCard = ({ task, onClick, isOverlay = false, activeId = null }) => {
   const daysOverdue = isExpired ? differenceInDays(nowColombia, expirationDate) : 0;
 
   const cardBorderClass = task.isImprorrogable
-    ? 'border-2 border-red-500 shadow-md'
+    ? 'border border-red-500 shadow-md'
     : task.isPriority
-      ? 'border-2 border-brand-alert shadow-md'
-      : 'border-2 border-zinc-100 shadow-sm hover:border-primary/30';
+      ? 'border border-brand-alert shadow-md'
+      : 'border border-zinc-100 shadow-sm hover:border-primary/30';
 
   return (
     <Motion.div
@@ -63,7 +64,7 @@ const KanbanCard = ({ task, onClick, isOverlay = false, activeId = null }) => {
         layout: { duration: 0.2 }
       }}
       className={`
-        relative bg-white p-4 rounded-xl transition-all cursor-pointer group
+        relative bg-white p-4 rounded-lg transition-all cursor-pointer group
         ${cardBorderClass}
         ${isVisuallyDragging ? 'shadow-none border-dashed border-zinc-300' : ''}
         ${isExpired && task.isImprorrogable ? 'grayscale desaturate-[0.8] opacity-80 bg-zinc-50' : ''}
@@ -71,23 +72,23 @@ const KanbanCard = ({ task, onClick, isOverlay = false, activeId = null }) => {
       onClick={() => !isOverlay && onClick(task)}
     >
       {isExpired && (
-        <div className="absolute -top-3 -right-3 text-4xl z-10 animate-floating select-none" title={task.isImprorrogable ? "Tarea Improrrogable Vencida" : "Tarea Vencida"}>
+        <div className="absolute -top-3 -right-3 text-2xl z-10 animate-floating select-none" title={task.isImprorrogable ? "Tarea Improrrogable Vencida" : "Tarea Vencida"}>
           {task.isImprorrogable ? '🪦' : '💀'}
         </div>
       )}
 
       <div className="flex flex-col gap-2">
         <div className="flex justify-between items-start gap-2">
-          <h4 className="font-bold text-zinc-900 text-[13px] leading-tight line-clamp-2 flex-1">{normalizeData(task.titulo)}</h4>
+          <h4 className="font-bold text-zinc-900 text-sm leading-tight line-clamp-2 flex-1">{normalizeData(task.titulo)}</h4>
           <div className="flex gap-1 flex-wrap justify-end pt-0.5">
               {task.isPriority && (
-                <span className="text-[7px] font-black bg-brand-alert text-white px-1.5 py-0.5 rounded flex items-center gap-0.5 tracking-wider">
+                <span className="text-xs font-semibold bg-brand-alert text-white px-1.5 py-0.5 rounded flex items-center gap-0.5 tracking-wider">
                   <Zap size={8} fill="currentColor" />
                   PRIORITARIO
                 </span>
               )}
               {task.isImprorrogable && (
-                <span className="text-[7px] font-black bg-red-600 text-white px-1.5 py-0.5 rounded tracking-wider">
+                <span className="text-xs font-semibold bg-red-600 text-white px-1.5 py-0.5 rounded tracking-wider">
                   IMPRORROGABLE
                 </span>
               )}
@@ -95,7 +96,7 @@ const KanbanCard = ({ task, onClick, isOverlay = false, activeId = null }) => {
         </div>
 
         {task.client && (
-          <p className="text-[11px] font-black text-primary mt-1 tracking-tight">{toTitleCase(task.client.razon_social)}</p>
+          <p className="text-xs font-semibold text-primary mt-1 tracking-tight">{toTitleCase(task.client.razon_social)}</p>
         )}
 
         <div className="flex items-center justify-between mt-2 pt-3 border-t border-zinc-50">
@@ -110,20 +111,20 @@ const KanbanCard = ({ task, onClick, isOverlay = false, activeId = null }) => {
                 <UserAvatarPopover
                   user={task.collaborator}
                   relationship="Colaborador"
-                  colors={['#FBAE17', '#5486A1', '#EAEAEA', '#F2F2F2', '#222222']}
+                  colors={AVATAR_COLORS_ALT}
                   className="z-10"
                 />
               )}
             </div>
             <span className="text-sm font-bold text-zinc-800">
                {task.user?.nombre?.split(' ')[0]}
-               {task.collaborator && <span className="text-zinc-400 font-medium ml-1"> & {task.collaborator.nombre.split(' ')[0]}</span>}
+               {task.collaborator && <span className="text-zinc-500 font-medium ml-1"> & {task.collaborator.nombre.split(' ')[0]}</span>}
             </span>
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-             <div className={`flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-bold ${isExpired ? 'bg-red-50 text-red-600' : 'bg-zinc-50 text-zinc-400'}`}>
-                <CalendarDays className={`w-3.5 h-3.5 ${isExpired ? 'text-red-500' : 'text-zinc-400'}`} />
+             <div className={`flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-bold ${isExpired ? 'bg-red-50 text-red-600' : 'bg-zinc-50 text-zinc-500'}`}>
+                <CalendarDays className={`w-3.5 h-3.5 ${isExpired ? 'text-red-500' : 'text-zinc-500'}`} />
                 {format(new Date(task.fechaLimite), 'dd/MM')}
                 {isExpired && <span className="ml-0.5">+{daysOverdue}d</span>}
              </div>

@@ -144,7 +144,7 @@ export const collectFacts = (root = ROOT) => {
     permissionMatrix: has('docs/MATRIZ_DE_PERMISOS.md'),
     permissionTests: has('server/tests/routePermissions.test.js'),
     userGuide: has('docs/GUIA_DE_USO.md'),
-    designFont: /--font-(sans|body):\s*["']?Plus Jakarta Sans/.test(readText(root, 'client/src/index.css')),
+    designFont: /--font-(sans|body):\s*["']?Urbanist/.test(readText(root, 'client/src/index.css')),
     lazyRoutes: /\blazy\(\s*\(\)\s*=>\s*import\(/.test(readText(root, 'client/src/App.jsx')),
     errorBoundary: /componentDidCatch|ErrorBoundary/.test(client),
     e2eFiles: e2eFiles.length,
@@ -241,7 +241,7 @@ const piece = (id, label, read) => auto(id, label, (f) => yes(read(f), 'Ya no es
 export const AREAS = [
   { id: 'producto', name: 'Producto', criteria: [
     piece('documentacion-tecnica', 'Arquitectura, despliegue, variables y riesgos están documentados', (f) => f.present?.docs),
-    auto('diseno-segun-las-reglas', 'La interfaz usa la tipografía que piden las reglas (Plus Jakarta Sans)', (f) => yes(f.designFont, 'La hoja de estilos usa otra tipografía como base (DM Sans): las reglas del proyecto piden Plus Jakarta Sans.')),
+    auto('diseno-segun-las-reglas', 'La interfaz usa la tipografía que piden las reglas (Urbanist)', (f) => yes(f.designFont, 'La hoja de estilos usa otra tipografía como base: las reglas del proyecto piden Urbanist.')),
     auto('carga-por-partes', 'Cada pantalla se descarga cuando se abre, no todas al entrar', (f) => yes(f.lazyRoutes, 'Toda la aplicación viaja en un solo archivo al entrar: falta cargar las pantallas bajo demanda.')),
     auto('errores-de-pantalla-controlados', 'Un error en una pantalla muestra un aviso y no deja la página en blanco', (f) => yes(f.errorBoundary, 'No hay un componente que atrape los errores de pantalla.')),
     auto('guia-de-uso', 'Guía de uso por módulo para el equipo de Sun Partners', (f) => yes(f.userGuide, 'Falta docs/GUIA_DE_USO.md.')),

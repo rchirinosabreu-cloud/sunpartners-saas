@@ -26,15 +26,15 @@ class ErrorBoundary extends Component {
     if (!this.state.failed) return this.props.children;
     return (
       <div role="alert" className="flex-1 flex items-center justify-center p-8 min-h-[60vh] font-body">
-        <div className="max-w-md w-full bg-white border-2 border-zinc-100 rounded-xl shadow-sm p-8 text-center">
-          <span className="material-symbols-outlined text-[40px] text-[#FBAE17]" aria-hidden="true">error</span>
-          <h2 className="font-display text-xl font-black tracking-tight text-zinc-900 mt-3">Esta pantalla no se pudo mostrar</h2>
-          <p className="text-[13px] text-zinc-500 font-semibold mt-2">
+        <div className="max-w-md w-full bg-white border border-zinc-100 rounded-lg shadow-sm p-8 text-center">
+          <span className="material-symbols-outlined text-[40px] text-alert" aria-hidden="true">error</span>
+          <h2 className="text-xl font-semibold tracking-tight text-zinc-900 mt-3">Esta pantalla no se pudo mostrar</h2>
+          <p className="text-sm text-zinc-500 font-semibold mt-2">
             Tus datos están guardados. Recarga la página; si vuelve a pasar, avísale a quien administra la plataforma y dile en qué pantalla estabas.
           </p>
           <div className="flex justify-center gap-3 mt-6">
-            <a href="/" className="px-6 py-3 rounded-lg text-[11px] font-black tracking-widest text-zinc-500 hover:bg-zinc-100">Ir al inicio</a>
-            <button type="button" onClick={() => window.location.reload()} className="bg-primary text-white px-8 py-3 rounded-lg text-[11px] font-black tracking-widest hover:opacity-90 shadow-lg">Recargar</button>
+            <a href="/" className="px-6 py-3 rounded-lg text-xs font-semibold tracking-widest text-zinc-500 hover:bg-zinc-100">Ir al inicio</a>
+            <button type="button" onClick={() => window.location.reload()} className="bg-primary text-white px-8 py-3 rounded-lg text-xs font-semibold tracking-widest hover:opacity-90 shadow-sm">Recargar</button>
           </div>
         </div>
       </div>

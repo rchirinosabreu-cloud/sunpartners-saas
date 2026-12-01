@@ -1,3 +1,6 @@
+import PageHeader from '../components/ui/PageHeader';
+import SearchInput from '../components/ui/SearchInput';
+import StatusBadge from '../components/ui/StatusBadge';
 import { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
 import Modal from '../components/ui/Modal';
@@ -208,103 +211,73 @@ const InventoryCommercial = () => {
         {uiModal.content}
       </Modal>
 
-      {/* Header */}
-      <header className="min-h-16 py-3 flex flex-col gap-3 md:flex-row md:items-center md:justify-between px-4 md:px-8 border-b border-zinc-200 shrink-0">
-        <div>
-          <h2 className="font-display font-semibold text-2xl tracking-tight text-zinc-900 ">Catálogo Comercial</h2>
-          <p className="text-[10px] text-zinc-500 font-bold  tracking-widest">Gestión de Ventas y Precios de Renta</p>
-        </div>
-        <div className="flex items-center gap-4">
-          <div className="relative w-[300px]">
-            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-zinc-400">search</span>
-            <input
-              className="w-full h-9 pl-9 pr-3 text-[14px] bg-white border border-zinc-200 rounded text-zinc-900 placeholder:text-zinc-400 focus:border-primary transition-colors"
-              placeholder="Buscar en el catálogo..."
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-          <button
-            onClick={handleCreateComposition}
-            className="h-9 px-4 bg-[#2D4A5A] text-white text-[11px] font-black tracking-widest rounded shadow-lg shadow-[#2D4A5A]/20 hover:opacity-90 transition-all flex items-center gap-2"
-          >
+      <div className="ui-page flex-1 overflow-auto">
+        <PageHeader title="Catálogo Comercial" subtitle="Gestión de ventas y precios de renta.">
+          <SearchInput value={searchTerm} onChange={setSearchTerm} placeholder="Buscar en el catálogo..." />
+          <button onClick={handleCreateComposition} className="ui-btn ui-btn-secondary">
             <span className="material-symbols-outlined text-[18px]">auto_awesome</span>
-            NUEVA COMPOSICIÓN
+            Nueva composición
           </button>
-          <button
-            onClick={handleCreate}
-            className="h-9 px-4 bg-primary text-white text-[11px] font-black tracking-widest rounded shadow-lg shadow-primary/20 hover:opacity-90 transition-all flex items-center gap-2"
-          >
+          <button onClick={handleCreate} className="ui-btn ui-btn-primary">
             <span className="material-symbols-outlined text-[18px]">add</span>
-            NUEVO ÍTEM
+            Nuevo ítem
           </button>
-        </div>
-      </header>
+        </PageHeader>
 
-      {/* Table */}
-      <div className="flex-1 overflow-auto p-8">
-        <div className="w-full border border-zinc-200 rounded overflow-hidden shadow-sm">
-          <table className="w-full text-left border-collapse">
+        <div className="ui-table-wrap">
+          <table className="ui-table">
             <thead>
-              <tr className="bg-zinc-50 border-b border-zinc-200">
-                <th className="font-display font-medium text-[11px]  text-zinc-500 px-4 py-3">Nombre Comercial</th>
-                <th className="font-display font-medium text-[11px]  text-zinc-500 px-4 py-3 w-[120px]">Origen</th>
-                <th className="font-display font-medium text-[11px]  text-zinc-500 px-4 py-3 w-[180px]">Disponibilidad (A|B)</th>
-                <th className="font-display font-medium text-[11px]  text-zinc-500 px-4 py-3 w-[120px]">Estado</th>
-                <th className="font-display font-medium text-[11px]  text-zinc-500 px-4 py-3 w-[150px] text-right">Precio Alquiler</th>
-                <th className="font-display font-medium text-[11px]  text-zinc-500 px-4 py-3 w-[150px]">Ref. Bodega</th>
-                <th className="font-display font-medium text-[11px]  text-zinc-500 px-4 py-3 w-[100px]"></th>
+              <tr>
+                <th>Nombre Comercial</th>
+                <th className="w-[120px]">Origen</th>
+                <th className="w-[180px]">Disponibilidad (A|B)</th>
+                <th className="w-[120px]">Estado</th>
+                <th className="w-[150px] ui-cell-num">Precio Alquiler</th>
+                <th className="w-[150px]">Ref. Bodega</th>
+                <th className="w-[100px]"></th>
               </tr>
             </thead>
-            <tbody className="text-[13px]">
+            <tbody>
               {loading ? (
-                <tr><td colSpan="6" className="p-8 text-center text-zinc-500 font-body animate-pulse">Cargando catálogo comercial...</td></tr>
+                <tr><td colSpan="6" className="ui-table-empty">Cargando catálogo comercial...</td></tr>
               ) : filteredItems.length === 0 ? (
-                <tr><td colSpan="6" className="p-8 text-center text-zinc-500 font-body">No hay ítems registrados en el catálogo.</td></tr>
+                <tr><td colSpan="6" className="ui-table-empty">No hay ítems registrados en el catálogo.</td></tr>
               ) : filteredItems.map((item) => (
-                <tr key={item.id} className="border-b border-zinc-200 hover:bg-zinc-50 transition-colors">
-                  <td className="px-4 py-4 font-bold text-zinc-900 tracking-tight">
+                <tr key={item.id}>
+                  <td className="ui-cell-strong">
                     <div className="flex items-center gap-2">
                        <span className="material-symbols-outlined text-[18px] text-zinc-400">
                           {item.isComposition ? 'auto_awesome' : 'package_2'}
                        </span>
                        {item.nombre_comercial}
-                       {item.isExternal && <span className="px-1.5 py-0.5 bg-blue-50 text-blue-500 text-[8px] font-black rounded border border-blue-100">EXTERNO</span>}
+                       {item.isExternal && <span className="ui-badge ui-badge-info">EXTERNO</span>}
                     </div>
                   </td>
-                  <td className="px-4 py-4">
-                    <span className={`px-2 py-1 rounded-sm text-[9px] font-black tracking-widest border ${item.isExternal ? 'bg-blue-50 text-blue-600 border-blue-100' : 'bg-zinc-100 text-zinc-600 border-zinc-200'}`}>
-                       {item.isExternal ? 'TERCEROS' : 'BODEGA PROPIA'}
-                    </span>
+                  <td>
+                    <StatusBadge tone={item.isExternal ? 'info' : 'off'}>{item.isExternal ? 'Terceros' : 'Bodega propia'}</StatusBadge>
                   </td>
-                  <td className="px-4 py-4">
+                  <td>
                     <div className="flex items-center gap-2">
-                       <span className="px-2 py-0.5 rounded-sm bg-emerald-100 text-emerald-700 text-[10px] font-black border border-emerald-200">A: {item.claseA}</span>
-                       <span className="px-2 py-0.5 rounded-sm bg-cyan-100 text-cyan-700 text-[10px] font-black border border-cyan-200">B: {item.claseB}</span>
+                       <span className="ui-badge ui-badge-ok">A: {item.claseA}</span>
+                       <span className="ui-badge ui-badge-info">B: {item.claseB}</span>
                     </div>
                   </td>
-                  <td className="px-4 py-4">
-                    <span className={`px-2 py-1 rounded-sm text-[10px] font-black  tracking-widest ${
-                      item.estado === 'ACTIVO' ? 'bg-zinc-900 text-white' :
-                      item.estado === 'MANTENIMIENTO' ? 'bg-brand-alert text-black' : 'bg-red-500 text-white'
-                    }`}>
-                      {item.estado}
-                    </span>
+                  <td>
+                    <StatusBadge>{item.estado}</StatusBadge>
                   </td>
-                  <td className="px-4 py-4 text-right font-display font-black text-primary text-[15px]">
+                  <td className="ui-cell-num ui-cell-strong">
                     ${item.valor_alquiler.toLocaleString('es-CO', { minimumFractionDigits: 2 })}
                   </td>
-                  <td className="px-4 py-4 text-zinc-400 text-[11px] italic">
+                  <td className="ui-cell-muted">
                     {item.bodega?.nombre}
                   </td>
-                  <td className="px-4 py-4 text-right">
+                  <td className="ui-cell-num">
                     <div className="flex items-center justify-end gap-1">
-                      <button onClick={() => handleEdit(item)} className="p-1.5 text-zinc-400 hover:text-primary hover:bg-zinc-100 rounded transition-all" aria-label="Editar">
-                        <span className="material-symbols-outlined text-[20px]">edit</span>
+                      <button onClick={() => handleEdit(item)} className="ui-icon-btn" aria-label="Editar">
+                        <span className="material-symbols-outlined">edit</span>
                       </button>
-                      <button onClick={() => handleDelete(item.id)} className="p-1.5 text-zinc-400 hover:text-red-500 hover:bg-red-50 rounded transition-all" aria-label="Eliminar">
-                        <span className="material-symbols-outlined text-[20px]">delete</span>
+                      <button onClick={() => handleDelete(item.id)} className="ui-icon-btn ui-danger" aria-label="Eliminar">
+                        <span className="material-symbols-outlined">delete</span>
                       </button>
                     </div>
                   </td>
@@ -333,34 +306,34 @@ const InventoryCommercial = () => {
       {/* Sidebar for Edit */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex justify-end">
-          <div className="w-[450px] bg-white h-full shadow-2xl flex flex-col animate-in slide-in-from-right duration-300">
+          <div className="w-[450px] bg-white h-full shadow-sm flex flex-col animate-in slide-in-from-right duration-300">
             <div className="h-16 flex items-center justify-between px-6 border-b border-zinc-100">
-              <h3 className="font-display font-black  text-sm tracking-[0.2em] text-zinc-900">
+              <h3 className="font-semibold  text-sm tracking-wide text-zinc-900">
                 Ajuste de Catálogo
               </h3>
-              <button onClick={() => setIsModalOpen(false)} className="text-zinc-400 hover:text-zinc-900 transition-colors">
+              <button onClick={() => setIsModalOpen(false)} className="text-zinc-500 hover:text-zinc-900 transition-colors">
                 <span className="material-symbols-outlined">close</span>
               </button>
             </div>
 
             <form onSubmit={handleSubmit} className="flex-1 overflow-auto p-8 flex flex-col gap-8">
               <div className="flex flex-col gap-2">
-                <label className="text-[10px] font-black  tracking-widest text-zinc-400">Nombre Comercial (Embellecido)</label>
-                <input required name="nombre_comercial" value={formData.nombre_comercial} onChange={handleInputChange} className="h-11 px-4 border-2 border-zinc-100 rounded-sm focus:border-primary outline-none transition-all font-bold text-lg" />
+                <label className="text-xs font-semibold  tracking-widest text-zinc-500">Nombre Comercial (Embellecido)</label>
+                <input required name="nombre_comercial" value={formData.nombre_comercial} onChange={handleInputChange} className="h-11 px-4 border border-zinc-100 rounded-sm focus:border-primary outline-none transition-all font-bold text-lg" />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                   <div className="flex flex-col gap-2">
-                    <label className="text-[10px] font-black  tracking-widest text-zinc-400">Precio Renta Sugerido</label>
-                    <input required type="number" name="valor_alquiler" value={formData.valor_alquiler} onChange={handleInputChange} className="h-11 px-4 border-2 border-zinc-100 rounded-sm focus:border-primary outline-none text-xl font-black text-primary font-display" />
+                    <label className="text-xs font-semibold  tracking-widest text-zinc-500">Precio Renta Sugerido</label>
+                    <input required type="number" name="valor_alquiler" value={formData.valor_alquiler} onChange={handleInputChange} className="h-11 px-4 border border-zinc-100 rounded-sm focus:border-primary outline-none text-xl font-semibold text-primary" />
                   </div>
                   <div className="flex flex-col gap-2">
-                    <label className="text-[10px] font-black  tracking-widest text-zinc-400">Costo Base Proveedor</label>
-                    <input type="number" name="vendorCost" value={formData.vendorCost} onChange={handleInputChange} className="h-11 px-4 border-2 border-zinc-100 rounded-sm focus:border-primary outline-none text-xl font-black text-zinc-500 font-display bg-zinc-50" />
+                    <label className="text-xs font-semibold  tracking-widest text-zinc-500">Costo Base Proveedor</label>
+                    <input type="number" name="vendorCost" value={formData.vendorCost} onChange={handleInputChange} className="h-11 px-4 border border-zinc-100 rounded-sm focus:border-primary outline-none text-xl font-semibold text-zinc-500 bg-zinc-50" />
                   </div>
               </div>
 
-              <div className="flex items-center gap-3 p-4 bg-zinc-50 rounded border-2 border-zinc-100">
+              <div className="flex items-center gap-3 p-4 bg-zinc-50 rounded border border-zinc-100">
                   <input
                     type="checkbox"
                     id="isExternalEdit"
@@ -369,23 +342,23 @@ const InventoryCommercial = () => {
                     className="size-5 accent-blue-500 rounded border-zinc-300"
                   />
                   <div>
-                      <label htmlFor="isExternalEdit" className="text-[11px] font-black text-zinc-900 uppercase cursor-pointer">Servicio de Terceros (Externo)</label>
-                      <p className="text-[9px] font-bold text-zinc-500 italic mt-0.5">Activa este check para servicios que no requieren stock físico de bodega.</p>
+                      <label htmlFor="isExternalEdit" className="text-xs font-semibold text-zinc-900 uppercase cursor-pointer">Servicio de Terceros (Externo)</label>
+                      <p className="text-xs font-bold text-zinc-500 italic mt-0.5">Activa este check para servicios que no requieren stock físico de bodega.</p>
                   </div>
               </div>
 
               {!formData.isExternal && (
                 <>
-                  <div className="bg-zinc-50 p-6 rounded border-2 border-zinc-100 space-y-4">
-                    <h4 className="text-[10px] font-black  tracking-widest text-zinc-500 mb-4 border-b border-zinc-200 pb-2">Estado Operacional (Sincronizado con Bodega)</h4>
+                  <div className="bg-zinc-50 p-6 rounded border border-zinc-100 space-y-4">
+                    <h4 className="text-xs font-semibold  tracking-widest text-zinc-500 mb-4 border-b border-zinc-200 pb-2">Estado Operacional (Sincronizado con Bodega)</h4>
                     <div className="grid grid-cols-3 gap-2">
                         {['ACTIVO', 'MANTENIMIENTO', 'DANADO'].map(est => (
                           <button
                             key={est}
                             type="button"
                             onClick={() => setFormData({...formData, estado: est})}
-                            className={`py-2 text-[10px] font-black rounded-sm border-2 transition-all ${
-                              formData.estado === est ? 'bg-zinc-900 border-zinc-900 text-white shadow-lg' : 'bg-white border-zinc-100 text-zinc-400 hover:border-zinc-300'
+                            className={`py-2 text-xs font-semibold rounded-sm border transition-all ${
+                              formData.estado === est ? 'bg-primary border-zinc-900 text-white shadow-sm' : 'bg-white border-zinc-100 text-zinc-500 hover:border-zinc-300'
                             }`}
                           >
                             {est}
@@ -394,25 +367,25 @@ const InventoryCommercial = () => {
                     </div>
                   </div>
 
-                  <div className="bg-zinc-900 p-6 rounded flex flex-col gap-4 shadow-xl">
-                    <h4 className="text-[10px] font-black  tracking-widest text-zinc-500">Existencias Disponibles</h4>
+                  <div className="bg-primary p-6 rounded flex flex-col gap-4 shadow-md">
+                    <h4 className="text-xs font-semibold  tracking-widest text-zinc-500">Existencias Disponibles</h4>
                     <div className="grid grid-cols-2 gap-4">
                         <div className="flex flex-col gap-1">
-                          <span className="text-[9px] font-black text-zinc-500 ">Clase A</span>
-                          <input type="number" name="claseA" value={formData.claseA} onChange={handleInputChange} className="bg-zinc-800 border-none text-white text-lg font-black px-3 py-1 rounded w-full" />
+                          <span className="text-xs font-semibold text-zinc-500 ">Clase A</span>
+                          <input type="number" name="claseA" value={formData.claseA} onChange={handleInputChange} className="bg-zinc-800 border-none text-white text-lg font-semibold px-3 py-1 rounded w-full" />
                         </div>
                         <div className="flex flex-col gap-1">
-                          <span className="text-[9px] font-black text-zinc-500 ">Clase B</span>
-                          <input type="number" name="claseB" value={formData.claseB} onChange={handleInputChange} className="bg-zinc-800 border-none text-white text-lg font-black px-3 py-1 rounded w-full" />
+                          <span className="text-xs font-semibold text-zinc-500 ">Clase B</span>
+                          <input type="number" name="claseB" value={formData.claseB} onChange={handleInputChange} className="bg-zinc-800 border-none text-white text-lg font-semibold px-3 py-1 rounded w-full" />
                         </div>
                     </div>
-                    <p className="text-[9px] text-zinc-500 font-bold italic">* Cualquier cambio en cantidades impactará el stock de Bodega.</p>
+                    <p className="text-xs text-zinc-500 font-bold italic">* Cualquier cambio en cantidades impactará el stock de Bodega.</p>
                   </div>
                 </>
               )}
 
               <div className="mt-auto flex gap-4 pt-10">
-                <button type="submit" className="flex-1 h-12 bg-primary text-white font-black  text-[11px] tracking-widest rounded-sm hover:opacity-90 shadow-xl transition-all">
+                <button type="submit" className="flex-1 h-12 bg-primary text-white font-semibold  text-xs tracking-widest rounded-sm hover:opacity-90 shadow-md transition-all">
                   Guardar Cambios Comerciales
                 </button>
               </div>

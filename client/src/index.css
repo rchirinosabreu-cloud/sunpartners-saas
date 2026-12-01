@@ -6,34 +6,75 @@
 
 @theme {
   /* Brand Colors from Design Reference - Migrated to Sunpartners Premium Style */
-  --color-primary: #5486A1;
-  --color-primary-hover: #466e85;
-  --color-background-light: #ffffff;
-  --color-background-dark: #18181b;
-  --color-surface: #fafafa;
-  --color-border-color: #e4e4e7;
-  --color-text-dark: #18181b;
-  --color-text-light: #e9e9e9;
-  --color-text-muted: #a1a1aa;
-  --color-alert: #fbae17;
-  --color-brand-alert: #fbae17;
+  /* Marca Sun Partners 2026 (sunpartners.com.co): azul petróleo, crema, arena y naranja de acento. */
+  --color-primary: #003C56;
+  --color-primary-hover: #124B5C;
+  --color-brand-deep: #122F3F;
+  --color-brand-cream: #F4E7D3;
+  --color-brand-sand: #C8A57F;
+  --color-accent: #F26B3A;
+  --color-background-light: #FBF8F3;
+  --color-background-dark: #122F3F;
+  --color-surface: #ffffff;
+  --color-border-color: #E9E3D9;
+  --color-text-dark: #18242B;
+  --color-text-light: #F4E7D3;
+  --color-text-muted: #6B7479;
+  --color-alert: #F26B3A;
+  --color-brand-alert: #F26B3A;
+  --color-accent-hover: #D9582B;
 
-  /* Zinc Palette */
-  --color-zinc-50: #fafafa;
-  --color-zinc-100: #f4f4f5;
-  --color-zinc-200: #e4e4e7;
-  --color-zinc-300: #d4d4d8;
-  --color-zinc-400: #a1a1aa;
-  --color-zinc-500: #71717a;
-  --color-zinc-600: #52525b;
-  --color-zinc-700: #3f3f46;
-  --color-zinc-800: #27272a;
-  --color-zinc-900: #18181b;
+  /* Familias de color de Tailwind reasignadas a la marca: cualquier azul, cian, ámbar o amarillo
+     que se escriba en una pantalla sale ya en los tonos de Sun Partners. */
+  --color-blue-50: #EEF4F6; --color-blue-100: #DCE8EC; --color-blue-200: #B9D0D8; --color-blue-300: #8FB2BE;
+  --color-blue-400: #5E8D9D; --color-blue-500: #2F6B7E; --color-blue-600: #124B5C; --color-blue-700: #003C56;
+  --color-blue-800: #13394A; --color-blue-900: #122F3F;
+  --color-cyan-50: #EEF4F6; --color-cyan-100: #DCE8EC; --color-cyan-200: #B9D0D8; --color-cyan-300: #8FB2BE;
+  --color-cyan-400: #5E8D9D; --color-cyan-500: #2F6B7E; --color-cyan-600: #124B5C; --color-cyan-700: #003C56;
+  --color-cyan-800: #13394A; --color-cyan-900: #122F3F;
+  --color-sky-50: #EEF4F6; --color-sky-100: #DCE8EC; --color-sky-200: #B9D0D8; --color-sky-300: #8FB2BE;
+  --color-sky-400: #5E8D9D; --color-sky-500: #2F6B7E; --color-sky-600: #124B5C; --color-sky-700: #003C56;
+  --color-sky-800: #13394A; --color-sky-900: #122F3F;
+  --color-amber-50: #FEF3EE; --color-amber-100: #FDE4D9; --color-amber-200: #FACBB6; --color-amber-300: #F7A988;
+  --color-amber-400: #F4875E; --color-amber-500: #F26B3A; --color-amber-600: #D9582B; --color-amber-700: #B34521;
+  --color-amber-800: #8C371C; --color-amber-900: #6E2C18;
+  --color-yellow-50: #FEF3EE; --color-yellow-100: #FDE4D9; --color-yellow-200: #FACBB6; --color-yellow-300: #F7A988;
+  --color-yellow-400: #F4875E; --color-yellow-500: #F26B3A; --color-yellow-600: #D9582B; --color-yellow-700: #B34521;
+  --color-yellow-800: #8C371C; --color-yellow-900: #6E2C18;
+  --color-orange-50: #FEF3EE; --color-orange-100: #FDE4D9; --color-orange-200: #FACBB6; --color-orange-300: #F7A988;
+  --color-orange-400: #F4875E; --color-orange-500: #F26B3A; --color-orange-600: #D9582B; --color-orange-700: #B34521;
+  --color-orange-800: #8C371C; --color-orange-900: #6E2C18;
+
+  /* Pesos y espaciado de letra calmados: nada de 900 ni mayúsculas muy abiertas. */
+  --font-weight-black: 700;
+  --font-weight-extrabold: 700;
+  --font-weight-bold: 600;
+  --tracking-widest: 0.04em;
+  --tracking-wider: 0.03em;
+  --tracking-tighter: -0.01em;
+
+  /* Neutros de la marca (grises con un punto de azul petróleo y fondo cálido). */
+  --color-zinc-50: #F8F6F2;
+  --color-zinc-100: #F1EEE8;
+  --color-zinc-200: #E6E1D8;
+  --color-zinc-300: #D2CDC3;
+  --color-zinc-400: #98A1A5;
+  --color-zinc-500: #6B7479;
+  --color-zinc-600: #4E595F;
+  --color-zinc-700: #37444B;
+  --color-zinc-800: #223038;
+  --color-zinc-900: #18242B;
+  --color-slate-50: #F8F6F2; --color-slate-100: #F1EEE8; --color-slate-200: #E6E1D8; --color-slate-300: #D2CDC3;
+  --color-slate-400: #98A1A5; --color-slate-500: #6B7479; --color-slate-600: #4E595F; --color-slate-700: #37444B;
+  --color-slate-800: #223038; --color-slate-900: #18242B;
+  --color-gray-50: #F8F6F2; --color-gray-100: #F1EEE8; --color-gray-200: #E6E1D8; --color-gray-300: #D2CDC3;
+  --color-gray-400: #98A1A5; --color-gray-500: #6B7479; --color-gray-600: #4E595F; --color-gray-700: #37444B;
+  --color-gray-800: #223038; --color-gray-900: #18242B;
 
   /* Typography */
-  --font-display: "Plus Jakarta Sans", sans-serif;
-  --font-body: "Plus Jakarta Sans", sans-serif;
-  --font-sans: "Plus Jakarta Sans", sans-serif;
+  --font-display: "Urbanist", system-ui, sans-serif;
+  --font-body: "Urbanist", system-ui, sans-serif;
+  --font-sans: "Urbanist", system-ui, sans-serif;
 
   /* Border Radius - Clean/Premium 8px */
   --radius-DEFAULT: 8px;
@@ -49,10 +90,10 @@
   /* Shadows - Soft Shadows for Premium Feel */
   --shadow-DEFAULT: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
   --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
-  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
-  --shadow-2xl: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+  --shadow-md: 0 2px 6px -1px rgb(18 47 63 / 0.08);
+  --shadow-lg: 0 4px 12px -2px rgb(18 47 63 / 0.10);
+  --shadow-xl: 0 8px 20px -4px rgb(18 47 63 / 0.12);
+  --shadow-2xl: 0 16px 40px -8px rgb(18 47 63 / 0.18);
   --shadow-inner: inset 0 2px 4px 0 rgb(0 0 0 / 0.05);
 }
 
@@ -80,9 +121,16 @@
     @apply font-body bg-white text-zinc-900 antialiased;
   }
 
-  h1, h2, h3, h4, h5, h6, .font-display {
-    @apply font-display;
-  }
+
+  /* Escala única de la interfaz. Úsese esto en vez de tamaños sueltos. */
+  .ui-page-title { @apply text-2xl leading-tight font-semibold text-text-dark; letter-spacing: -0.01em; }
+  .ui-page-subtitle { @apply text-sm text-text-muted mt-1; }
+  .ui-section-title { @apply text-base font-semibold text-text-dark; }
+  .ui-label { @apply text-xs font-semibold uppercase text-text-muted; letter-spacing: 0.05em; }
+  .ui-card { @apply bg-white border border-border-color rounded-lg; }
+  .ui-btn { @apply inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed; }
+  .ui-btn-primary { @apply bg-primary text-white hover:bg-primary-hover; }
+  .ui-btn-secondary { @apply bg-white text-text-dark border border-border-color hover:bg-zinc-50; }
 
   /* Material Symbols Configuration */
   .material-symbols-outlined {
@@ -127,17 +175,13 @@
   }
 
   /* Normalización de Componentes v20.0 */
-  .btn-action {
-    @apply h-10 px-5 flex items-center gap-2 rounded-lg text-xs font-black tracking-widest transition-all shadow-sm active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed;
-  }
+  .btn-action { @apply inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed; }
 
   .btn-action .material-symbols-outlined {
     @apply text-[16px] shrink-0;
   }
 
-  .badge-status {
-    @apply h-7 px-3 flex items-center justify-center rounded-[6px] text-[10px] font-black tracking-widest border uppercase shadow-sm whitespace-nowrap;
-  }
+  .badge-status { @apply inline-flex items-center gap-1 h-[22px] px-2 rounded-md border text-[11px] font-semibold uppercase whitespace-nowrap; letter-spacing: .04em; }
 }
 
 :root {
@@ -147,7 +191,7 @@
   --card-foreground: #18181b;
   --popover: #ffffff;
   --popover-foreground: #18181b;
-  --primary: #5486A1;
+  --primary: #003C56;
   --primary-foreground: #ffffff;
   --secondary: #f4f4f5;
   --secondary-foreground: #18181b;
@@ -158,7 +202,7 @@
   --destructive: #ef4444;
   --border: #e4e4e7;
   --input: #e4e4e7;
-  --ring: #5486A1;
+  --ring: #003C56;
   --radius: 8px;
 }
 
@@ -182,3 +226,40 @@
   --input: #27272a;
   --ring: #12aee2;
 }
+
+/* ───────── Piezas compartidas de pantalla (fuera de capas: mandan sobre clases sueltas) ───────── */
+.ui-page { padding: 24px 16px; min-height: 100%; background: var(--color-background-light); }
+@media (min-width: 768px) { .ui-page { padding: 28px 32px; } }
+
+.ui-input { height: 40px; width: 100%; border: 1px solid var(--color-border-color); border-radius: 8px; background: #fff;
+  padding: 0 12px; font-size: 14px; color: var(--color-text-dark); outline: none; transition: border-color .15s; }
+.ui-input::placeholder { color: var(--color-text-muted); }
+.ui-input:focus { border-color: var(--color-primary); }
+
+.ui-table-wrap { background: #fff; border: 1px solid var(--color-border-color); border-radius: 12px; overflow-x: auto; }
+.ui-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; color: var(--color-text-dark); }
+.ui-table thead th { padding: 12px 16px; font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase;
+  color: var(--color-text-muted); background: #fff; border-bottom: 1px solid var(--color-border-color); line-height: 1.3; }
+.ui-table tbody td { padding: 12px 16px; vertical-align: middle; font-size: 14px; }
+.ui-table tbody tr + tr td { border-top: 1px solid color-mix(in srgb, var(--color-border-color) 60%, transparent); }
+.ui-table tbody tr:hover td { background: var(--color-background-light); }
+.ui-table .ui-cell-strong { font-weight: 600; color: var(--color-text-dark); }
+.ui-table .ui-cell-muted { color: var(--color-text-muted); }
+.ui-table .ui-cell-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ui-table thead th.ui-cell-num { text-align: right; }
+.ui-table-empty { padding: 32px 16px !important; text-align: center; color: var(--color-text-muted); }
+
+.ui-badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 6px; white-space: nowrap;
+  font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; border: 1px solid transparent; }
+.ui-badge-ok { background: #ECF7F0; color: #1F7A46; border-color: #CDE9D7; }
+.ui-badge-info { background: var(--color-blue-50); color: var(--color-primary); border-color: var(--color-blue-100); }
+.ui-badge-warn { background: var(--color-orange-50); color: var(--color-orange-700); border-color: var(--color-orange-100); }
+.ui-badge-bad { background: #FDEEEE; color: #B42318; border-color: #F8D3D0; }
+.ui-badge-off { background: var(--color-zinc-100); color: var(--color-zinc-600); border-color: var(--color-zinc-200); }
+
+.ui-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px;
+  color: var(--color-text-muted); transition: background .15s, color .15s; }
+.ui-icon-btn:hover { background: var(--color-zinc-100); color: var(--color-primary); }
+.ui-icon-btn.ui-danger:hover { background: #FDEEEE; color: #B42318; }
+.ui-icon-btn .material-symbols-outlined { font-size: 18px; }
+.ui-table-dense thead th, .ui-table-dense tbody td { padding-left: 10px; padding-right: 10px; }
