@@ -14,5 +14,20 @@
     "fecha": "2026-12-01",
     "quien": "Claude, pedido por Rodny",
     "nota": "Entorno demo en el mismo proyecto de Railway, con base de datos y bucket propios (copia de los datos del 1 de diciembre de 2026). Despliega solo desde la rama demo. https://sunpartners-saas-demo.up.railway.app respondió al chequeo de salud y al ingreso contra su propia base."
+  },
+  "chequeo-de-salud-en-railway": {
+    "fecha": "2026-12-01",
+    "quien": "Claude, verificado en Railway",
+    "nota": "El servicio de producción tiene healthcheckPath=/api/health. Los despliegues de las 18:22 y 19:06 UTC del 1 de diciembre de 2026 pasaron por ese chequeo; durante ambos, la plataforma respondió 200 en todas las consultas hechas cada 5 segundos."
+  },
+  "copias-programadas": {
+    "fecha": "2026-12-01",
+    "quien": "Rodny, verificado por Claude en Railway",
+    "nota": "Rodny activó en Railway las copias del volumen de Postgres de producción. La consulta al servicio devuelve las tres programaciones: diaria, semanal y mensual."
+  },
+  "restauracion-probada": {
+    "fecha": "2026-12-01",
+    "quien": "Claude, aprobado por Rodny",
+    "nota": "Se restauró la copia continua de producción al instante 19:05:59 UTC del 1 de diciembre de 2026 en un Postgres temporal aparte (Postgres-ensayo-restauracion). Arrancó y aceptó conexiones en menos de 5 minutos. El tamaño de la base (13.416.127 bytes) y el de cada tabla consultada (EventLog, Quotation, QuotationItem, QuotationService, Composition, Client) son idénticos a los del Postgres real, y la tabla _prisma_migrations está presente. La comparación fue por tamaños, no fila por fila. El Postgres real no se tocó."
   }
 }
