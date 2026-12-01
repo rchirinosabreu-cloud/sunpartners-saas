@@ -1,6 +1,7 @@
 const express = require('express');
 const authController = require('../controllers/authController');
 const { authMiddleware } = require('../middleware/auth');
+const { requirePermission, requireAdmin, todoElEquipo } = require('../permissions');
 const { createLoginLimiter } = require('../security');
 
 const router = express.Router();
@@ -10,7 +11,7 @@ const loginLimiter = createLoginLimiter();
 
 router.post('/login', loginLimiter, authController.login);
 router.post('/logout', authController.logout);
-router.get('/me', authMiddleware, authController.getMe);
-router.post('/change-password', authMiddleware, authController.changePassword);
+router.get('/me', authMiddleware, todoElEquipo, authController.getMe);
+router.post('/change-password', authMiddleware, todoElEquipo, authController.changePassword);
 
 module.exports = router;

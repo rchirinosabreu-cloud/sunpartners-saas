@@ -1,5 +1,6 @@
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
+const { effectivePermissions } = require('../permissions');
 const prisma = require('../db');
 const { getSignedUrlHelper } = require('../utils/s3Client');
 
@@ -62,6 +63,7 @@ const login = async (req, res) => {
         username: user.username,
         email: user.email,
         role: user.role,
+        permissions: effectivePermissions(user),
         fotoPerfilUrl
       },
     });
@@ -83,7 +85,7 @@ const getMe = async (req, res) => {
   try {
     const user = await prisma.user.findUnique({
       where: { id: req.userId },
-      select: { id: true, nombre: true, username: true, email: true, role: true, fotoPerfilUrl: true },
+      select: { id: true, nombre: true, username: true, email: true, role: true, fotoPerfilUrl: true, modulePermissions: true },
     });
 
     if (!user) {
@@ -99,7 +101,8 @@ const getMe = async (req, res) => {
       }
     }
 
-    res.json(user);
+    const { modulePermissions, ...rest } = user;
+    res.json({ ...rest, permissions: effectivePermissions(user) });
   } catch (error) {
     console.error('Error en getMe:', error);
     res.status(500).json({ message: 'Error en el servidor' });

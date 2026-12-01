@@ -3,6 +3,9 @@ const bcrypt = require('bcrypt');
 const { s3Client, BUCKET_NAME, getSignedUrlHelper, DeleteObjectCommand } = require('../utils/s3Client');
 const { PutObjectCommand } = require('@aws-sdk/client-s3');
 const path = require('path');
+const { effectivePermissions, sanitizePermissions, permissionCatalog, ROLES } = require('../permissions');
+
+exports.permissionCatalog = (req, res) => res.json(permissionCatalog());
 
 exports.getAll = async (req, res) => {
   try {
@@ -17,7 +20,8 @@ exports.getAll = async (req, res) => {
         isActive: true,
         fotoPerfilUrl: true,
         createdAt: true,
-        department: true
+        department: true,
+        modulePermissions: true
       },
       orderBy: { nombre: 'asc' }
     });
@@ -32,7 +36,9 @@ exports.getAll = async (req, res) => {
           user.fotoPerfilUrl = null;
         }
       }
-      return user;
+      // `permissions`: lo que la persona puede hacer hoy (lo guardado o, si no hay nada, lo de su rol).
+      const { modulePermissions, ...rest } = user;
+      return { ...rest, permissions: effectivePermissions(user) };
     }));
 
     res.json(usersWithUrls);
@@ -43,7 +49,11 @@ exports.getAll = async (req, res) => {
 
 exports.create = async (req, res) => {
   try {
-    const { nombre, username, email, position, password, role, department } = req.body;
+    const { nombre, username, email, position, password, role, department, modulePermissions } = req.body;
+
+    if (!ROLES.includes(role)) {
+      return res.status(400).json({ error: 'El rol no es válido.' });
+    }
 
     if (!username) {
       return res.status(400).json({ error: 'El nombre de usuario es obligatorio.' });
@@ -63,6 +73,7 @@ exports.create = async (req, res) => {
         password: hashedPassword,
         role,
         department,
+        modulePermissions: sanitizePermissions(modulePermissions) ?? undefined,
         isActive: true
       },
       select: { id: true, nombre: true, username: true, email: true, role: true, isActive: true }
@@ -81,9 +92,20 @@ exports.create = async (req, res) => {
 exports.update = async (req, res) => {
   try {
     const { id } = req.params;
-    const { nombre, username, email, position, role, department, isActive, password } = req.body;
+    const { nombre, username, email, position, role, department, isActive, password, modulePermissions } = req.body;
+
+    if (role !== undefined && !ROLES.includes(role)) {
+      return res.status(400).json({ error: 'El rol no es válido.' });
+    }
+    // Nadie se quita a sí mismo el rol de administrador: evita dejar la plataforma sin quien administre por error.
+    if (id === req.userId && role !== undefined && role !== 'ADMIN') {
+      return res.status(400).json({ error: 'No puedes quitarte a ti mismo el rol de administrador.' });
+    }
 
     const data = { nombre, username, email: email || null, position, role, department, isActive };
+    // Las casillas llegan completas desde Equipo. Si no llegan, se conserva lo guardado.
+    const cleanPermissions = sanitizePermissions(modulePermissions);
+    if (cleanPermissions) data.modulePermissions = cleanPermissions;
 
     if (password) {
       if (password.length < 8) {
@@ -95,14 +117,15 @@ exports.update = async (req, res) => {
     const user = await prisma.user.update({
       where: { id },
       data,
-      select: { id: true, nombre: true, username: true, email: true, role: true, isActive: true, fotoPerfilUrl: true }
+      select: { id: true, nombre: true, username: true, email: true, role: true, isActive: true, fotoPerfilUrl: true, modulePermissions: true }
     });
 
     if (user.fotoPerfilUrl) {
       user.fotoPerfilUrl = await getSignedUrlHelper(user.fotoPerfilUrl);
     }
 
-    res.json(user);
+    const { modulePermissions: saved, ...rest } = user;
+    res.json({ ...rest, permissions: effectivePermissions(user) });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

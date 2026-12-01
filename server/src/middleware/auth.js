@@ -18,7 +18,7 @@ const authMiddleware = async (req, res, next) => {
     // Check if user is still active
     const user = await prisma.user.findUnique({
       where: { id: decoded.userId },
-      select: { isActive: true, email: true, username: true }
+      select: { isActive: true, email: true, username: true, role: true, modulePermissions: true }
     });
 
     if (!user || !user.isActive) {
@@ -26,9 +26,11 @@ const authMiddleware = async (req, res, next) => {
       return res.status(401).json({ message: 'User account is inactive or not found' });
     }
 
-    req.user = { ...decoded, email: user.email, username: user.username };
+    // El rol y los permisos se leen de la base en cada petición: un cambio hecho en Equipo vale de inmediato,
+    // sin esperar a que la persona vuelva a iniciar sesión.
+    req.user = { ...decoded, email: user.email, username: user.username, role: user.role, modulePermissions: user.modulePermissions };
     req.userId = decoded.userId;
-    req.userRole = decoded.role;
+    req.userRole = user.role;
     next();
   } catch (err) {
     res.clearCookie('token');
