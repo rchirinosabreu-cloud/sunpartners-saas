@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 // Ventana única de la plataforma. Todas las ventanas emergentes pasan por aquí para que
 // se comporten igual: cierran con Esc, con clic afuera y con la X, y comparten ancho y cabecera.
 const openDialogs = [];
+let overflowBeforeDialogs = '';
 
 export const useDialogDismiss = (isOpen, onClose) => {
   const closeRef = useRef(onClose);
@@ -21,12 +22,13 @@ export const useDialogDismiss = (isOpen, onClose) => {
       }
     };
     document.addEventListener('keydown', onKey);
-    const previousOverflow = document.body.style.overflow;
+    // El valor original se guarda una sola vez, al abrir la primera ventana.
+    if (openDialogs.length === 1) overflowBeforeDialogs = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       document.removeEventListener('keydown', onKey);
       openDialogs.splice(openDialogs.indexOf(token), 1);
-      if (openDialogs.length === 0) document.body.style.overflow = previousOverflow;
+      if (openDialogs.length === 0) document.body.style.overflow = overflowBeforeDialogs;
     };
   }, [isOpen]);
 };

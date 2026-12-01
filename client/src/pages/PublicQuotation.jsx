@@ -3,7 +3,7 @@ import axios from 'axios';
 import { useParams } from 'react-router-dom';
 import { calculateLineTotal, calculateTotals } from '../utils/quotationUtils';
 import Modal from '../components/ui/Modal';
-import { useDialogDismiss, useBackdropClose } from '../components/ui/Dialog';
+import Dialog from '../components/ui/Dialog';
 
 const PublicQuotation = () => {
   const { hash } = useParams();
@@ -16,12 +16,6 @@ const PublicQuotation = () => {
   const closeApprove = () => setShowApproveModal(false);
   const closeReject = () => setShowRejectModal(false);
   const closeUpload = () => { setShowUploadModal(false); setOcFile(null); };
-  useDialogDismiss(showApproveModal, closeApprove);
-  useDialogDismiss(showRejectModal, closeReject);
-  useDialogDismiss(showUploadModal, closeUpload);
-  const approveBackdrop = useBackdropClose(closeApprove);
-  const rejectBackdrop = useBackdropClose(closeReject);
-  const uploadBackdrop = useBackdropClose(closeUpload);
   const [ocFile, setOcFile] = useState(null);
   // v41.0: Support for sending OC later via email
   const [sendByEmail, setSendByEmail] = useState(false);
@@ -395,10 +389,8 @@ const PublicQuotation = () => {
 
       {/* Approve Modal - Premium Style */}
       {showApproveModal && (
-        <div className="fixed inset-0 bg-zinc-900/50 backdrop-blur-sm flex items-center justify-center p-4 z-[110] animate-in fade-in duration-200" {...approveBackdrop}>
-          <div className="bg-white border border-zinc-100 w-full max-w-lg p-6 rounded-lg shadow-sm animate-in zoom-in-95 duration-300">
-            <h3 className="text-2xl font-semibold  tracking-tighter mb-6 text-zinc-900">Aceptación de Términos</h3>
-            <p className="text-xs text-zinc-500 font-bold mb-6  tracking-widest leading-relaxed">¿Desea proceder con la formalización de este proyecto? Al confirmar, acepta los términos y condiciones legales y el proceso de reserva de inventario se activará de forma inmediata.</p>
+        <Dialog onClose={closeApprove} title="Aceptación de términos" size="sm">
+            <p className="text-sm text-text-muted mb-6 leading-relaxed">¿Desea proceder con la formalización de este proyecto? Al confirmar, acepta los términos y condiciones legales y el proceso de reserva de inventario se activará de forma inmediata.</p>
             <div className="flex flex-col gap-4">
               <button
                 disabled={processing}
@@ -415,22 +407,13 @@ const PublicQuotation = () => {
                 Volver a la Propuesta
               </button>
             </div>
-          </div>
-        </div>
+        </Dialog>
       )}
 
       {/* Upload Modal - Premium Style */}
       {showUploadModal && (
-        <div className="fixed inset-0 bg-zinc-900/50 backdrop-blur-sm flex items-center justify-center p-4 z-[110] animate-in fade-in duration-200" {...uploadBackdrop}>
-          <div className="bg-white border border-zinc-100 w-full max-w-xl p-6 rounded-lg shadow-sm animate-in zoom-in-95 duration-300">
-            <div className="flex items-center gap-4 mb-6">
-               <div className="size-10 bg-primary/10 flex items-center justify-center rounded-lg">
-                  <span className="material-symbols-outlined text-primary text-[24px]">cloud_upload</span>
-               </div>
-               <h3 className="text-2xl font-semibold  tracking-tighter text-zinc-900 leading-none">Cargar Orden de Compra</h3>
-            </div>
-
-            <p className="text-xs text-zinc-500 font-bold mb-6  tracking-widest leading-relaxed">
+        <Dialog onClose={closeUpload} title="Cargar orden de compra" icon="cloud_upload" size="md">
+            <p className="text-sm text-text-muted mb-6 leading-relaxed">
               Para finalizar la legalización del evento, por favor adjunte el documento de su Orden de Compra (PDF o Imagen).
               <span className="block mt-4 text-primary">También puedes enviarla a: <span className="underline">hola@sunpartners.com.co</span></span>
             </p>
@@ -483,15 +466,12 @@ const PublicQuotation = () => {
                 </button>
               </div>
             </div>
-          </div>
-        </div>
+        </Dialog>
       )}
 
       {/* Reject Modal - Premium Style */}
       {showRejectModal && (
-        <div className="fixed inset-0 bg-zinc-900/50 backdrop-blur-sm flex items-center justify-center p-4 z-[110] animate-in fade-in duration-200" {...rejectBackdrop}>
-          <div className="bg-white border border-zinc-100 w-full max-w-2xl p-6 rounded-lg shadow-sm animate-in zoom-in-95 duration-300">
-            <h3 className="text-2xl font-semibold  tracking-tighter mb-6 text-red-500">Solicitud de Ajustes</h3>
+        <Dialog onClose={closeReject} title="Solicitud de ajustes" size="md">
             <div className="space-y-8">
               <div>
                 <label className="ui-field-label">Motivo de la Revisión</label>
@@ -534,8 +514,7 @@ const PublicQuotation = () => {
                 </button>
               </div>
             </div>
-          </div>
-        </div>
+        </Dialog>
       )}
     </div>
   );

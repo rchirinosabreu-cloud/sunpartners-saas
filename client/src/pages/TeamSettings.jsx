@@ -16,6 +16,14 @@ const ROLE_HINTS = {
   CONSULTOR: 'Propone tareas, bodega, catálogo y clientes.'
 };
 
+const DEPARTMENT_LABELS = {
+  ADMINISTRACION: 'Administración',
+  OPERATIVO: 'Operativo',
+  DIRECCION_COMERCIAL: 'Dirección / Comercial',
+  LOGISTICA_TRANSPORTE: 'Logística / Transporte',
+  COMERCIAL: 'Comercial',
+};
+
 const TeamSettings = () => {
   const { user: currentUser } = useAuth();
   const [users, setUsers] = useState([]);
@@ -199,11 +207,11 @@ const TeamSettings = () => {
                     <option value="COMERCIAL">Comercial</option>
                   </select>
                 </div>
-                <div className="col-span-2">
+                <div>
                   <label className="ui-field-label">
                     {editingUser ? 'Nueva contraseña (opcional)' : 'Contraseña inicial'}
                   </label>
-                  <input required={!editingUser} type="password" autoComplete="new-password" value={formData.password} onChange={e => setFormData({ ...formData, password: e.target.value })} className="ui-input" placeholder={editingUser ? "Asignar nueva clave temporal..." : ""} />
+                  <input required={!editingUser} type="password" autoComplete="new-password" value={formData.password} onChange={e => setFormData({ ...formData, password: e.target.value })} className="ui-input" placeholder={editingUser ? "Clave temporal" : ""} />
                 </div>
               </div>
                 <div className="rounded-lg border border-border-color bg-zinc-50 p-4" data-testid="team-permissions">
@@ -239,7 +247,6 @@ const TeamSettings = () => {
                         />
                         <span>
                           {extra.label}
-                          {extra.hint && <span className="block text-xs font-semibold text-zinc-500">{extra.hint}</span>}
                         </span>
                       </label>
                     ))}
@@ -313,9 +320,9 @@ const TeamSettings = () => {
                    <div className="text-sm text-text-muted lowercase">{u.email || 'Sin email'}</div>
                 </td>
                 <td>
-                   <div className="inline-flex items-center gap-2">
-                     <span className="ui-badge ui-badge-info">{u.role}</span>
-                     <span className="text-sm text-text-muted">{toTitleCase((u.department || '').replace(/_/g, ' '))}</span>
+                   <div className="grid grid-cols-[104px_1fr] items-center gap-4">
+                     <span><span className="ui-badge ui-badge-info">{u.role}</span></span>
+                     <span className="text-sm text-text-muted">{DEPARTMENT_LABELS[u.department] || toTitleCase((u.department || '').replace(/_/g, ' '))}</span>
                    </div>
                 </td>
                 <td>

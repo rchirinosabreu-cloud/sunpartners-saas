@@ -2,7 +2,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { useDialogDismiss, useBackdropClose } from './Dialog';
 
-const Modal = ({ isOpen, onClose, title, children, type = 'info', action = null, showFooter = true, zIndexClass = "z-[100]", maxWidthClass = "max-w-md" }) => {
+const Modal = ({ isOpen, onClose, title, children, type = 'info', action = null, showFooter = true, zIndexClass = "z-[120]", maxWidthClass = "max-w-md" }) => {
   useDialogDismiss(isOpen, onClose);
   const backdrop = useBackdropClose(onClose);
   if (!isOpen) return null;
