@@ -1,0 +1,15 @@
+{
+  "porcentaje": 30.1,
+  "lineas": 11346,
+  "cubiertas": 3412,
+  "servidor": {
+    "lineas": 2862,
+    "cubiertas": 2102,
+    "porcentaje": 73.44
+  },
+  "cliente": {
+    "lineas": 8484,
+    "cubiertas": 1310,
+    "porcentaje": 15.44
+  }
+}

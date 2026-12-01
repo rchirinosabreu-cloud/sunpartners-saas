@@ -290,9 +290,9 @@ const NewQuotation = () => {
         onSave={(item) => setFormData((p) => ({ ...p, items: saveCustomItem(p.items, editingCustomItem, item) }))}
       />
 
-      <div className="flex justify-between items-center mb-12 bg-white p-10 rounded-lg shadow-sm border border-zinc-100">
+      <div className="flex flex-col gap-6 sm:flex-row sm:justify-between sm:items-center mb-8 sm:mb-12 bg-white p-6 sm:p-10 rounded-lg shadow-sm border border-zinc-100">
         <h2 className="text-3xl font-black  tracking-tight text-zinc-900">Constructor de cotizaciones</h2>
-        <div className="bg-primary/5 border border-primary/20 text-primary px-10 py-4 rounded-lg text-right">
+        <div className="bg-primary/5 border border-primary/20 text-primary px-6 sm:px-10 py-4 rounded-lg text-right">
            <p className="text-[11px] font-black  text-primary tracking-[0.4em]">TOTAL</p>
            <p className="text-3xl font-black tracking-tighter ml-8">$ {financials.total.toLocaleString()}</p>
         </div>
@@ -319,7 +319,7 @@ const NewQuotation = () => {
           ))}
         </div>
 
-        <form onSubmit={handleSubmit} className="p-10">
+        <form onSubmit={handleSubmit} className="p-4 sm:p-10">
           {activeTab === 1 && (
             <div className="space-y-12">
                {/* Card A: Cliente */}

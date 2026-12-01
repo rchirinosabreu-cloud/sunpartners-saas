@@ -18,7 +18,8 @@ concurrency:
 jobs:
   build-and-test:
     name: Build and Test
-    runs-on: ubuntu-latest
+    # Versión fija: el Playwright del repositorio (1.58) instala su navegador en Ubuntu 24.04, no en versiones más nuevas.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     # Una base PostgreSQL real y vacía: sobre ella se aplican las migraciones en cada cambio.
     services:
@@ -52,6 +53,20 @@ jobs:
       # Si alguien cambia schema.prisma sin crear su migración, esto falla.
       - run: npm run db:check
       - run: npm test
+      # La cobertura no puede bajar más de un punto frente a scripts/health-score-coverage.json.
+      - run: npm run cobertura -- --check
       # Revisión de estilo del cliente: ningún error; los avisos no frenan.
       - run: npm run lint
       - run: npm run build
+      # Recorridos reales en navegador: tablero, historial de tareas, PDF y el flujo completo de una cotización
+      # contra el servidor y la base de este trabajo.
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: recorridos
+          path: |
+            output/
+            artifacts/*.png
+          retention-days: 7

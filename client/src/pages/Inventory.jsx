@@ -162,7 +162,7 @@ const Inventory = () => {
       </Modal>
 
       {/* Header */}
-      <header className="h-16 flex items-center justify-between px-8 border-b border-zinc-200 shrink-0">
+      <header className="min-h-16 py-3 flex flex-col gap-3 md:flex-row md:items-center md:justify-between px-4 md:px-8 border-b border-zinc-200 shrink-0">
         <div>
           <h2 className="font-display font-semibold text-2xl tracking-tight text-zinc-900 ">Inventario de Bodega</h2>
           <p className="text-[10px] text-zinc-500 font-bold  tracking-widest">Control de Activos y Costos Maestros</p>

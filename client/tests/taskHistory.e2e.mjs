@@ -1,4 +1,4 @@
-import { chromium } from 'playwright';
+import { launchBrowser } from './fixtures/browser.mjs';
 import { createServer } from 'vite';
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -66,7 +66,7 @@ try {
   await vite.listen();
   const base = `http://127.0.0.1:${vite.httpServer.address().port}`;
   assert.equal((await fetch(`${base}/api/tasks/history`)).status, 401);
-  browser = await chromium.launch({ headless: true, channel: process.env.HISTORY_BROWSER_CHANNEL || undefined });
+  browser = await launchBrowser(process.env.HISTORY_BROWSER_CHANNEL);
   // A different browser timezone proves that the UI still uses Bogota's date.
   const context = await browser.newContext({ viewport: { width: 1600, height: 1200 }, timezoneId: 'Asia/Tokyo' });
   await context.addCookies([{ name: 'token', url: base, httpOnly: true,

@@ -103,7 +103,7 @@ const Clients = () => {
       />
 
       {/* Header */}
-      <header className="h-16 border-b border-zinc-200 flex items-center justify-between px-8 shrink-0 bg-white shadow-sm">
+      <header className="min-h-16 py-3 border-b border-zinc-200 flex flex-col gap-3 md:flex-row md:items-center md:justify-between px-4 md:px-8 shrink-0 bg-white shadow-sm">
         <div className="flex items-center flex-1">
           <h2 className="font-display font-black text-[22px] text-zinc-900  tracking-tight">Directorio de Clientes</h2>
         </div>

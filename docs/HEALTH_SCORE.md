@@ -94,6 +94,15 @@ Rodny pidió un sistema de permisos como el de Brain: rol más casillas por mód
 - **Guía de uso por módulo** (`docs/GUIA_DE_USO.md`).
 - **Un error que apareció al probar**: guardar una cotización nueva de un cliente sin contactos fallaba. Corregido con su prueba.
 
+### Fase 5, pruebas y pantallas en móvil (1 de diciembre de 2026)
+
+- **Recorridos de navegador en cada cambio** (`npm run test:e2e`): tablero, historial de tareas, PDF y el flujo completo de una cotización contra el servidor y una base PostgreSQL reales, incluido el portal del cliente y el menú en teléfono.
+- **Cobertura medida** (`npm run cobertura`): 30 % en total; servidor 73 % (antes 54 %), cliente 15 %. Las pantallas se prueban con los recorridos, que esta medida no cuenta. La revisión automática frena si baja más de un punto.
+- **Pruebas contra la base real** para cotizaciones (disponibilidad, sobreventa, portal) y para equipo e ingreso. Solo corren en una base de pruebas (`server/src/utils/testDatabase.js`).
+- **Error corregido**: una cuenta desactivada podía iniciar sesión (cada petición posterior sí se rechazaba).
+- **Móvil**: el menú lateral ocupaba casi toda la pantalla de un teléfono. Ahora es un cajón que se abre con un botón, y las cabeceras de las pantallas clave se apilan. Los botones de solo icono de la cabecera tienen nombre para lectores de pantalla.
+- **Pendiente de contraste**: el gris de las etiquetas pequeñas (zinc-400, 2,6:1) y el azul de marca #5486A1 sobre blanco (3,9:1) no llegan al 4,5:1 de AA en texto pequeño. Cambiarlos es una decisión de diseño.
+
 ## Cómo se mantiene
 
 - La puerta corre en cada cambio y frena lo que empeora.
