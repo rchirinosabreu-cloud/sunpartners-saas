@@ -75,6 +75,15 @@ Pendiente de la fase 1: repositorio privado, copias programadas en Railway, rest
 
 El procedimiento para cambiar la base está en `docs/PRISMA.md`.
 
+### Fase 3, permisos (1 de diciembre de 2026)
+
+Rodny pidió un sistema de permisos como el de Brain: rol más casillas por módulo y por persona.
+
+- **Un solo catálogo** (`server/src/permissions.js`): seis módulos y cuatro casillas de acciones delicadas. De ahí salen las casillas de Equipo, lo que propone cada rol y los guardianes del servidor.
+- **Nadie cambió de acceso el día del cambio.** Lo que propone cada rol reproduce lo que ese rol podía hacer antes; quien no tiene casillas guardadas conserva lo de su rol.
+- **Cada ruta declara su permiso** y el rol se lee de la base en cada petición, así que un cambio en Equipo vale de inmediato.
+- **Matriz generada** (`docs/MATRIZ_DE_PERMISOS.md`, `npm run permisos:matriz`) y una prueba que recorre todas las rutas con seis tipos de persona.
+
 ## Cómo se mantiene
 
 - La puerta corre en cada cambio y frena lo que empeora.

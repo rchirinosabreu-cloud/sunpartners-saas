@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
+import { can } from '../lib/permissions';
 import Modal from '../components/ui/Modal';
 import NewClientModal from '../components/modals/NewClientModal';
 import { toTitleCase, matchesSearch } from '../utils/formatters';
@@ -188,7 +189,7 @@ const Clients = () => {
                       >
                         <span className="material-symbols-outlined text-[20px]">settings_suggest</span>
                       </button>
-                      {user?.role === 'ADMIN' && (
+                      {can(user, 'clientes-borrar') && (
                         <button
                           onClick={(e) => {
                             e.stopPropagation();

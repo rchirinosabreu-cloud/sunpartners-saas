@@ -30,7 +30,8 @@ export const AuthProvider = ({ children }) => {
         id: 'mock-id',
         nombre: `${mockRole} de Pruebas`,
         email: `${mockRole.toLowerCase()}@sunpartners.com`,
-        role: mockRole
+        role: mockRole,
+        permissions: JSON.parse(localStorage.getItem('mockPermissions') || '{}')
       });
       setLoading(false);
     } else {

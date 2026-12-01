@@ -14,14 +14,15 @@ import PublicQuotation from './pages/PublicQuotation';
 import Profile from './pages/Profile';
 import TeamSettings from './pages/TeamSettings';
 import Kanban from './pages/Kanban';
+import { can } from './lib/permissions';
 
-const ProtectedRoute = ({ children, allowedRoles = [], redirectPath = "/" }) => {
+const ProtectedRoute = ({ children, permission, redirectPath = "/" }) => {
   const { user, loading } = useAuth();
 
   if (loading) return <div className="flex items-center justify-center min-h-screen font-body text-zinc-400">Autenticando sesión...</div>;
   if (!user) return <Navigate to="/login" />;
 
-  if (allowedRoles.length > 0 && !allowedRoles.includes(user.role)) {
+  if (permission && !can(user, permission)) {
     return <Navigate to={redirectPath} state={{ accessDenied: true }} replace />;
   }
 
@@ -48,13 +49,13 @@ const App = () => {
             }
           >
             <Route index element={<Dashboard />} />
-            <Route path="inventario" element={<Inventory />} />
-            <Route path="comercial" element={<InventoryCommercial />} />
-            <Route path="clientes" element={<Clients />} />
+            <Route path="inventario" element={<ProtectedRoute permission="inventario"><Inventory /></ProtectedRoute>} />
+            <Route path="comercial" element={<ProtectedRoute permission="comercial"><InventoryCommercial /></ProtectedRoute>} />
+            <Route path="clientes" element={<ProtectedRoute permission="clientes"><Clients /></ProtectedRoute>} />
             <Route
               path="cotizaciones"
               element={
-                <ProtectedRoute allowedRoles={['ADMIN', 'EDITOR']} redirectPath="/">
+                <ProtectedRoute permission="cotizaciones">
                   <QuotationList />
                 </ProtectedRoute>
               }
@@ -62,7 +63,7 @@ const App = () => {
             <Route
               path="cotizaciones/nueva"
               element={
-                <ProtectedRoute allowedRoles={['ADMIN', 'EDITOR']} redirectPath="/">
+                <ProtectedRoute permission="cotizaciones">
                   <NewQuotation />
                 </ProtectedRoute>
               }
@@ -70,7 +71,7 @@ const App = () => {
             <Route
               path="cotizaciones/editar/:id"
               element={
-                <ProtectedRoute allowedRoles={['ADMIN', 'EDITOR']} redirectPath="/">
+                <ProtectedRoute permission="cotizaciones">
                   <NewQuotation />
                 </ProtectedRoute>
               }
@@ -78,7 +79,7 @@ const App = () => {
             <Route
               path="cotizaciones/:id"
               element={
-                <ProtectedRoute allowedRoles={['ADMIN', 'EDITOR']} redirectPath="/">
+                <ProtectedRoute permission="cotizaciones">
                   <QuotationDetail />
                 </ProtectedRoute>
               }
@@ -86,17 +87,17 @@ const App = () => {
             <Route
               path="cotizaciones/:id/planeador"
               element={
-                <ProtectedRoute allowedRoles={['ADMIN', 'EDITOR']} redirectPath="/">
+                <ProtectedRoute permission="cotizaciones">
                   <Planner />
                 </ProtectedRoute>
               }
             />
-            <Route path="tasks" element={<Kanban />} />
+            <Route path="tasks" element={<ProtectedRoute permission="tareas"><Kanban /></ProtectedRoute>} />
             <Route path="perfil" element={<Profile />} />
             <Route
               path="equipo"
               element={
-                <ProtectedRoute allowedRoles={['ADMIN', 'EDITOR']}>
+                <ProtectedRoute permission="equipo">
                   <TeamSettings />
                 </ProtectedRoute>
               }
