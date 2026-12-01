@@ -149,7 +149,7 @@ const Clients = () => {
               ) : filteredClients.map((client) => (
                 <tr key={client.id} className="hover:bg-zinc-50/80 transition-colors group cursor-pointer border-l-2 border-transparent hover:border-primary">
                   <td className="px-6 py-5">
-                    <div className="font-semibold text-zinc-900  tracking-tight text-[13px] flex items-center gap-2">
+                    <div className="font-semibold text-zinc-900  tracking-tight text-sm flex items-center gap-2">
                       {toTitleCase(client.razon_social)}
                       {client.contacts?.length > 1 && (
                         <span className="bg-zinc-100 text-zinc-500 text-xs font-semibold px-1.5 py-0.5 rounded-full border border-zinc-200">

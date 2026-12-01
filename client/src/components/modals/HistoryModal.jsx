@@ -109,7 +109,7 @@ const HistoryModal = ({ isOpen, onClose }) => {
                   {group.tasks.map(task => (
                     <div key={task.id} className="bg-zinc-50/50 p-3 rounded-lg border border-zinc-100 flex items-center justify-between">
                       <div>
-                        <p className="text-[13px] font-semibold text-zinc-800">{task.titulo}</p>
+                        <p className="text-sm font-semibold text-zinc-800">{task.titulo}</p>
                         <p className="text-xs text-zinc-500 font-medium">
                           {task.client?.razon_social || 'Sin cliente'} • {new Date(task.updatedAt).toLocaleString('es-CO', { timeZone: 'America/Bogota', day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                         </p>

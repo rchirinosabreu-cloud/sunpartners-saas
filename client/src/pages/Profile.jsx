@@ -86,7 +86,7 @@ const Profile = () => {
       <div className="max-w-3xl mx-auto space-y-8">
         <header className="mb-6">
           <h1 className="ui-page-title">Mi perfil de usuario</h1>
-          <p className="text-[13px] text-zinc-500 font-semibold mt-1  tracking-wider">Gestión de seguridad y datos personales en Sunpartners.</p>
+          <p className="text-sm text-zinc-500 font-semibold mt-1  tracking-wider">Gestión de seguridad y datos personales en Sunpartners.</p>
         </header>
 
         <div className="bg-white border border-zinc-100 rounded-lg p-8 shadow-sm">

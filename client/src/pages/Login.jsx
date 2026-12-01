@@ -50,7 +50,7 @@ const Login = () => {
         </div>
 
         {/* Footer info on left panel */}
-        <div className="absolute bottom-8 left-8 text-brand-cream/50 text-[13px]">
+        <div className="absolute bottom-8 left-8 text-brand-cream/50 text-sm">
           Sun Partners Global Logistic S.A.S.
         </div>
       </div>
@@ -79,7 +79,7 @@ const Login = () => {
           <form onSubmit={handleSubmit} className="space-y-5">
             {/* Identifier Input */}
             <div className="space-y-1.5">
-              <label className="block text-[13px] font-medium text-text-dark" htmlFor="identifier">
+              <label className="block text-sm font-medium text-text-dark" htmlFor="identifier">
                 Usuario o Correo
               </label>
               <input
@@ -96,10 +96,10 @@ const Login = () => {
             {/* Password Input */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <label className="block text-[13px] font-medium text-text-dark" htmlFor="password">
+                <label className="block text-sm font-medium text-text-dark" htmlFor="password">
                   Contraseña
                 </label>
-                <a className="text-[13px] font-medium text-text-muted hover:text-primary transition-colors" href="#">
+                <a className="text-sm font-medium text-text-muted hover:text-primary transition-colors" href="#">
                   ¿Olvidaste tu contraseña?
                 </a>
               </div>
@@ -116,7 +116,7 @@ const Login = () => {
 
             {/* Error Message */}
             {error && (
-              <p className="text-[13px] text-alert font-medium mt-1">{error}</p>
+              <p className="text-sm text-alert font-medium mt-1">{error}</p>
             )}
 
             {/* Submit Button */}

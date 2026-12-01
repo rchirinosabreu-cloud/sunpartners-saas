@@ -257,7 +257,7 @@ const InventoryCommercial = () => {
                 <th className="font-medium text-xs  text-zinc-500 px-4 py-3 w-[100px]"></th>
               </tr>
             </thead>
-            <tbody className="text-[13px]">
+            <tbody className="text-sm">
               {loading ? (
                 <tr><td colSpan="6" className="p-8 text-center text-zinc-500 font-body animate-pulse">Cargando catálogo comercial...</td></tr>
               ) : filteredItems.length === 0 ? (

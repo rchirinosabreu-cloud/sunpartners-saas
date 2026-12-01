@@ -19,10 +19,10 @@ const Events = () => {
         <div className="flex items-center gap-6">
           <h1 className="ui-page-title">Eventos</h1>
           <div className="flex h-8 items-center rounded border border-zinc-200 bg-zinc-50 p-[2px]">
-            <button className="flex items-center justify-center px-4 h-full rounded text-[13px] font-medium text-zinc-500 hover:text-zinc-900 transition-colors">
+            <button className="flex items-center justify-center px-4 h-full rounded text-sm font-medium text-zinc-500 hover:text-zinc-900 transition-colors">
               Lista
             </button>
-            <button className="flex items-center justify-center px-4 h-full rounded bg-background-light border border-zinc-200 text-[13px] font-medium text-primary">
+            <button className="flex items-center justify-center px-4 h-full rounded bg-background-light border border-zinc-200 text-sm font-medium text-primary">
               Calendario
             </button>
           </div>

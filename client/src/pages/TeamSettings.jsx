@@ -265,7 +265,7 @@ const TeamSettings = () => {
       <header className="mb-8 sm:mb-6 flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-end">
         <div>
           <h1 className="ui-page-title">Configuración de equipo</h1>
-          <p className="text-[13px] text-zinc-500 font-semibold mt-1 tracking-wider">Gestión de acceso, roles y estados de cuenta.</p>
+          <p className="text-sm text-zinc-500 font-semibold mt-1 tracking-wider">Gestión de acceso, roles y estados de cuenta.</p>
         </div>
         {isAdmin && (
           <button

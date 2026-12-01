@@ -221,7 +221,7 @@ const PublicQuotation = () => {
                  <div className="space-y-6">
                     <div>
                        <p className="text-xs font-semibold text-zinc-400 mb-0.5 tracking-wider">Nombre del evento</p>
-                       <p className="text-[13px] font-semibold text-zinc-900 leading-tight">{quotation.nombre_evento}</p>
+                       <p className="text-sm font-semibold text-zinc-900 leading-tight">{quotation.nombre_evento}</p>
                     </div>
                     <div>
                        <p className="text-xs font-semibold text-zinc-400 mb-0.5 tracking-wider">Lugar evento</p>

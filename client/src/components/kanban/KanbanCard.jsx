@@ -78,7 +78,7 @@ const KanbanCard = ({ task, onClick, isOverlay = false, activeId = null }) => {
 
       <div className="flex flex-col gap-2">
         <div className="flex justify-between items-start gap-2">
-          <h4 className="font-bold text-zinc-900 text-[13px] leading-tight line-clamp-2 flex-1">{normalizeData(task.titulo)}</h4>
+          <h4 className="font-bold text-zinc-900 text-sm leading-tight line-clamp-2 flex-1">{normalizeData(task.titulo)}</h4>
           <div className="flex gap-1 flex-wrap justify-end pt-0.5">
               {task.isPriority && (
                 <span className="text-xs font-semibold bg-brand-alert text-white px-1.5 py-0.5 rounded flex items-center gap-0.5 tracking-wider">

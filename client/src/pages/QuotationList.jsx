@@ -324,14 +324,14 @@ const QuotationList = () => {
                   onClick={() => navigate(`/cotizaciones/${q.id}`)}
                 >
                   <td className="px-4 py-3">
-                    <span className="text-[13px] font-medium text-text-muted tabular-nums">
+                    <span className="text-sm font-medium text-text-muted tabular-nums">
                       {q.consecutivo ? `SP-${q.consecutivo}` : `#Q-${q.id.substring(0, 6).toUpperCase()}`}
                     </span>
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex flex-col">
                       <span className="font-semibold text-text-dark text-sm">{q.nombre_evento}</span>
-                      <span className="text-[13px] text-text-muted mt-0.5">{toTitleCase(q.client.razon_social)}</span>
+                      <span className="text-sm text-text-muted mt-0.5">{toTitleCase(q.client.razon_social)}</span>
                     </div>
                   </td>
                   <td className="px-4 py-3">
@@ -341,12 +341,12 @@ const QuotationList = () => {
                          size={28}
                          title={toTitleCase(q.consultant?.nombre) || 'Sistema'}
                        />
-                       <span className="text-[13px] text-text-dark">{toTitleCase(q.consultant?.nombre) || 'SISTEMA'}</span>
+                       <span className="text-sm text-text-dark">{toTitleCase(q.consultant?.nombre) || 'SISTEMA'}</span>
                     </div>
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex flex-col">
-                      <span className="text-text-dark text-[13px]">
+                      <span className="text-text-dark text-sm">
                         {q.evento_inicio ? new Date(q.evento_inicio).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' }) : 'PEND'} - {q.evento_fin ? new Date(q.evento_fin).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' }) : 'PEND'}
                       </span>
                       <span className="text-xs text-text-muted">{q.evento_inicio ? new Date(q.evento_inicio).getFullYear() : '-'}</span>

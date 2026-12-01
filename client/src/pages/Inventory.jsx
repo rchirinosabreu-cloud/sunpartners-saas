@@ -208,7 +208,7 @@ const Inventory = () => {
                 <th className="font-medium text-xs  text-zinc-500 px-3 py-3 w-[60px]"></th>
               </tr>
             </thead>
-            <tbody className="text-[13px]">
+            <tbody className="text-sm">
               {loading ? (
                 <tr><td colSpan="11" className="p-8 text-center text-zinc-500 font-body animate-pulse">Consultando motor de inventario...</td></tr>
               ) : filteredItems.length === 0 ? (
@@ -275,28 +275,28 @@ const Inventory = () => {
 
             <form onSubmit={handleSubmit} className="flex-1 overflow-auto p-6 flex flex-col gap-5">
               <div className="flex flex-col gap-1.5">
-                <label className="text-[13px] font-medium text-zinc-600">Nombre del Artículo *</label>
+                <label className="text-sm font-medium text-zinc-600">Nombre del Artículo *</label>
                 <input required name="nombre" value={formData.nombre} onChange={handleInputChange} className="h-9 px-3 border border-zinc-200 rounded focus:border-primary transition-colors" />
               </div>
 
               <div className="grid grid-cols-3 gap-4">
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[13px] font-medium text-zinc-600">Clase A (VIP) *</label>
+                  <label className="text-sm font-medium text-zinc-600">Clase A (VIP) *</label>
                   <input required type="number" name="claseA" value={formData.claseA} onChange={handleInputChange} className="h-9 px-3 border border-zinc-200 rounded focus:border-primary" />
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[13px] font-medium text-zinc-600">Clase B (OP) *</label>
+                  <label className="text-sm font-medium text-zinc-600">Clase B (OP) *</label>
                   <input required type="number" name="claseB" value={formData.claseB} onChange={handleInputChange} className="h-9 px-3 border border-zinc-200 rounded focus:border-primary" />
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[13px] font-medium text-zinc-600">Clase C (Taller) *</label>
+                  <label className="text-sm font-medium text-zinc-600">Clase C (Taller) *</label>
                   <input required type="number" name="claseC" value={formData.claseC} onChange={handleInputChange} className="h-9 px-3 border border-zinc-200 rounded focus:border-primary" />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[13px] font-medium text-zinc-600">Estado Operacional *</label>
+                  <label className="text-sm font-medium text-zinc-600">Estado Operacional *</label>
                   <select name="estado" value={formData.estado} onChange={handleInputChange} className="h-9 px-2 border border-zinc-200 rounded focus:border-primary bg-white  text-xs font-bold">
                     <option value="ACTIVO">ACTIVO</option>
                     <option value="MANTENIMIENTO">MANTENIMIENTO</option>
@@ -304,13 +304,13 @@ const Inventory = () => {
                   </select>
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[13px] font-medium text-zinc-600">Bodega *</label>
+                  <label className="text-sm font-medium text-zinc-600">Bodega *</label>
                   <select name="bodega" value={formData.bodega} onChange={handleInputChange} className="h-9 px-2 border border-zinc-200 rounded focus:border-primary bg-white  text-xs">
                     {BodegaEnum.map(b => <option key={b} value={b}>{b}</option>)}
                   </select>
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[13px] font-medium text-zinc-600">Sección *</label>
+                  <label className="text-sm font-medium text-zinc-600">Sección *</label>
                   <select name="seccion" value={formData.seccion} onChange={handleInputChange} className="h-9 px-2 border border-zinc-200 rounded focus:border-primary bg-white  text-xs">
                     {SeccionEnum.map(s => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}
                   </select>
@@ -318,18 +318,18 @@ const Inventory = () => {
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-[13px] font-medium text-zinc-600">Valor Unitario ($) *</label>
+                <label className="text-sm font-medium text-zinc-600">Valor Unitario ($) *</label>
                 <input required type="number" name="vlrUnitario" value={formData.vlrUnitario} onChange={handleInputChange} className="h-9 px-3 border border-zinc-200 rounded focus:border-primary" />
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-[13px] font-medium text-zinc-600">Observaciones</label>
+                <label className="text-sm font-medium text-zinc-600">Observaciones</label>
                 <textarea name="observaciones" value={formData.observaciones} onChange={handleInputChange} rows="3" className="p-3 border border-zinc-200 rounded focus:border-primary resize-none"></textarea>
               </div>
 
               {/* Summary Area */}
               <div className="mt-4 p-4 bg-primary rounded border border-zinc-800 flex flex-col gap-2 shadow-none">
-                <div className="flex justify-between text-zinc-500 text-[13px]">
+                <div className="flex justify-between text-zinc-500 text-sm">
                   <span>Existencia Total:</span>
                   <span className="text-white font-medium">{existenciaTotal} uds</span>
                 </div>
