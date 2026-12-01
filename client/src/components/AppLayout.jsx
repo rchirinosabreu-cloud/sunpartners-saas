@@ -1,7 +1,8 @@
-import { useState, useEffect, useMemo } from 'react';
-import { NavLink, useNavigate, Outlet, useLocation, useParams } from 'react-router-dom';
+import { useState, useEffect, useMemo, Suspense } from 'react';
+import { NavLink, useNavigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { can } from '../lib/permissions';
+import ErrorBoundary from './ErrorBoundary';
 import axios from 'axios';
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
@@ -222,7 +223,12 @@ const AppLayout = () => {
         {/* Scrollable Content */}
         <div className="flex-1 overflow-y-auto flex flex-col">
           <div className="flex-1">
-            <Outlet />
+            {/* El menú se queda en su sitio mientras la pantalla se descarga o si falla. */}
+            <ErrorBoundary resetKey={location.pathname}>
+              <Suspense fallback={<div className="flex-1 flex items-center justify-center p-8 text-zinc-400 font-body" role="status">Cargando…</div>}>
+                <Outlet />
+              </Suspense>
+            </ErrorBoundary>
           </div>
           {/* Corporate Footer (v22.0: Ultra-minimalist) */}
           <footer className="py-6 text-center border-t border-zinc-50 bg-white/10 shrink-0">

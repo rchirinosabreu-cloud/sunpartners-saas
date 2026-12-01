@@ -51,7 +51,7 @@ const PublicQuotation = () => {
     formData.append('sendByEmail', sendByEmail);
 
     try {
-      const res = await axios.post(`/api/quotations/public/${hash}/formalize`, formData, {
+      await axios.post(`/api/quotations/public/${hash}/formalize`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
         timeout: 20000
       });

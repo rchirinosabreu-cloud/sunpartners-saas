@@ -1,19 +1,13 @@
 const prisma = require('../db');
 const { hasPermission } = require('../permissions');
 const crypto = require('crypto');
-const { PutObjectCommand } = require('@aws-sdk/client-s3');
-const { s3Client, BUCKET_NAME, getSignedUrlHelper } = require('../utils/s3Client');
+const { getSignedUrlHelper } = require('../utils/s3Client');
 const { calculateLineTotal, calculateTotals, isSubmittedCollection } = require('../utils/quotationUtils');
+// Las rutas del portal público viven en quotationPublicController.js; la disponibilidad de bodega, en utils/quotationAvailability.js.
+const { includeAll } = require('../utils/quotationInclude');
+const { checkAvailability } = require('../utils/quotationAvailability');
+const { contactIdOrNull } = require('../utils/quotationInput');
 
-const includeAll = {
-  client: { include: { contacts: true } },
-  clientContact: true,
-  consultant: { select: { id: true, nombre: true, email: true, fotoPerfilUrl: true } },
-  items: { include: { inventory: { include: { compositions: { include: { warehouseItem: true, componentCatalogItem: true } } } }, compositions: { include: { warehouseItem: true, componentCatalogItem: true } } } },
-  services: true,
-  planning: true,
-  logs: { include: { user: true }, orderBy: { createdAt: 'desc' } }
-};
 
 exports.getAll = async (req, res) => {
   try {
@@ -56,74 +50,6 @@ exports.getAll = async (req, res) => {
     }));
 
     res.json(quotationsWithUrls);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-};
-
-exports.formalizeByHash = async (req, res) => {
-  try {
-    const { hash } = req.params;
-    const { sendByEmail } = req.body;
-    const file = req.file;
-
-    if (!file && sendByEmail !== 'true') {
-      return res.status(400).json({ error: 'Debes cargar el archivo o seleccionar envío por correo.' });
-    }
-
-    const quotation = await prisma.quotation.findUnique({
-      where: { secureHash: hash },
-      include: { client: true }
-    });
-
-    if (!quotation) return res.status(404).json({ error: 'Cotización no encontrada' });
-
-    let purchaseOrderUrl = null;
-    let purchaseOrderKey = null;
-    let newStatus = 'ACCEPTED_PENDING_OC';
-    let logMessage = 'El cliente confirmó la propuesta. Quedó pendiente el envío de la OC por correo.';
-
-    if (file) {
-      // v34.1: Upload to Railway S3 Bucket (spacious-basketcase)
-      const key = `purchase_orders/${Date.now()}_${file.originalname}`;
-
-      await s3Client.send(new PutObjectCommand({
-        Bucket: BUCKET_NAME,
-        Key: key,
-        Body: file.buffer,
-        ContentType: file.mimetype
-      }));
-
-      purchaseOrderKey = key;
-      purchaseOrderUrl = `${(process.env.AWS_ENDPOINT_URL || 'https://t3.storageapi.dev').replace(/\/$/, '')}/${BUCKET_NAME}/${key}`;
-      newStatus = 'APROBADA';
-      logMessage = 'El cliente aceptó la propuesta y cargó la Orden de Compra. Estado confirmado como APROBADA.';
-    }
-
-    const updated = await prisma.quotation.update({
-      where: { id: quotation.id },
-      data: {
-        estado: newStatus,
-        purchaseOrderUrl,
-        purchaseOrderKey,
-        logs: {
-          create: {
-            message: logMessage
-          }
-        }
-      }
-    });
-
-    // Lógica de Notificación (Mock)
-    console.log(`[EMAIL NOTIFICATION] ¡Actualización de Propuesta! El cliente ${quotation.client.razon_social} ha ${file ? 'subido la OC' : 'confirmado envío por correo'} para la cotización #Q-${quotation.id.substring(0,6).toUpperCase()}. Nuevo estado: ${newStatus}`);
-
-    res.json({
-      message: file
-        ? 'Orden de Compra cargada con éxito. Su propuesta ha sido aprobada.'
-        : 'Propuesta confirmada. Quedamos a la espera de tu documento por correo.',
-      status: newStatus,
-      purchaseOrderUrl
-    });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -278,7 +204,7 @@ exports.create = async (req, res) => {
           return await tx.quotation.create({
             data: {
               clientId,
-              clientContactId,
+              clientContactId: contactIdOrNull(clientContactId),
               contactName,
               contactEmail,
               contactPhone,
@@ -455,7 +381,7 @@ exports.update = async (req, res) => {
         // 2. Data Sanitization (convert '' to null for FKs)
         const updateData = {
             clientId,
-            clientContactId: (clientContactId === '' || clientContactId === undefined) ? null : clientContactId,
+            clientContactId: contactIdOrNull(clientContactId),
             contactName,
             contactEmail,
             contactPhone,
@@ -570,91 +496,6 @@ exports.generateSecureLink = async (req, res) => {
   }
 };
 
-exports.getByHash = async (req, res) => {
-  try {
-    const { hash } = req.params;
-    const quotation = await prisma.quotation.findUnique({
-      where: { secureHash: hash },
-      include: includeAll
-    });
-
-    if (!quotation) return res.status(404).json({ error: 'Cotización no válida o expirada' });
-
-    // v60.9.1: Auto-detection of legacy corruption
-    const materialsCount = Array.isArray(quotation.planning?.materiales) ? quotation.planning.materiales.length : 0;
-    const isLegacyCorrupted = ['APROBADA', 'ENVIADA', 'EJECUCION'].includes(quotation.estado) &&
-                              quotation.items.length === 0 &&
-                              materialsCount > 0;
-
-    res.json({ ...quotation, isLegacyCorrupted });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-};
-
-exports.approveByHash = async (req, res) => {
-  try {
-    const { hash } = req.params;
-    const quotation = await prisma.quotation.findUnique({ where: { secureHash: hash }, include: { items: true } });
-
-    if (!quotation) return res.status(404).json({ error: 'Cotización no encontrada' });
-
-    const conflict = await checkAvailability(quotation.id);
-    if (conflict) {
-      return res.status(400).json({
-        error: 'Disponibilidad Limitada',
-        details: 'Lo sentimos, algunos elementos de esta propuesta ya no cuentan con stock suficiente para las fechas seleccionadas. Por favor, solicite una revisión para ajustar el equipamiento.'
-      });
-    }
-
-    const updated = await prisma.quotation.update({
-      where: { id: quotation.id },
-      data: {
-        estado: 'APROBADA',
-        logs: {
-          create: {
-            message: 'Cotización APROBADA por el cliente vía portal público'
-          }
-        }
-      }
-    });
-
-    res.json({ message: 'Cotización aprobada con éxito', status: 'APROBADA' });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-};
-
-exports.rejectByHash = async (req, res) => {
-  try {
-    const { hash } = req.params;
-    const { rejectionType, rejectionReason } = req.body;
-
-    if (!rejectionType) return res.status(400).json({ error: 'El motivo de rechazo es obligatorio' });
-
-    const quotation = await prisma.quotation.findUnique({ where: { secureHash: hash } });
-    if (!quotation) return res.status(404).json({ error: 'Cotización no encontrada' });
-
-    const updated = await prisma.quotation.update({
-      where: { id: quotation.id },
-      data: {
-        estado: 'REVISION_SOLICITADA',
-        rejectionType,
-        rejectionReason,
-        logs: {
-          create: {
-            message: `Cliente solicitó revisión. Motivo: ${rejectionType}. Detalle: ${rejectionReason || 'Ninguno'}`
-          }
-        }
-      }
-    });
-
-    res.json({ message: 'Solicitud de revisión enviada', status: 'REVISION_SOLICITADA' });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-};
-
 exports.updateStatus = async (req, res) => {
   try {
     const { estado, details, force } = req.body;
@@ -738,135 +579,6 @@ exports.upsertPlanning = async (req, res) => {
     res.status(500).json({ error: error.message });
   }
 };
-
-async function resolveWarehouseRequirements(items) {
-  const requirements = {};
-
-  async function resolve(entity, multiplier, visited) {
-    // entity can be a QuotationItem, a Composition, or an Inventory_Commercial
-
-    // 1. Check if it's a direct warehouse link
-    if (entity.warehouseItemId) {
-      const qty = (entity.quantity || 1) * multiplier;
-      requirements[entity.warehouseItemId] = (requirements[entity.warehouseItemId] || 0) + qty;
-      return;
-    }
-
-    // 2. Check for local compositions (One-shot or overridden)
-    // IMPORTANT: If it's a QuotationItem and has compositions, we use those INSTEAD of the catalog recipe.
-    if (entity.compositions && entity.compositions.length > 0) {
-      for (const comp of entity.compositions) {
-        await resolve(comp, (entity.cantidad || entity.quantity || 1) * multiplier, visited);
-      }
-      return; // Stop here if we used local overrides
-    }
-
-    // 3. Check if it points to a catalog item (either via inventoryId or componentCatalogItemId)
-    const catalogId = entity.inventoryId || entity.componentCatalogItemId;
-    if (catalogId) {
-      if (visited.has(catalogId)) return; // Prevent infinite loops
-      visited.add(catalogId);
-
-      const catalogItem = await prisma.inventory_Commercial.findUnique({
-        where: { id: catalogId },
-        include: { compositions: true }
-      });
-
-      if (catalogItem && !catalogItem.isExternal) {
-        if (catalogItem.compositions && catalogItem.compositions.length > 0) {
-          for (const comp of catalogItem.compositions) {
-            await resolve(comp, (entity.cantidad || entity.quantity || 1) * multiplier, visited);
-          }
-        } else if (catalogItem.bodegaId) {
-          const qty = (entity.cantidad || entity.quantity || 1) * multiplier;
-          requirements[catalogItem.bodegaId] = (requirements[catalogItem.bodegaId] || 0) + qty;
-        }
-      }
-      visited.delete(catalogId);
-      return;
-    }
-  }
-
-  for (const item of items) {
-    if (item.isExternal) continue;
-    await resolve(item, 1, new Set());
-  }
-
-  return requirements;
-}
-
-async function checkAvailability(quotationId) {
-  const q = await prisma.quotation.findUnique({
-    where: { id: quotationId },
-    include: {
-      items: {
-        include: {
-          compositions: true,
-          inventory: { include: { compositions: true } }
-        }
-      }
-    }
-  });
-
-  const start = q.montaje_inicio;
-  const end = q.desmontaje_fin;
-
-  const overlaps = await prisma.quotation.findMany({
-    where: {
-      id: { not: quotationId },
-      estado: { in: ['APROBADA', 'EJECUCION', 'CONFIRMED'] },
-      archivedAt: null,
-      OR: [
-        { montaje_inicio: { lte: end }, desmontaje_fin: { gte: start } }
-      ]
-    },
-    include: {
-      items: {
-        include: {
-          compositions: true,
-          inventory: { include: { compositions: true } }
-        }
-      }
-    }
-  });
-
-  // Calculate committed stock by Warehouse Item
-  const committed = {};
-  for (const overlap of overlaps) {
-    const reqs = await resolveWarehouseRequirements(overlap.items);
-    for (const [id, qty] of Object.entries(reqs)) {
-      committed[id] = (committed[id] || 0) + qty;
-    }
-  }
-
-  // Check requirements for current quotation
-  const needed = await resolveWarehouseRequirements(q.items);
-  const conflicts = [];
-
-  for (const [warehouseId, neededQty] of Object.entries(needed)) {
-    const warehouseItem = await prisma.inventory_Bodega.findUnique({ where: { id: warehouseId } });
-    const totalStock = (warehouseItem.claseA || 0) + (warehouseItem.claseB || 0);
-    const alreadyCommitted = committed[warehouseId] || 0;
-
-    if (alreadyCommitted + neededQty > totalStock) {
-      // v69.0: Differentiate between Physical Stock Deficit and Overlap Conflict
-      const motivo = neededQty > totalStock
-        ? "Déficit físico en bodega"
-        : "Conflicto por cruce de fechas";
-
-      conflicts.push({
-        inventoryItemId: warehouseId,
-        productName: warehouseItem.nombre,
-        available: totalStock - alreadyCommitted,
-        needed: neededQty,
-        deficit: (alreadyCommitted + neededQty) - totalStock,
-        motivo
-      });
-    }
-  }
-
-  return conflicts.length > 0 ? conflicts : null;
-}
 
 exports.checkAvailabilityEndpoint = async (req, res) => {
     try {

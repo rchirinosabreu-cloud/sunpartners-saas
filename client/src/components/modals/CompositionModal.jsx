@@ -6,14 +6,13 @@ import { matchesSearch } from '../../utils/formatters';
 const CompositionModal = ({ isOpen, onClose, onSave, initialData = null, title = "Crear composición" }) => {
   const [nombre, setNombre] = useState('');
   const [items, setItems] = useState([]);
-  const [isComposition, setIsComposition] = useState(true);
+  const [, setIsComposition] = useState(true);
   const [saveToCatalog, setSaveToCatalog] = useState(false);
   const [precio1erDia, setPrecio1erDia] = useState(0);
   const [precioDiaAdic, setPrecioDiaAdic] = useState(0);
   const [catalogInventory, setCatalogInventory] = useState([]);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => {

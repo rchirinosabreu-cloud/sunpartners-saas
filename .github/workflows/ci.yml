@@ -52,4 +52,6 @@ jobs:
       # Si alguien cambia schema.prisma sin crear su migración, esto falla.
       - run: npm run db:check
       - run: npm test
+      # Revisión de estilo del cliente: ningún error; los avisos no frenan.
+      - run: npm run lint
       - run: npm run build

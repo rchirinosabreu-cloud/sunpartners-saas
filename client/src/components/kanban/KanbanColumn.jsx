@@ -1,7 +1,6 @@
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import KanbanCard from './KanbanCard';
-import { motion } from 'framer-motion';
 
 const KanbanColumn = ({ id, title, tasks, onCardClick, activeId }) => {
   const { setNodeRef, isOver } = useDroppable({ id });

@@ -16,7 +16,7 @@ const ROLE_HINTS = {
 const TeamSettings = () => {
   const { user: currentUser } = useAuth();
   const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
@@ -30,7 +30,6 @@ const TeamSettings = () => {
   const [permissions, setPermissions] = useState({});
 
   const isAdmin = currentUser?.role === 'ADMIN';
-  const isMasterAdmin = currentUser?.email === 'admin@sunpartners.com' || currentUser?.username === 'admin';
 
   const fetchUsers = async () => {
     try {

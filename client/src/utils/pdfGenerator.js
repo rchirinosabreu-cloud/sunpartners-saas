@@ -158,9 +158,6 @@ export const generateQuotationPDF = (quotation) => {
   const tableData = [
     ...(quotation?.items || []).map(item => {
       const name = item.customName || item.inventory?.nombre_comercial || 'Ítem Personalizado';
-      // v18.0: Clean description (no classes, no quality standards)
-      let description = `${name}\n(${item.cantidad} UNIDADES X ${item.dias} DÍAS)`;
-
       // Dynamic Composition inclusions (v49.3: Simplified and styled via content styling if possible)
       let breakdown = '';
       if (item.description) {
@@ -214,12 +211,6 @@ export const generateQuotationPDF = (quotation) => {
       fontSize: 8,
       textColor: [63, 63, 70],
       cellPadding: 5
-    },
-    didDrawCell: (data) => {
-      if (data.section === 'body') {
-        doc.setDrawColor(244, 244, 245);
-        doc.line(data.cell.x, data.cell.y + data.cell.height, data.cell.x + data.cell.width, data.cell.y + data.cell.height);
-      }
     },
     willDrawCell: (data) => {
       // v49.3: Discretely style the breakdown line if it exists
@@ -371,7 +362,9 @@ export const generatePlannerPDF = (quotation, type = 'ROUTER', overrides = {}) =
   const logoUrl = '/logo_sp.png';
   try {
     doc.addImage(logoUrl, 'JPEG', 15, 10, 50, 20, undefined, 'FAST');
-  } catch (e) {}
+  } catch {
+    // Sin logo el PDF se genera igual.
+  }
 
   doc.setTextColor(113, 113, 122);
   doc.setFontSize(7);
@@ -629,7 +622,6 @@ export const generatePlannerPDF = (quotation, type = 'ROUTER', overrides = {}) =
     doc.text(values[i] || '', sigX[i], currentY + 12);
   });
 
-  const eventNameSafe = (quotation.nombre_evento || 'Evento').replace(/\s+/g, '_');
   const fileName = isReport ? `SS-${quotation.consecutivo || 'REF'}.pdf` : `REM-SS-${quotation.consecutivo || 'REF'}.pdf`;
   doc.save(fileName);
 };
