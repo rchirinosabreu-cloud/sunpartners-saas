@@ -20,6 +20,22 @@ jobs:
     name: Build and Test
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Una base PostgreSQL real y vacía: sobre ella se aplican las migraciones en cada cambio.
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: eventsuite_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:ci@localhost:5432/eventsuite_ci
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -31,5 +47,9 @@ jobs:
       - run: npm run health:check
       # Ninguna vulnerabilidad alta o crítica en lo que corre en producción.
       - run: npm audit --omit=dev --audit-level=high
+      # Las migraciones se aplican desde cero sobre la base real, con el mismo paso que usa el despliegue.
+      - run: npm run db:deploy
+      # Si alguien cambia schema.prisma sin crear su migración, esto falla.
+      - run: npm run db:check
       - run: npm test
       - run: npm run build

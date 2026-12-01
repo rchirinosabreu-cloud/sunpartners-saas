@@ -31,36 +31,9 @@ Ultimo deployment observado:
 
 ## Build y start actuales
 
-Archivo: `nixpacks.toml`
+Railway construye con Railpack: `npm install`, `npm run build` y arranca con `npm start`. El archivo `nixpacks.toml` no se leía y se eliminó.
 
-Build/install:
-
-```bash
-npm install && npx prisma generate --schema=server/prisma/schema.prisma
-```
-
-Start:
-
-```bash
-npx prisma db push --schema=server/prisma/schema.prisma --accept-data-loss && node server/src/app.js
-```
-
-## Advertencia Prisma
-
-El comando actual de start usa `db push --accept-data-loss`. Eso puede ser riesgoso en produccion porque permite cambios destructivos en la base de datos.
-
-Flujo recomendado para una fase posterior:
-
-```bash
-npx prisma migrate deploy --schema=server/prisma/schema.prisma && node server/src/app.js
-```
-
-Ese cambio debe hacerse solo despues de:
-
-- revisar migraciones existentes;
-- confirmar backup;
-- probar deploy;
-- definir rollback.
+`npm start` aplica primero las migraciones pendientes (`npm run db:deploy`) y después levanta el servidor. Nunca usa `db push`. Detalle en `docs/PRISMA.md`.
 
 ## Publicar cambios
 

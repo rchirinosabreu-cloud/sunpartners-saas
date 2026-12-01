@@ -79,12 +79,7 @@ Ver variables por nombre desde dashboard o CLI. Evitar copiar secretos a chats o
 
 Railway esta conectado a GitHub y despliega automaticamente desde `main`.
 
-## Riesgo actual
+## Migraciones
 
-El start command actual ejecuta:
+`npm start` aplica las migraciones pendientes con `prisma migrate deploy` antes de levantar el servidor. Ver `docs/PRISMA.md`.
 
-```bash
-prisma db push --accept-data-loss
-```
-
-Debe reemplazarse por `prisma migrate deploy` en una fase posterior, con backup y pruebas.

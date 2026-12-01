@@ -93,4 +93,4 @@ Si cambias `server/prisma/schema.prisma`:
 crear migracion -> probar -> commit -> push -> Railway aplica migraciones
 ```
 
-Nota: el despliegue actual todavia usa `prisma db push --accept-data-loss` en `nixpacks.toml`. Eso esta documentado como riesgo tecnico y debe corregirse en una fase posterior con backup y validacion.
+Al desplegar, `npm start` aplica las migraciones pendientes antes de arrancar. Detalle en `docs/PRISMA.md`.

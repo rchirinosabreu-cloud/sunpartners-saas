@@ -2,24 +2,9 @@
 
 ## Criticos
 
-### `prisma db push --accept-data-loss` en produccion
+### `prisma db push --accept-data-loss` en produccion (resuelto el 1 de diciembre de 2026)
 
-Archivo:
-
-```text
-nixpacks.toml
-```
-
-Riesgo:
-
-- puede alterar schema en cada arranque;
-- puede aceptar perdida de datos;
-- no deja el mismo control historico que migraciones versionadas.
-
-Recomendacion:
-
-- cambiar a `prisma migrate deploy` en FASE 5;
-- hacerlo solo con backup y validacion.
+El despliegue ya no usa `db push`. Los cambios de la base van en migraciones con version y se aplican con `prisma migrate deploy` antes de arrancar. Ver `docs/PRISMA.md`.
 
 ### Desarrollo local contra produccion
 
@@ -42,7 +27,7 @@ Problemas detectados:
 
 ### Build de produccion poco explicito
 
-`nixpacks.toml` no declara claramente `npm run build`. Express espera `client/dist` en produccion.
+Railway (Railpack) corre `npm run build` antes de arrancar. Express espera `client/dist` en produccion.
 
 ### Bootstrap con mutaciones de datos
 
