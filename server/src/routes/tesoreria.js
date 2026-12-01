@@ -33,6 +33,10 @@ router.get('/informes/resultados', authMiddleware, puede, ruta((req) => informes
 router.get('/informes/balance', authMiddleware, puede, ruta(() => informes.balancePrueba()));
 router.get('/informes/retiros', authMiddleware, puede, ruta(() => informes.retiros()));
 router.get('/informes/salud', authMiddleware, puede, ruta(() => informes.salud()));
+router.get('/eventos/:id/cierre', authMiddleware, puede, ruta((req) => tesoreria.chequeoCierre(req.params.id)));
+router.post('/eventos/:id/cerrar', authMiddleware, puede, ruta((req) => tesoreria.cerrarOrden(req.params.id, req.body || {})));
+router.post('/eventos/:id/reabrir', authMiddleware, puede, ruta((req) => tesoreria.reabrirOrden(req.params.id)));
+router.get('/depositos', authMiddleware, puede, ruta(() => tesoreria.depositos()));
 router.get('/eventos', authMiddleware, puede, ruta(() => tesoreria.eventos()));
 router.get('/cartera/:lado', authMiddleware, puede, ruta((req) => tesoreria.cartera(req.params.lado === 'pagar' ? 'pagar' : 'cobrar')));
 router.get('/cuentas/:codigo/movimientos', authMiddleware, puede, ruta((req) => tesoreria.movimientosCuenta(req.params.codigo)));

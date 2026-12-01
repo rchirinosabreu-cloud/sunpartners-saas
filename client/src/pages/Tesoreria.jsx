@@ -119,7 +119,7 @@ const DetalleDocumento = ({ doc, cuentas, onClose, onChanged, onEditar }) => {
   );
 };
 
-const Cartera = ({ lado, datos, onAbrir }) => {
+const Cartera = ({ lado, datos, onAbrir, depositos = [] }) => {
   if (!datos) return <p className="ui-table-empty">Cargando…</p>;
   const { filas, favor, totales } = datos;
   const cobrar = lado === 'cobrar';
@@ -150,6 +150,21 @@ const Cartera = ({ lado, datos, onAbrir }) => {
           </tbody>
         </table>
       </div>
+      {!cobrar && depositos.length > 0 && (
+        <>
+          <h3 className="ui-section-title mt-8 mb-3">Depósitos de terceros (custodia y garantías)</h3>
+          <div className="ui-table-wrap">
+            <table className="ui-table">
+              <thead><tr><th>Tercero</th><th className="ui-cell-num">En custodia</th><th className="ui-cell-num">Garantías</th><th className="ui-cell-num">Total que se le debe</th></tr></thead>
+              <tbody>{depositos.map((d) => (
+                <tr key={d.terceroId || 'sin'} className="cursor-pointer" onClick={() => d.terceroId && onAbrir(d.terceroId)}>
+                  <td className="ui-cell-strong">{toTitleCase(d.nombre)}</td><td className="ui-cell-num">{d.custodia ? dinero(d.custodia) : ''}</td><td className="ui-cell-num">{d.garantias ? dinero(d.garantias) : ''}</td><td className="ui-cell-num ui-cell-strong">{dinero(d.total)}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+        </>
+      )}
       {favor.length > 0 && (
         <>
           <h3 className="ui-section-title mt-8 mb-3">{cobrar ? 'Saldos a favor del cliente (bonos por redimir)' : 'Pagado de más a proveedores'}</h3>
@@ -214,9 +229,62 @@ const ExtractoTercero = ({ terceroId, onClose, onDocumento }) => {
   );
 };
 
-const ESTADOS_EVENTO = { CONTRATADO: 'info', 'EN PRODUCCIÓN': 'warn' };
+const ESTADOS_EVENTO = { CONTRATADO: 'info', 'EN PRODUCCIÓN': 'warn', CERRADO: 'off' };
 
-const Eventos = ({ datos, busqueda, onDocumento }) => {
+// Cerrar un evento es declarar que se revisó: dos puntos bloquean y tres se confirman a mano.
+const CierreOrden = ({ eventoId, onClose, onChanged }) => {
+  const [datos, setDatos] = useState(null);
+  const [numero, setNumero] = useState('');
+  const [confirmadas, setConfirmadas] = useState({});
+  const [error, setError] = useState('');
+  useEffect(() => { api(`eventos/${eventoId}/cierre`).then((d) => { setDatos(d); setNumero(d.evento.numeroFactura || ''); }); }, [eventoId]);
+  const enviar = async (accion, cuerpo) => {
+    setError('');
+    try {
+      await axios.post(`/api/tesoreria/eventos/${eventoId}/${accion}`, cuerpo, { withCredentials: true });
+      onChanged();
+    } catch (fallo) {
+      setError(fallo.response?.data?.error || 'No se pudo completar.');
+    }
+  };
+  const cerrado = datos?.evento.cerrado;
+  return (
+    <Dialog onClose={onClose} title={datos ? `${cerrado ? 'Evento cerrado' : 'Cerrar evento'} ${datos.evento.consecutivo}` : 'Cargando…'} subtitle={datos?.evento.nombre} icon="fact_check" size="md"
+      footer={datos && (
+        <>
+          {error && <p className="mr-auto text-sm font-semibold text-brand-alert" role="alert">{error}</p>}
+          <button type="button" className="ui-btn ui-btn-secondary" onClick={onClose}>Cancelar</button>
+          {cerrado
+            ? <button type="button" className="ui-btn ui-btn-primary" onClick={() => enviar('reabrir', {})}>Reabrir evento</button>
+            : <button type="button" className="ui-btn ui-btn-primary" data-testid="tes-cerrar" onClick={() => enviar('cerrar', { numeroFactura: numero, confirmaciones: confirmadas })}>Cerrar evento</button>}
+        </>
+      )}>
+      {!datos && <p className="ui-table-empty">Revisando…</p>}
+      <ul className="space-y-3">
+        {datos?.puntos.filter((p) => p.aplica !== false).map((p) => (
+          <li key={p.clave} className="flex items-start gap-3 rounded-lg border border-border-color p-3">
+            <span className={`material-symbols-outlined ${p.ok ? 'text-primary' : 'text-brand-alert'}`}>{p.ok ? 'check_circle' : p.clase === 'bloqueante' ? 'block' : 'error'}</span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-text-dark">{p.nombre}{p.valor > 0 ? ` · ${dinero(p.valor)}` : ''}</p>
+              {p.clave === 'numero' && !cerrado
+                ? <input className="ui-input mt-2" placeholder="Número de la factura" value={numero} onChange={(e) => setNumero(e.target.value)} />
+                : p.ok || p.clase === 'bloqueante' || cerrado
+                  ? <p className="text-sm text-text-muted">{p.mensaje}</p>
+                  : (
+                    <label className="mt-1 flex items-center gap-2 text-sm text-text-dark">
+                      <input type="checkbox" checked={confirmadas[p.clave] === true} onChange={(e) => setConfirmadas({ ...confirmadas, [p.clave]: e.target.checked })} />
+                      {p.mensaje}
+                    </label>
+                  )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Dialog>
+  );
+};
+
+const Eventos = ({ datos, busqueda, onDocumento, onCierre }) => {
   const [estado, setEstado] = useState('');
   const [pagina, setPagina] = useState(1);
   if (!datos) return <p className="ui-table-empty">Cargando…</p>;
@@ -226,6 +294,15 @@ const Eventos = ({ datos, busqueda, onDocumento }) => {
   const t = datos.totales;
   return (
     <>
+      {datos.sinCerrar > 0 && (
+        <div className="ui-card mb-4 flex items-center gap-3 p-4">
+          <span className="text-xl font-semibold text-brand-alert tabular-nums">{datos.sinCerrar}</span>
+          <div>
+            <p className="text-sm font-semibold text-text-dark">eventos sin cerrar de meses anteriores</p>
+            <p className="text-xs text-text-muted">El cierre de mes exige revisarlos. Fíltralos por estado para verlos.</p>
+          </div>
+        </div>
+      )}
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Tarjeta titulo="Eventos" valor={t.eventos} />
         <Tarjeta titulo="Ingresos" valor={dinero(t.ingreso)} />
@@ -238,6 +315,7 @@ const Eventos = ({ datos, busqueda, onDocumento }) => {
           <option value="">Todos los estados</option>
           <option value="CONTRATADO">Contratado</option>
           <option value="EN PRODUCCIÓN">En producción</option>
+          <option value="CERRADO">Cerrado</option>
         </select></div>
       <div className="ui-table-wrap">
         <table className="ui-table ui-table-dense">
@@ -261,6 +339,7 @@ const Eventos = ({ datos, busqueda, onDocumento }) => {
                   <div className="flex justify-end gap-1">
                     {!f.facturado && <button type="button" className="ui-icon-btn" title="Registrar la factura de venta" onClick={() => onDocumento({ tipo: 'FV', quotationId: f.id, terceroId: f.clienteId, subtotal: String(f.cotizado || '') })}><span className="material-symbols-outlined">request_quote</span></button>}
                     <button type="button" className="ui-icon-btn" title="Registrar un costo del evento" onClick={() => onDocumento({ tipo: 'FC', quotationId: f.id })}><span className="material-symbols-outlined">add_shopping_cart</span></button>
+                    <button type="button" className="ui-icon-btn" title={f.estado === 'CERRADO' ? 'Ver cierre o reabrir' : 'Cerrar evento'} data-testid="tes-cierre" onClick={() => onCierre(f.id)}><span className="material-symbols-outlined">{f.estado === 'CERRADO' ? 'lock' : 'fact_check'}</span></button>
                     {f.cartera > 0 && <button type="button" className="ui-icon-btn" title="Registrar recaudo" onClick={() => onDocumento({ tipo: 'CI', quotationId: f.id, terceroId: f.clienteId, total: String(f.cartera) })}><span className="material-symbols-outlined">payments</span></button>}
                   </div>
                 </td>
@@ -366,22 +445,23 @@ const PAPELES = [['esCliente', 'Cliente'], ['esProveedor', 'Proveedor'], ['esVen
 
 const Tesoreria = () => {
   const [pestana, setPestana] = useState('eventos');
-  const [datos, setDatos] = useState({ documentos: [], cuentas: [], terceros: [], ordenes: [], tipos: {}, resumen: null, cobrar: null, pagar: null, eventos: null });
+  const [datos, setDatos] = useState({ documentos: [], cuentas: [], terceros: [], ordenes: [], tipos: {}, resumen: null, cobrar: null, pagar: null, eventos: null, depositos: [] });
   const [cargando, setCargando] = useState(true);
   const [filtros, setFiltros] = useState({ tipo: '', anio: '', mes: '', anulados: false });
   const [busqueda, setBusqueda] = useState('');
   const [pagina, setPagina] = useState(1);
   const [nuevo, setNuevo] = useState(null);
   const [extracto, setExtracto] = useState(null);
+  const [cierre, setCierre] = useState(null);
   const [abierto, setAbierto] = useState(null);
   const [nuevaCuenta, setNuevaCuenta] = useState(false);
   const [rol, setRol] = useState('');
 
   const cargar = useCallback(async () => {
-    const [documentos, cuentas, terceros, ordenes, tipos, resumen, cobrar, pagar, eventos] = await Promise.all([
-      api(`documentos?anulados=${filtros.anulados ? 'si' : 'no'}`), api('cuentas'), api('terceros'), api('ordenes'), api('tipos'), api('resumen'), api('cartera/cobrar'), api('cartera/pagar'), api('eventos')
+    const [documentos, cuentas, terceros, ordenes, tipos, resumen, cobrar, pagar, eventos, depositos] = await Promise.all([
+      api(`documentos?anulados=${filtros.anulados ? 'si' : 'no'}`), api('cuentas'), api('terceros'), api('ordenes'), api('tipos'), api('resumen'), api('cartera/cobrar'), api('cartera/pagar'), api('eventos'), api('depositos')
     ]);
-    setDatos({ documentos, cuentas, terceros, ordenes, tipos: tipos.tipos, resumen, cobrar, pagar, eventos });
+    setDatos({ documentos, cuentas, terceros, ordenes, tipos: tipos.tipos, resumen, cobrar, pagar, eventos, depositos });
     setCargando(false);
   }, [filtros.anulados]);
   useEffect(() => { cargar().catch(() => setCargando(false)); }, [cargar]);
@@ -407,6 +487,7 @@ const Tesoreria = () => {
 
   return (
     <main className="flex-1 flex flex-col h-full bg-background-light overflow-hidden font-body">
+      {cierre && <CierreOrden eventoId={cierre} onClose={() => setCierre(null)} onChanged={() => { setCierre(null); cargar(); }} />}
       {extracto && <ExtractoTercero terceroId={extracto} onClose={() => setExtracto(null)} onDocumento={(inicial) => { setExtracto(null); setNuevo({ inicial }); }} />}
       {abierto && <DetalleDocumento doc={abierto} cuentas={datos.cuentas} onClose={() => setAbierto(null)} onChanged={() => { setAbierto(null); cargar(); }} onEditar={() => { setNuevo({ inicial: formularioDe(abierto), editarId: abierto.id }); setAbierto(null); }} />}
       {nuevo && <NuevoDocumento onClose={() => setNuevo(null)} onSaved={() => { setNuevo(null); cargar(); }} cuentas={datos.cuentas} terceros={datos.terceros} ordenes={datos.ordenes} inicial={nuevo.inicial} editarId={nuevo.editarId} />}
@@ -491,9 +572,9 @@ const Tesoreria = () => {
           </>
         )}
 
-        {pestana === 'eventos' && <Eventos datos={datos.eventos} busqueda={busqueda} onDocumento={(inicial) => setNuevo({ inicial })} />}
+        {pestana === 'eventos' && <Eventos datos={datos.eventos} busqueda={busqueda} onDocumento={(inicial) => setNuevo({ inicial })} onCierre={setCierre} />}
         {pestana === 'cobrar' && <Cartera lado="cobrar" datos={datos.cobrar} onAbrir={setExtracto} />}
-        {pestana === 'pagar' && <Cartera lado="pagar" datos={datos.pagar} onAbrir={setExtracto} />}
+        {pestana === 'pagar' && <Cartera lado="pagar" datos={datos.pagar} onAbrir={setExtracto} depositos={datos.depositos} />}
         {pestana === 'bancos' && <Bancos cuentas={datos.cuentas} resumen={r} onNuevaCuenta={() => setNuevaCuenta(true)} />}
 
         {pestana === 'terceros' && (

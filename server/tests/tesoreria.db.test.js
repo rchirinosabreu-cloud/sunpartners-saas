@@ -155,6 +155,22 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     expect((await post({ tipo: 'FC', subtotal: 300, total: 300, tipoImputacion: 'proyecto' })).status).toBe(201);
     const { body } = await como(adminCookie, 'get', '/api/tesoreria/eventos');
     expect(body.filas.find((f) => f.id === cotizacion.id)).toMatchObject({ ingreso: 1000, costo: 300, resultado: 700, cartera: 1190, porPagar: 300, estado: 'EN PRODUCCIÓN', tipoCobro: 'F' });
+
+    // Cierre: con cobro F exige el número de factura; cartera y deuda pendientes se declaran.
+    const cierre = (cuerpo) => como(adminCookie, 'post', `/api/tesoreria/eventos/${cotizacion.id}/cerrar`).send(cuerpo);
+    const chequeo = (await como(adminCookie, 'get', `/api/tesoreria/eventos/${cotizacion.id}/cierre`)).body;
+    expect(chequeo.puntos.map((p) => [p.clave, p.ok])).toEqual([['factura', true], ['numero', false], ['costos', true], ['cartera', false], ['deuda', false]]);
+    expect((await cierre({})).status).toBe(400);
+    expect((await cierre({ numeroFactura: 'FE-101' })).status).toBe(400);
+    expect((await cierre({ confirmaciones: { cartera: true, deuda: true } })).status).toBe(201);
+    const cerrado = (await como(adminCookie, 'get', '/api/tesoreria/eventos')).body.filas.find((f) => f.id === cotizacion.id);
+    expect(cerrado).toMatchObject({ estado: 'CERRADO', numeroFactura: 'FE-101', cartera: 1190 });
+    expect((await como(adminCookie, 'post', `/api/tesoreria/eventos/${cotizacion.id}/reabrir`)).status).toBe(201);
+    expect((await como(adminCookie, 'post', `/api/tesoreria/eventos/${cotizacion.id}/reabrir`)).status).toBe(400);
+
+    await post({ tipo: 'GAR', total: 500, cuentaCaja: banco });
+    const depositos = (await como(adminCookie, 'get', '/api/tesoreria/depositos')).body;
+    expect(depositos.find((d) => d.terceroId === tercero.id)).toMatchObject({ garantias: 500, custodia: 0, total: 500 });
   });
 
   it('los informes salen de los asientos: resultados por periodo, balance cuadrado, retiros y salud', async () => {

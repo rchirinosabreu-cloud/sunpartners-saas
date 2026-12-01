@@ -315,7 +315,7 @@ const eventos = async () => {
     where: { OR: [{ id: { in: [...porEvento.keys()] } }, { estado: { in: ['APROBADA', 'EJECUCION', 'CONFIRMED', 'ACCEPTED_PENDING_OC'] } }] },
     orderBy: { consecutivo: 'desc' },
     take: 800,
-    select: { id: true, consecutivo: true, nombre_evento: true, estado: true, vlrNeto: true, vlrTotal: true, evento_inicio: true, client: { select: { id: true, razon_social: true } } }
+    select: { id: true, consecutivo: true, nombre_evento: true, estado: true, vlrNeto: true, vlrTotal: true, evento_inicio: true, tesoreriaCerrada: true, numeroFactura: true, client: { select: { id: true, razon_social: true } } }
   });
   const filas = cotizaciones.map((q) => {
     const e = porEvento.get(q.id) || {};
@@ -326,13 +326,77 @@ const eventos = async () => {
     return {
       id: q.id, consecutivo: q.consecutivo, evento: q.nombre_evento, cliente: q.client?.razon_social || '', clienteId: q.client?.id || null,
       estadoCotizacion: q.estado, fechaEvento: q.evento_inicio, tipoCobro: tipoCobroDe(q), cotizado: q.vlrNeto,
-      estado: conCosto.has(q.id) ? 'EN PRODUCCIÓN' : 'CONTRATADO',
+      estado: q.tesoreriaCerrada ? 'CERRADO' : conCosto.has(q.id) ? 'EN PRODUCCIÓN' : 'CONTRATADO',
+      numeroFactura: q.numeroFactura,
       facturado: Boolean(e['4135']), ingreso, costo, resultado: redondear(ingreso - costo),
       cartera: deudor('1305'), porPagar: acreedor('2335'), garantias: acreedor('2430')
     };
   });
   const suma = (campo) => redondear(filas.reduce((s, f) => s + f[campo], 0));
-  return { filas, totales: { eventos: filas.length, ingreso: suma('ingreso'), costo: suma('costo'), resultado: suma('resultado'), garantias: suma('garantias') } };
+  // Eventos de meses ya vencidos que siguen abiertos: el cierre de mes exige revisarlos.
+  const hoy = new Date(Date.now() - 5 * 3600000);
+  const inicioMes = new Date(Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth(), 1));
+  const sinCerrar = filas.filter((f) => f.estado !== 'CERRADO' && (f.ingreso || f.costo) && f.fechaEvento && f.fechaEvento < inicioMes).length;
+  return { filas, sinCerrar, totales: { eventos: filas.length, ingreso: suma('ingreso'), costo: suma('costo'), resultado: suma('resultado'), garantias: suma('garantias') } };
+};
+
+// Los cinco puntos que se revisan antes de cerrar un evento. Dos bloquean; tres se declaran.
+const chequeoCierre = async (id) => {
+  const q = await prisma.quotation.findFirst({ where: { id }, select: { id: true, consecutivo: true, nombre_evento: true, vlrNeto: true, vlrTotal: true, tesoreriaCerrada: true, numeroFactura: true } });
+  if (!q) throw new TesoreriaError('El evento no existe.', 404);
+  const [documentos, sumas] = await Promise.all([
+    prisma.documentoContable.groupBy({ by: ['tipo'], where: { quotationId: id, anulado: false }, _count: true }),
+    prisma.lineaAsiento.groupBy({ by: ['cuenta'], where: { quotationId: id, documento: { anulado: false }, cuenta: { in: ['1305', '2335'] } }, _sum: { debito: true, credito: true } })
+  ]);
+  const cuantos = (tipo) => documentos.find((d) => d.tipo === tipo)?._count || 0;
+  const de = (cuenta) => sumas.find((f) => f.cuenta === cuenta)?._sum || { debito: 0, credito: 0 };
+  const cartera = redondear((de('1305').debito || 0) - (de('1305').credito || 0));
+  const deuda = redondear((de('2335').credito || 0) - (de('2335').debito || 0));
+  const tipoCobro = tipoCobroDe(q);
+  return {
+    evento: { id: q.id, consecutivo: q.consecutivo, nombre: q.nombre_evento, tipoCobro, cerrado: q.tesoreriaCerrada, numeroFactura: q.numeroFactura },
+    puntos: [
+      { clave: 'factura', nombre: 'Factura de venta', clase: 'bloqueante', ok: cuantos('FV') > 0, mensaje: cuantos('FV') > 0 ? 'La venta está registrada.' : 'Sin factura de venta la venta no existe en el sistema.' },
+      { clave: 'numero', nombre: 'Número de factura', clase: 'bloqueante', ok: tipoCobro === 'R' || Boolean(q.numeroFactura), aplica: tipoCobro === 'F', mensaje: tipoCobro === 'R' ? 'Cobro por remisión: no se pide número.' : 'Con cobro por factura hay que escribir el número.' },
+      { clave: 'costos', nombre: 'Costos del evento', clase: 'declarable', ok: cuantos('FC') > 0, mensaje: cuantos('FC') > 0 ? `${cuantos('FC')} costos registrados.` : 'Confirmo que este evento no generó costos.' },
+      { clave: 'cartera', nombre: 'Cartera del cliente', clase: 'declarable', ok: cartera <= 0.005, valor: cartera, mensaje: cartera <= 0.005 ? 'El cliente no debe nada de este evento.' : 'Confirmo que queda cartera pendiente de cobro.' },
+      { clave: 'deuda', nombre: 'Deuda con proveedores', clase: 'declarable', ok: deuda <= 0.005, valor: deuda, mensaje: deuda <= 0.005 ? 'No se le debe a ningún proveedor de este evento.' : 'Confirmo que queda deuda pendiente de pago.' }
+    ]
+  };
+};
+
+const cerrarOrden = async (id, input = {}) => {
+  const numeroFactura = texto(input.numeroFactura, 40);
+  if (numeroFactura) await prisma.quotation.updateMany({ where: { id }, data: { numeroFactura } });
+  const { evento, puntos } = await chequeoCierre(id);
+  if (evento.cerrado) throw new TesoreriaError('El evento ya estaba cerrado.');
+  const bloqueo = puntos.find((p) => p.clase === 'bloqueante' && !p.ok);
+  if (bloqueo) throw new TesoreriaError(`No se puede cerrar: ${bloqueo.mensaje}`);
+  const confirmadas = input.confirmaciones || {};
+  const pendiente = puntos.find((p) => p.clase === 'declarable' && !p.ok && confirmadas[p.clave] !== true);
+  if (pendiente) throw new TesoreriaError(`Falta confirmar: ${pendiente.nombre.toLowerCase()}.`);
+  await prisma.quotation.update({ where: { id }, data: { tesoreriaCerrada: true, tesoreriaCerradaAt: new Date() } });
+  return { cerrado: true };
+};
+
+const reabrirOrden = async (id) => {
+  const { count } = await prisma.quotation.updateMany({ where: { id, tesoreriaCerrada: true }, data: { tesoreriaCerrada: false, tesoreriaCerradaAt: null } });
+  if (!count) throw new TesoreriaError('El evento no está cerrado.');
+  return { cerrado: false };
+};
+
+// Plata de terceros que está en las cuentas: depósitos en custodia y garantías por devolver.
+const depositos = async () => {
+  const filas = await prisma.lineaAsiento.groupBy({ by: ['terceroId', 'cuenta'], where: { cuenta: { in: ['2815', '2430'] }, documento: { anulado: false } }, _sum: { debito: true, credito: true } });
+  const terceros = await prisma.client.findMany({ where: { id: { in: filas.map((f) => f.terceroId).filter(Boolean) } }, select: { id: true, razon_social: true } });
+  const nombre = new Map(terceros.map((t) => [t.id, t.razon_social]));
+  const porTercero = new Map();
+  for (const f of filas) {
+    const t = porTercero.get(f.terceroId) || { terceroId: f.terceroId, nombre: nombre.get(f.terceroId) || 'Sin tercero', custodia: 0, garantias: 0 };
+    t[f.cuenta === '2815' ? 'custodia' : 'garantias'] = redondear((f._sum.credito || 0) - (f._sum.debito || 0));
+    porTercero.set(f.terceroId, t);
+  }
+  return [...porTercero.values()].map((t) => ({ ...t, total: redondear(t.custodia + t.garantias) })).filter((t) => Math.abs(t.total) > 0.005).sort((a, b) => b.total - a.total);
 };
 
 // Cotizaciones a las que se puede ligar un documento (la orden de servicio de la tesorería anterior).
@@ -422,6 +486,10 @@ module.exports = {
   reactivarDocumento,
   editarDocumento,
   extractoTercero,
+  chequeoCierre,
+  cerrarOrden,
+  reabrirOrden,
+  depositos,
   eventos,
   cartera,
   movimientosCuenta,
