@@ -144,7 +144,7 @@ const PublicQuotation = () => {
 
       <div className="max-w-6xl mx-auto bg-white border border-zinc-200 rounded-lg shadow-sm overflow-hidden relative">
         {/* Aesthetic Stripe */}
-        <div className="absolute top-0 left-0 w-full h-1.5 bg-primary shadow-[0_2px_10px_rgba(84,134,161,0.3)]"></div>
+        <div className="absolute top-0 left-0 w-full h-1.5 bg-primary shadow-[0_2px_10px_rgba(0,60,86,0.25)]"></div>
 
         {/* Public Header - Institutional Symmetry (v26.0: Seamless Transition) */}
         <div className="p-6 md:p-8 pb-0 md:pb-0 grid grid-cols-1 md:grid-cols-2 gap-12 items-start">
@@ -364,7 +364,7 @@ const PublicQuotation = () => {
         <div className="p-8 flex flex-col md:flex-row justify-center items-center gap-6 bg-white border-t border-zinc-100">
            <button
             onClick={() => setShowApproveModal(true)}
-            className="w-full md:w-auto bg-[#fbae17] text-white px-5 py-5 rounded-lg text-xs font-semibold  tracking-wide hover:bg-[#e5a015] transition-all shadow-sm hover:shadow-md flex items-center justify-center gap-4 border-b-2 border-black/5"
+            className="w-full md:w-auto bg-primary text-white px-5 py-5 rounded-lg text-sm font-semibold tracking-wide hover:bg-primary-hover transition-all shadow-sm hover:shadow-md flex items-center justify-center gap-4 border-b-2 border-black/5"
            >
              <span className="material-symbols-outlined text-[20px] fill">verified</span>
              Confirmar Propuesta
@@ -393,7 +393,7 @@ const PublicQuotation = () => {
               <button
                 disabled={processing}
                 onClick={handleApprove}
-                className="bg-[#fbae17] text-white py-4 rounded-lg text-xs font-semibold  tracking-wide hover:opacity-90 disabled:opacity-50 shadow-sm border-b-2 border-black/5"
+                className="bg-primary text-white py-4 rounded-lg text-xs font-semibold  tracking-wide hover:opacity-90 disabled:opacity-50 shadow-sm border-b-2 border-black/5"
               >
                 Continuar a Formalización
               </button>
@@ -459,7 +459,7 @@ const PublicQuotation = () => {
                 <button
                   disabled={processing || (!ocFile && !sendByEmail)}
                   onClick={handleFormalize}
-                  className="w-full bg-[#fbae17] text-white py-5 rounded-lg text-xs font-semibold  tracking-wide hover:opacity-90 disabled:opacity-50 shadow-sm border-b-2 border-black/5 flex items-center justify-center gap-4"
+                  className="w-full bg-primary text-white py-5 rounded-lg text-xs font-semibold  tracking-wide hover:opacity-90 disabled:opacity-50 shadow-sm border-b-2 border-black/5 flex items-center justify-center gap-4"
                 >
                   {processing ? 'Procesando...' : (ocFile ? 'Legalizar y Finalizar' : 'Confirmar Propuesta')}
                   <span className="material-symbols-outlined text-[18px]">verified</span>

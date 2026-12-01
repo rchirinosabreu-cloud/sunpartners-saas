@@ -336,7 +336,7 @@ const Planner = () => {
                <span className="material-symbols-outlined text-[18px]">analytics</span>
                SS
              </button>
-             <button onClick={handleSync} className={`px-8 py-3 rounded-lg text-xs font-semibold tracking-widest shadow-sm transition-all flex items-center gap-2 ml-4 ${hasDiscrepancy ? 'bg-[#FBAE17] text-white animate-pulse shadow-yellow-900/20' : 'bg-primary text-white shadow-blue-900/10 hover:opacity-90'}`}>
+             <button onClick={handleSync} className={`px-8 py-3 rounded-lg text-xs font-semibold tracking-widest shadow-sm transition-all flex items-center gap-2 ml-4 ${hasDiscrepancy ? 'bg-alert text-white animate-pulse shadow-yellow-900/20' : 'bg-primary text-white shadow-blue-900/10 hover:opacity-90'}`}>
                <span className="material-symbols-outlined text-[20px]">{hasDiscrepancy ? 'warning' : 'sync'}</span>
                {hasDiscrepancy ? 'ACTUALIZACIÓN DISPONIBLE' : 'SINCRONIZAR DATOS'}
              </button>
@@ -525,8 +525,8 @@ const Planner = () => {
         </section>
 
         {/* TABLA DE PRESUPUESTO */}
-        <section className="bg-white rounded-lg border border-[#FBAE17] shadow-md overflow-hidden">
-           <div className="px-8 py-6 border-b-2 border-[#FBAE17] bg-[#FBAE17] text-zinc-900 flex justify-between items-center">
+        <section className="bg-white rounded-lg border border-alert shadow-md overflow-hidden">
+           <div className="px-8 py-6 border-b-2 border-alert bg-alert text-white flex justify-between items-center">
               <h3 className="text-xs font-semibold tracking-wide">PRESUPUESTO</h3>
               <div className="text-right">
                  <p className="text-xs font-semibold opacity-60 tracking-widest">TOTAL PRESUPUESTO</p>
@@ -602,7 +602,7 @@ const Planner = () => {
            <textarea
              value={observaciones}
              onChange={e => setObservaciones(e.target.value)}
-             className="w-full h-32 p-4 bg-zinc-50 border border-zinc-100 rounded-lg text-sm outline-none focus:ring-2 focus:ring-[#5486A1]/20 transition-all resize-none"
+             className="w-full h-32 p-4 bg-zinc-50 border border-zinc-100 rounded-lg text-sm outline-none focus:ring-2 focus:ring-primary/20 transition-all resize-none"
              placeholder="Escriba aquí observaciones adicionales, aclaraciones o notas críticas para la operación..."
            />
         </section>

@@ -227,7 +227,7 @@ const InventoryCommercial = () => {
           </div>
           <button
             onClick={handleCreateComposition}
-            className="h-9 px-4 bg-primary text-white text-xs font-semibold tracking-widest rounded shadow-sm shadow-[#2D4A5A]/20 hover:opacity-90 transition-all flex items-center gap-2"
+            className="h-9 px-4 bg-primary text-white text-xs font-semibold tracking-widest rounded shadow-sm shadow-primary/20 hover:opacity-90 transition-all flex items-center gap-2"
           >
             <span className="material-symbols-outlined text-[18px]">auto_awesome</span>
             NUEVA COMPOSICIÓN

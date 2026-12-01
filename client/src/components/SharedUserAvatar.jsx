@@ -1,7 +1,8 @@
 import { useState, memo } from 'react';
 import Avatar from 'boring-avatars';
+import { AVATAR_COLORS } from '../lib/brand';
 
-const DEFAULT_COLORS = ['#5486A1', '#FBAE17', '#222222', '#F2F2F2', '#EAEAEA'];
+const DEFAULT_COLORS = AVATAR_COLORS;
 
 const SharedUserAvatar = memo(({
   user,

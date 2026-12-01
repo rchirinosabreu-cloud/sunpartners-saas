@@ -361,7 +361,7 @@ const NewClientModal = ({ isOpen, onClose, onClientCreated, initialData = null }
             </div>
 
             {(isDuplicate.nit || error) && (
-              <div className={`p-4 rounded-lg flex items-center gap-3 animate-in slide-in-from-top-2 duration-300 ${error ? 'bg-red-50 border border-red-100' : 'bg-[#FBAE17]/10 border border-brand-alert'}`}>
+              <div className={`p-4 rounded-lg flex items-center gap-3 animate-in slide-in-from-top-2 duration-300 ${error ? 'bg-red-50 border border-red-100' : 'bg-alert/10 border border-brand-alert'}`}>
                 <span className={`material-symbols-outlined ${error ? 'text-red-500' : 'text-brand-alert'}`}>
                   {error ? 'cloud_off' : 'warning'}
                 </span>

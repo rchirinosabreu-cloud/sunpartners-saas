@@ -213,7 +213,7 @@ const TeamSettings = () => {
                         <input
                           type="checkbox"
                           data-permission={module.key}
-                          className="h-4 w-4 accent-[#5486A1]"
+                          className="h-4 w-4 accent-primary"
                           checked={isChecked(module.key)}
                           disabled={isAdminRole}
                           onChange={() => togglePermission(module.key)}
@@ -224,11 +224,11 @@ const TeamSettings = () => {
                   </div>
                   <div className="mt-3 space-y-2">
                     {catalog.extras.filter(extraAvailable).map((extra) => (
-                      <label key={extra.key} className={`flex items-start gap-2 rounded-lg border px-3 py-2.5 text-xs font-bold transition-all ${isChecked(extra.key) ? 'border-[#FBAE17]/60 bg-[#FBAE17]/10 text-zinc-900' : 'border-zinc-100 bg-white text-zinc-500'} ${isAdminRole ? 'cursor-default' : 'cursor-pointer hover:border-[#FBAE17]/60'}`}>
+                      <label key={extra.key} className={`flex items-start gap-2 rounded-lg border px-3 py-2.5 text-xs font-bold transition-all ${isChecked(extra.key) ? 'border-alert/60 bg-alert/10 text-zinc-900' : 'border-zinc-100 bg-white text-zinc-500'} ${isAdminRole ? 'cursor-default' : 'cursor-pointer hover:border-alert/60'}`}>
                         <input
                           type="checkbox"
                           data-permission={extra.key}
-                          className="mt-0.5 h-4 w-4 accent-[#FBAE17]"
+                          className="mt-0.5 h-4 w-4 accent-alert"
                           checked={isChecked(extra.key)}
                           disabled={isAdminRole}
                           onChange={() => togglePermission(extra.key)}

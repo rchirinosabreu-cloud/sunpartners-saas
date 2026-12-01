@@ -32,7 +32,7 @@ const Login = () => {
         <div
           className="absolute inset-0 opacity-10 pointer-events-none"
           style={{
-            backgroundImage: 'radial-gradient(#a1a1aa 1px, transparent 1px)',
+            backgroundImage: 'radial-gradient(rgb(244 231 211 / 0.35) 1px, transparent 1px)',
             backgroundSize: '32px 32px'
           }}
         ></div>

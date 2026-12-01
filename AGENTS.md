@@ -46,6 +46,8 @@ Acento (Naranja): #F26B3A para el elemento activo y avisos puntuales.
 
 Neutros cálidos: crema #F4E7D3, arena #C8A57F, fondo #FBF8F3, tarjetas en blanco con borde #E9E3D9.
 
+Una sola fuente de color: los tokens de `client/src/index.css` (y `client/src/lib/brand.js` para PDF y confeti). Prohibido escribir colores sueltos (`#...`, `bg-[#...]`) en pantallas; `client/tests/designTokens.test.js` lo impide. Las familias azul, cian, ámbar, amarillo y gris de Tailwind ya están reasignadas a la marca. Botón principal siempre `bg-primary`; el naranja queda para avisos y para marcar lo activo. Rojo solo para errores y borrar; verde solo para estados correctos.
+
 Prohibición Visual: no usar negro puro en bloques ni franjas; los fondos oscuros van en azul petróleo.
 
 Componentes: bordes de 1px, radio de 8px y sombras suaves. Usar las clases comunes (`.ui-card`, `.ui-btn`, `PageHeader`) antes de crear estilos nuevos.

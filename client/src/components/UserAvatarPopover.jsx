@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { toTitleCase } from '../utils/formatters';
 import SharedUserAvatar from './SharedUserAvatar';
+import { AVATAR_COLORS } from '../lib/brand';
 
-const DEFAULT_COLORS = ['#5486A1', '#FBAE17', '#222222', '#F2F2F2', '#EAEAEA'];
+const DEFAULT_COLORS = AVATAR_COLORS;
 
 const UserAvatarPopover = ({
   user,

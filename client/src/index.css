@@ -20,8 +20,30 @@
   --color-text-dark: #18242B;
   --color-text-light: #F4E7D3;
   --color-text-muted: #6B7479;
-  --color-alert: #fbae17;
-  --color-brand-alert: #fbae17;
+  --color-alert: #F26B3A;
+  --color-brand-alert: #F26B3A;
+  --color-accent-hover: #D9582B;
+
+  /* Familias de color de Tailwind reasignadas a la marca: cualquier azul, cian, ámbar o amarillo
+     que se escriba en una pantalla sale ya en los tonos de Sun Partners. */
+  --color-blue-50: #EEF4F6; --color-blue-100: #DCE8EC; --color-blue-200: #B9D0D8; --color-blue-300: #8FB2BE;
+  --color-blue-400: #5E8D9D; --color-blue-500: #2F6B7E; --color-blue-600: #124B5C; --color-blue-700: #003C56;
+  --color-blue-800: #13394A; --color-blue-900: #122F3F;
+  --color-cyan-50: #EEF4F6; --color-cyan-100: #DCE8EC; --color-cyan-200: #B9D0D8; --color-cyan-300: #8FB2BE;
+  --color-cyan-400: #5E8D9D; --color-cyan-500: #2F6B7E; --color-cyan-600: #124B5C; --color-cyan-700: #003C56;
+  --color-cyan-800: #13394A; --color-cyan-900: #122F3F;
+  --color-sky-50: #EEF4F6; --color-sky-100: #DCE8EC; --color-sky-200: #B9D0D8; --color-sky-300: #8FB2BE;
+  --color-sky-400: #5E8D9D; --color-sky-500: #2F6B7E; --color-sky-600: #124B5C; --color-sky-700: #003C56;
+  --color-sky-800: #13394A; --color-sky-900: #122F3F;
+  --color-amber-50: #FEF3EE; --color-amber-100: #FDE4D9; --color-amber-200: #FACBB6; --color-amber-300: #F7A988;
+  --color-amber-400: #F4875E; --color-amber-500: #F26B3A; --color-amber-600: #D9582B; --color-amber-700: #B34521;
+  --color-amber-800: #8C371C; --color-amber-900: #6E2C18;
+  --color-yellow-50: #FEF3EE; --color-yellow-100: #FDE4D9; --color-yellow-200: #FACBB6; --color-yellow-300: #F7A988;
+  --color-yellow-400: #F4875E; --color-yellow-500: #F26B3A; --color-yellow-600: #D9582B; --color-yellow-700: #B34521;
+  --color-yellow-800: #8C371C; --color-yellow-900: #6E2C18;
+  --color-orange-50: #FEF3EE; --color-orange-100: #FDE4D9; --color-orange-200: #FACBB6; --color-orange-300: #F7A988;
+  --color-orange-400: #F4875E; --color-orange-500: #F26B3A; --color-orange-600: #D9582B; --color-orange-700: #B34521;
+  --color-orange-800: #8C371C; --color-orange-900: #6E2C18;
 
   /* Pesos y espaciado de letra calmados: nada de 900 ni mayúsculas muy abiertas. */
   --font-weight-black: 700;
@@ -31,17 +53,23 @@
   --tracking-wider: 0.03em;
   --tracking-tighter: -0.01em;
 
-  /* Zinc Palette */
-  --color-zinc-50: #fafafa;
-  --color-zinc-100: #f4f4f5;
-  --color-zinc-200: #e4e4e7;
-  --color-zinc-300: #d4d4d8;
-  --color-zinc-400: #a1a1aa;
-  --color-zinc-500: #71717a;
-  --color-zinc-600: #52525b;
-  --color-zinc-700: #3f3f46;
-  --color-zinc-800: #27272a;
-  --color-zinc-900: #18181b;
+  /* Neutros de la marca (grises con un punto de azul petróleo y fondo cálido). */
+  --color-zinc-50: #F8F6F2;
+  --color-zinc-100: #F1EEE8;
+  --color-zinc-200: #E6E1D8;
+  --color-zinc-300: #D2CDC3;
+  --color-zinc-400: #98A1A5;
+  --color-zinc-500: #6B7479;
+  --color-zinc-600: #4E595F;
+  --color-zinc-700: #37444B;
+  --color-zinc-800: #223038;
+  --color-zinc-900: #18242B;
+  --color-slate-50: #F8F6F2; --color-slate-100: #F1EEE8; --color-slate-200: #E6E1D8; --color-slate-300: #D2CDC3;
+  --color-slate-400: #98A1A5; --color-slate-500: #6B7479; --color-slate-600: #4E595F; --color-slate-700: #37444B;
+  --color-slate-800: #223038; --color-slate-900: #18242B;
+  --color-gray-50: #F8F6F2; --color-gray-100: #F1EEE8; --color-gray-200: #E6E1D8; --color-gray-300: #D2CDC3;
+  --color-gray-400: #98A1A5; --color-gray-500: #6B7479; --color-gray-600: #4E595F; --color-gray-700: #37444B;
+  --color-gray-800: #223038; --color-gray-900: #18242B;
 
   /* Typography */
   --font-display: "Urbanist", system-ui, sans-serif;

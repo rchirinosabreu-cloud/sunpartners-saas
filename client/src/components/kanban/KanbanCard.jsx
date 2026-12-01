@@ -1,3 +1,4 @@
+import { AVATAR_COLORS_ALT } from '../../lib/brand';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { format, isBefore, startOfDay, differenceInDays } from 'date-fns';
@@ -110,7 +111,7 @@ const KanbanCard = ({ task, onClick, isOverlay = false, activeId = null }) => {
                 <UserAvatarPopover
                   user={task.collaborator}
                   relationship="Colaborador"
-                  colors={['#FBAE17', '#5486A1', '#EAEAEA', '#F2F2F2', '#222222']}
+                  colors={AVATAR_COLORS_ALT}
                   className="z-10"
                 />
               )}

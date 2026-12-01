@@ -27,7 +27,7 @@ class ErrorBoundary extends Component {
     return (
       <div role="alert" className="flex-1 flex items-center justify-center p-8 min-h-[60vh] font-body">
         <div className="max-w-md w-full bg-white border border-zinc-100 rounded-lg shadow-sm p-8 text-center">
-          <span className="material-symbols-outlined text-[40px] text-[#FBAE17]" aria-hidden="true">error</span>
+          <span className="material-symbols-outlined text-[40px] text-alert" aria-hidden="true">error</span>
           <h2 className="text-xl font-semibold tracking-tight text-zinc-900 mt-3">Esta pantalla no se pudo mostrar</h2>
           <p className="text-sm text-zinc-500 font-semibold mt-2">
             Tus datos están guardados. Recarga la página; si vuelve a pasar, avísale a quien administra la plataforma y dile en qué pantalla estabas.

@@ -16,6 +16,7 @@ import TaskModal from '../components/modals/TaskModal';
 import Modal from '../components/ui/Modal';
 import { toTitleCase } from '../utils/formatters';
 import confetti from 'canvas-confetti';
+import { BRAND } from '../lib/brand';
 import { motion as Motion } from 'framer-motion';
 import {
   getCurrentBogotaMonth,
@@ -176,7 +177,7 @@ const Kanban = () => {
                     particleCount: 150,
                     spread: 70,
                     origin: { y: 0.6 },
-                    colors: ['#5486A1', '#FBAE17', '#ffffff']
+                    colors: [BRAND.primary, BRAND.accent, BRAND.cream]
                 });
             }
             setInitialStatus(null);

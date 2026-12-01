@@ -712,7 +712,7 @@ const NewQuotation = () => {
                                           )}
                                           {hasStockWarning && (
                                              <div className="group relative">
-                                                <span className="material-symbols-outlined text-[#FBAE17] font-semibold cursor-help">warning</span>
+                                                <span className="material-symbols-outlined text-alert font-semibold cursor-help">warning</span>
                                                 <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block w-48 p-2 bg-primary text-white text-xs rounded-lg shadow-md z-50 text-center">
                                                    Stock insuficiente. Disponibles: {stockDisponible}
                                                 </div>
