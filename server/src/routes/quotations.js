@@ -4,11 +4,14 @@ const quotationController = require('../controllers/quotationController');
 const { authMiddleware, adminMiddleware, checkRole } = require('../middleware/auth');
 const checkQuotationPermission = require('../middleware/checkQuotationPermission');
 const upload = require('../middleware/upload');
+const { createPublicLimiter, createUploadLimiter } = require('../security');
 
-// Public routes (no auth required)
+// Public routes (no auth required). Sin sesión, lo único que las protege es el código del enlace:
+// el límite por dirección frena probar códigos y subir archivos en cadena.
+router.use('/public', createPublicLimiter());
 router.get('/public/:hash', (req, res) => quotationController.getByHash(req, res));
 router.post('/public/:hash/approve', (req, res) => quotationController.approveByHash(req, res));
-router.post('/public/:hash/formalize', upload.single('purchaseOrder'), (req, res) => quotationController.formalizeByHash(req, res));
+router.post('/public/:hash/formalize', createUploadLimiter(), upload.single('purchaseOrder'), (req, res) => quotationController.formalizeByHash(req, res));
 router.post('/public/:hash/reject', (req, res) => quotationController.rejectByHash(req, res));
 
 // Protected routes

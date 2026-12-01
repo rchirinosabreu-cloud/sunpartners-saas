@@ -45,6 +45,14 @@ Variables observadas en el servicio `sunpartners-saas`:
 
 Railway tambien agrega variables internas propias.
 
+### `CORS_ORIGINS` (opcional)
+
+Lista separada por comas de direcciones adicionales que pueden llamar a la API con la sesion desde un navegador. Por defecto solo se acepta `https://eventsuite.sunpartners.com.co` (y `localhost` fuera de produccion). Un entorno que sirve la app desde su misma direccion, como el demo, no necesita declararla.
+
+### `VITE_API_URL` al duplicar un entorno
+
+En `production` apunta a la direccion completa de la API. Al duplicar el entorno hay que cambiarla a `/api`; si no, la copia llama a la API de produccion.
+
 ## Secretos
 
 Nunca commitear valores reales de:

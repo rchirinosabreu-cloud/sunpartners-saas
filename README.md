@@ -77,6 +77,7 @@ El frontend usa Vite y proxy `/api` hacia `http://localhost:3001`.
 - [Prisma](docs/PRISMA.md)
 - [Storage](docs/STORAGE.md)
 - [Riesgos tecnicos](docs/RISKS.md)
+- [Health score](docs/HEALTH_SCORE.md)
 
 ## Regla practica
 
