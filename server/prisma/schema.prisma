@@ -493,3 +493,44 @@ model AclaracionCajaMenor {
   createdById String?
   createdAt   DateTime @default(now())
 }
+
+// Movimiento leído del extracto de un banco. La huella evita cargar dos veces el mismo renglón.
+model MovimientoBanco {
+  id             String        @id @default(uuid())
+  cuenta         String
+  fecha          DateTime      @db.Date
+  descripcion    String
+  // Positivo cuando entra plata a la cuenta y negativo cuando sale.
+  valor          Float
+  huella         String
+  conciliacionId String?
+  createdAt      DateTime      @default(now())
+  conciliacion   Conciliacion? @relation(fields: [conciliacionId], references: [id], onDelete: SetNull)
+
+  @@unique([cuenta, huella])
+  @@index([cuenta, fecha])
+}
+
+// Emparejamiento hecho a mano entre movimientos del extracto y documentos del sistema.
+model Conciliacion {
+  id          String                  @id @default(uuid())
+  cuenta      String
+  valor       Float
+  createdById String?
+  createdAt   DateTime                @default(now())
+  movimientos MovimientoBanco[]
+  documentos  ConciliacionDocumento[]
+
+  @@index([cuenta])
+}
+
+model ConciliacionDocumento {
+  conciliacionId String
+  documentoId    String
+  cuenta         String
+  conciliacion   Conciliacion @relation(fields: [conciliacionId], references: [id], onDelete: Cascade)
+
+  @@id([conciliacionId, documentoId])
+  // Un documento se concilia una sola vez por cuenta; un traslado, una vez en cada una.
+  @@unique([documentoId, cuenta])
+}

@@ -258,4 +258,38 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     expect((await como(adminCookie, 'get', `/api/tesoreria/terceros/${cliente2.id}/extracto`)).body.pagarPorEvento).toEqual([]);
     expect((await como(adminCookie, 'post', '/api/tesoreria/pagos-lote').send({ terceroId: cliente2.id, fecha: '2026-12-16', cuentaCaja: banco, pagos: [{ total: 10 }, { total: -1 }] })).status).toBe(400);
   });
+
+  it('conciliación: carga sin duplicar, empareja solo si los montos coinciden, y se puede deshacer', async () => {
+    const cuenta = (await como(adminCookie, 'post', '/api/tesoreria/cuentas').send({ nombre: `Conciliar ${stamp}` })).body.codigo;
+    const tercero = await prisma.client.create({ data: { razon_social: `Conciliación ${stamp}` } });
+    const post = (cuerpo) => como(adminCookie, 'post', '/api/tesoreria/documentos').send({ terceroId: tercero.id, fecha: '2026-12-20', cuentaCaja: cuenta, ...cuerpo });
+    const ingreso = (await post({ tipo: 'CI', total: 900, tipoImputacion: 'custodia' })).body;
+    const pago1 = (await post({ tipo: 'CE', total: 100, tipoImputacion: 'custodia' })).body;
+    const pago2 = (await post({ tipo: 'CE', total: 250, tipoImputacion: 'custodia' })).body;
+    const url = `/api/tesoreria/conciliacion/${cuenta}`;
+    const extracto = [{ fecha: '2026-12-20', descripcion: 'CONSIGNACION', valor: 900 }, { fecha: '2026-12-21', descripcion: 'PAGO PROVEEDORES', valor: -350 }, { fecha: '2026-12-21', descripcion: 'CUOTA MANEJO', valor: -12 }, { fecha: '2026-12-21', descripcion: 'CUOTA MANEJO', valor: -12 }];
+    expect((await como(adminCookie, 'post', `${url}/extracto`).send({ movimientos: extracto })).body).toEqual({ nuevos: 4, repetidos: 0 });
+    expect((await como(adminCookie, 'post', `${url}/extracto`).send({ movimientos: extracto })).body).toEqual({ nuevos: 0, repetidos: 4 });
+    expect((await como(adminCookie, 'post', `${url}/extracto`).send({ movimientos: [{ fecha: 'ayer', valor: 5 }] })).status).toBe(400);
+    expect((await como(adminCookie, 'post', '/api/tesoreria/conciliacion/1105/extracto').send({ movimientos: extracto })).status).toBe(404);
+
+    let e = (await como(adminCookie, 'get', url)).body;
+    expect(e).toMatchObject({ paso: 'conciliar', saldoExtracto: 526, saldoLibros: 550 });
+    const mov = (texto) => e.movimientos.find((m) => m.descripcion === texto).id;
+    expect((await como(adminCookie, 'post', `${url}/conciliar`).send({ movimientos: [mov('PAGO PROVEEDORES')], documentos: [pago1.id] })).status).toBe(400);
+    const hecha = await como(adminCookie, 'post', `${url}/conciliar`).send({ movimientos: [mov('PAGO PROVEEDORES')], documentos: [pago1.id, pago2.id] });
+    expect(hecha.status).toBe(201);
+    expect((await como(adminCookie, 'post', `${url}/conciliar`).send({ movimientos: [mov('CONSIGNACION')], documentos: [ingreso.id] })).status).toBe(201);
+    expect((await como(adminCookie, 'post', `${url}/conciliar`).send({ movimientos: [mov('CONSIGNACION')], documentos: [ingreso.id] })).status).toBe(400);
+
+    e = (await como(adminCookie, 'get', url)).body;
+    expect(e.movimientos).toHaveLength(2);
+    expect(e.documentos).toHaveLength(0);
+    expect(e.hechas).toHaveLength(2);
+    expect((await como(adminCookie, 'post', `${url}/eliminar-mes`).send({ mes: '2026-12' })).status).toBe(400);
+    expect((await como(adminCookie, 'post', `/api/tesoreria/conciliaciones/${hecha.body.id}/deshacer`)).status).toBe(201);
+    e = (await como(adminCookie, 'get', url)).body;
+    expect(e.movimientos).toHaveLength(3);
+    expect(e.documentos.map((d) => d.valor).sort()).toEqual([-100, -250].sort());
+  });
 });

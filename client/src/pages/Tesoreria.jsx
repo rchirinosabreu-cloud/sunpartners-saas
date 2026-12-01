@@ -6,6 +6,7 @@ import StatusBadge from '../components/ui/StatusBadge';
 import Dialog from '../components/ui/Dialog';
 import { confirmDialog } from '../components/ui/ConfirmDialog';
 import { AplicarBono, PagoEnLote } from '../components/tesoreria/AccionesTercero';
+import Conciliacion from '../components/tesoreria/Conciliacion';
 import CajaMenor from '../components/tesoreria/CajaMenor';
 import Informes from '../components/tesoreria/Informes';
 import NuevoDocumento from '../components/tesoreria/NuevoDocumento';
@@ -361,7 +362,8 @@ const Eventos = ({ datos, busqueda, onDocumento, onCierre }) => {
   );
 };
 
-const Bancos = ({ cuentas, resumen, onNuevaCuenta }) => {
+const Bancos = ({ cuentas, resumen, onNuevaCuenta, onChanged }) => {
+  const [conciliando, setConciliando] = useState(null);
   const cajas = cuentas.filter((c) => (c.codigo === '1105' || c.codigo.startsWith('111')) && !c.esPadre && c.activa);
   const [elegida, setElegida] = useState(null);
   const [detalle, setDetalle] = useState(null);
@@ -393,7 +395,18 @@ const Bancos = ({ cuentas, resumen, onNuevaCuenta }) => {
         </div>
         <button type="button" className="ui-btn ui-btn-secondary m-2" onClick={onNuevaCuenta}><span className="material-symbols-outlined text-[18px]">add</span>Nueva cuenta</button>
       </div>
-      <div className="ui-table-wrap self-start">
+      <div className="self-start">
+        {conciliando && <Conciliacion cuenta={conciliando} onClose={() => setConciliando(null)} onChanged={onChanged} />}
+        {detalle?.cuenta && detalle.cuenta.codigo !== '1105' && !detalle.cuenta.personal && (
+          <div className="ui-card mb-3 flex flex-wrap items-center justify-between gap-3 p-4">
+            <div>
+              <p className="font-semibold text-text-dark">{detalle.cuenta.nombre}</p>
+              <p className="text-sm text-text-muted">Carga el extracto del banco y empareja cada movimiento con su documento.</p>
+            </div>
+            <button type="button" className="ui-btn ui-btn-primary" onClick={() => setConciliando(detalle.cuenta)} data-testid="tes-conciliar"><span className="material-symbols-outlined text-[18px]">compare_arrows</span>Conciliar</button>
+          </div>
+        )}
+      <div className="ui-table-wrap">
         <table className="ui-table">
           <thead><tr><th>Fecha</th><th>Documento</th><th>Tercero / detalle</th><th className="ui-cell-num">Entra</th><th className="ui-cell-num">Sale</th><th className="ui-cell-num">Saldo</th></tr></thead>
           <tbody>
@@ -411,6 +424,7 @@ const Bancos = ({ cuentas, resumen, onNuevaCuenta }) => {
             ))}
           </tbody>
         </table>
+      </div>
       </div>
     </div>
   );
@@ -583,7 +597,7 @@ const Tesoreria = () => {
         {pestana === 'eventos' && <Eventos datos={datos.eventos} busqueda={busqueda} onDocumento={(inicial) => setNuevo({ inicial })} onCierre={setCierre} />}
         {pestana === 'cobrar' && <Cartera lado="cobrar" datos={datos.cobrar} onAbrir={setExtracto} />}
         {pestana === 'pagar' && <Cartera lado="pagar" datos={datos.pagar} onAbrir={setExtracto} depositos={datos.depositos} />}
-        {pestana === 'bancos' && <Bancos cuentas={datos.cuentas} resumen={r} onNuevaCuenta={() => setNuevaCuenta(true)} />}
+        {pestana === 'bancos' && <Bancos cuentas={datos.cuentas} resumen={r} onNuevaCuenta={() => setNuevaCuenta(true)} onChanged={cargar} />}
 
         {pestana === 'terceros' && (
           <>
