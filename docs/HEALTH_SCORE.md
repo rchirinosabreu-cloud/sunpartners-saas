@@ -50,6 +50,22 @@ Para que la puerta frene de verdad falta un ajuste en GitHub: exigir el control 
 
 El último décimo es la revisión de seguridad externa, que es una decisión de Rodny. Las notas de cada fase son metas calculadas con la misma fórmula del medidor; cuentan cuando el medidor las muestre.
 
+### Fase 1, lo hecho (1 de diciembre de 2026)
+
+Todo esto vive primero en el entorno demo (rama `demo`) y pasa a `main` cuando Rodny lo aprueba.
+
+- **Dependencias.** `npm audit --omit=dev` pasó de 4 críticas y 29 altas a cero. Las herramientas que solo se usan al desarrollar (`shadcn`, `vitest`, `playwright`) pasaron a dependencias de desarrollo, se retiraron `xlsx` y `nodemailer`, que ningún archivo usaba, y el resto se actualizó sin saltos de versión mayor. El aviso de Prisma se cerró como en Intelligence: fijando en `overrides` de `package.json` las dos librerías afectadas (`deepmerge-ts` y `effect`). Cuando se suba Prisma a la 7, se quita el `overrides`. La revisión automática corre ahora `npm audit --omit=dev --audit-level=high`.
+- **Límite de intentos** (`server/src/security.js`). Ingreso: 20 intentos fallidos por dirección cada 15 minutos; los ingresos correctos no cuentan. Enlaces públicos de cotización: 120 peticiones cada 15 minutos. Subida pública de la orden de compra: 10 por hora. Se cuenta por la cabecera `X-Real-IP` que pone Railway, porque la dirección que ve Express es la de su proxy y cambia de una petición a otra. El contador vive en la memoria del servidor: se reinicia con cada despliegue y no se comparte entre réplicas.
+- **Cabeceras de seguridad** con `helmet`, incluida una política de contenido que solo permite lo que la app usa (fuentes de Google y archivos del bucket).
+- **CORS.** Solo `https://eventsuite.sunpartners.com.co`, más lo que se declare en la variable `CORS_ORIGINS`. Un origen desconocido no recibe permiso, pero ya no provoca un error del servidor.
+- **Chequeo de salud.** `/api/health` (y `/health`) consulta la base y responde 503 si no contesta. En Railway se configura en los ajustes del servicio (`healthcheckPath`); está puesto en el demo y falta en producción, que todavía no tiene esta versión.
+- **Errores.** Todo error que nadie atrapó queda en el registro con una referencia de ocho caracteres, y la persona recibe esa referencia en vez del detalle interno. Un archivo demasiado grande o de tipo no permitido responde 400.
+- **Vigilante externo.** `.github/workflows/uptime.yml` pide `/api/health` de producción cada 10 minutos desde GitHub y abre un aviso si no responde en tres intentos. GitHub solo corre lo programado desde `main`: empieza a vigilar cuando esto se fusione.
+- **Repositorio.** Salieron el inventario del cliente y 27 carpetas de herramientas. El archivo sigue en el historial de commits hasta que se reescriba, y el repositorio sigue siendo público: ambas cosas son decisión de Rodny.
+- **Entorno de pruebas.** El demo, con base y bucket propios.
+
+Pendiente de la fase 1: repositorio privado, copias programadas en Railway, restauración probada, chequeo de salud en producción y protección de `main`.
+
 ## Cómo se mantiene
 
 - La puerta corre en cada cambio y frena lo que empeora.

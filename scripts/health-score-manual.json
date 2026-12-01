@@ -9,5 +9,10 @@
     "fecha": "2026-12-01",
     "quien": "Claude, verificado en Railway",
     "nota": "La auditoría de la base en Railway muestra el archivado continuo activo: 57.509 segmentos archivados desde el 22 de octubre, el último el 1 de diciembre de 2026, con 12 fallos ya recuperados (el último el 31 de octubre)."
+  },
+  "entorno-de-pruebas": {
+    "fecha": "2026-12-01",
+    "quien": "Claude, pedido por Rodny",
+    "nota": "Entorno demo en el mismo proyecto de Railway, con base de datos y bucket propios (copia de los datos del 1 de diciembre de 2026). Despliega solo desde la rama demo. https://sunpartners-saas-demo.up.railway.app respondió al chequeo de salud y al ingreso contra su propia base."
   }
 }
