@@ -1,3 +1,5 @@
+import PageHeader from '../components/ui/PageHeader';
+import SearchInput from '../components/ui/SearchInput';
 import { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import imageCompression from 'browser-image-compression';
@@ -153,7 +155,7 @@ const TeamSettings = () => {
   );
 
   return (
-    <main className="flex-1 p-8 bg-background-light font-body overflow-y-auto">
+    <main className="ui-page flex-1 overflow-y-auto font-body">
       <Modal isOpen={messageModal.isOpen} onClose={() => setMessageModal({ ...messageModal, isOpen: false })} title={messageModal.title} type={messageModal.type}>{messageModal.content}</Modal>
 
       {/* User Form Modal */}
@@ -262,53 +264,34 @@ const TeamSettings = () => {
         </div>
       )}
 
-      <header className="mb-8 sm:mb-6 flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-end">
-        <div>
-          <h1 className="ui-page-title">Configuración de equipo</h1>
-          <p className="text-sm text-zinc-500 font-semibold mt-1 tracking-wider">Gestión de acceso, roles y estados de cuenta.</p>
-        </div>
+      <PageHeader title="Configuración de equipo" subtitle={`Acceso, roles y estado de cuenta. ${users.length} miembros registrados.`}>
+        <SearchInput value={searchTerm} onChange={setSearchTerm} placeholder="Buscar por nombre o email..." />
         {isAdmin && (
-          <button
-            onClick={openCreate}
-            className="flex items-center gap-3 bg-primary text-white px-6 py-3 rounded-lg text-xs font-semibold tracking-widest hover:bg-primary-hover transition-all shadow-sm"
-          >
+          <button onClick={openCreate} className="ui-btn ui-btn-primary">
             <span className="material-symbols-outlined text-[18px]">person_add</span>
             Nuevo miembro
           </button>
         )}
-      </header>
+      </PageHeader>
 
-      <div className="bg-white border border-zinc-100 rounded-lg overflow-hidden shadow-sm">
-        <div className="p-4 border-b border-zinc-100 bg-zinc-50/50 flex justify-between items-center">
-           <div className="relative w-72">
-             <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 text-[18px]">search</span>
-             <input
-               type="text"
-               placeholder="Buscar por nombre o email..."
-               value={searchTerm}
-               onChange={e => setSearchTerm(e.target.value)}
-               className="w-full h-10 pl-10 pr-4 bg-white border border-zinc-100 rounded-lg text-xs font-bold focus:outline-none focus:border-primary transition-all"
-             />
-           </div>
-           <p className="text-xs font-semibold text-zinc-500 tracking-widest">{users.length} miembros registrados</p>
-        </div>
-        <table className="w-full text-left">
-          <thead className="bg-zinc-50/50 border-b border-zinc-100 text-xs font-semibold text-zinc-500 tracking-wide">
+      <div className="ui-table-wrap">
+        <table className="ui-table">
+          <thead>
             <tr>
-              <th className="px-6 py-4">Nombre / Usuario</th>
-              <th className="px-6 py-4">Cargo / Email</th>
-              <th className="px-6 py-4">Rol / Depto</th>
-              <th className="px-6 py-4">Estado</th>
-              <th className="px-6 py-4 text-right">Acciones</th>
+              <th>Nombre / Usuario</th>
+              <th>Cargo / Email</th>
+              <th>Rol / Depto</th>
+              <th>Estado</th>
+              <th></th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-zinc-50">
+          <tbody>
             {filteredUsers.map(u => (
-              <tr key={u.id} className={`hover:bg-zinc-50/50 transition-all ${!u.isActive ? 'opacity-50 grayscale' : ''}`}>
-                <td className="px-6 py-5">
-                  <div className="flex items-center gap-4">
+              <tr key={u.id} className={!u.isActive ? 'opacity-60' : ''}>
+                <td>
+                  <div className="flex items-center gap-3">
                     <div className="relative group/avatar">
-                      <SharedUserAvatar user={u} size={44} className="border-zinc-100" />
+                      <SharedUserAvatar user={u} size={36} className="border-zinc-100" />
                       {isAdmin && (
                         <button
                           disabled={uploadingId === u.id}
@@ -325,38 +308,38 @@ const TeamSettings = () => {
                       )}
                     </div>
                     <div>
-                      <div className="font-semibold text-zinc-900 text-xs">{toTitleCase(u.nombre)}</div>
-                      <div className="text-xs font-bold text-zinc-500 lowercase italic tracking-tight">@{u.username}</div>
+                      <div className="ui-cell-strong">{toTitleCase(u.nombre)}</div>
+                      <div className="text-sm text-text-muted lowercase">@{u.username}</div>
                     </div>
                   </div>
                 </td>
-                <td className="px-6 py-5">
-                   <div className="font-bold text-zinc-600 text-xs">{toTitleCase(u.position) || 'Sin cargo'}</div>
-                   <div className="text-xs font-medium text-zinc-500 lowercase">{u.email || 'Sin email'}</div>
+                <td>
+                   <div className="text-sm text-text-dark">{toTitleCase(u.position) || 'Sin cargo'}</div>
+                   <div className="text-sm text-text-muted lowercase">{u.email || 'Sin email'}</div>
                 </td>
-                <td className="px-6 py-5">
+                <td>
                    <div className="inline-flex items-center gap-2">
-                     <span className="px-2 py-0.5 rounded bg-primary/5 border border-primary/10 text-primary text-xs font-semibold  tracking-widest">{u.role}</span>
-                     <span className="text-xs font-semibold text-zinc-500 ">{u.department}</span>
+                     <span className="ui-badge ui-badge-info">{u.role}</span>
+                     <span className="text-sm text-text-muted">{toTitleCase((u.department || '').replace(/_/g, ' '))}</span>
                    </div>
                 </td>
-                <td className="px-6 py-5">
+                <td>
                    <button
                      disabled={!isAdmin}
                      onClick={() => handleToggleStatus(u)}
-                     className={`px-3 py-1 rounded-full text-xs font-semibold  tracking-widest border transition-all ${!isAdmin ? 'cursor-default' : 'hover:opacity-80'} ${u.isActive ? 'bg-green-50 text-green-600 border-green-200' : 'bg-red-50 text-red-600 border-red-200'}`}
+                     className={`ui-badge ${u.isActive ? 'ui-badge-ok' : 'ui-badge-off'} ${!isAdmin ? 'cursor-default' : 'hover:opacity-80'}`}
                    >
                      {u.isActive ? 'ACTIVO' : 'INACTIVO'}
                    </button>
                 </td>
-                <td className="px-6 py-5 text-right">
+                <td className="ui-cell-num">
                    {isAdmin && (
                      <button
                        onClick={() => openEdit(u)}
                        data-testid={`team-edit-${u.username}`}
-                       className="w-8 h-8 flex items-center justify-center rounded-lg text-zinc-400 hover:text-primary hover:bg-primary/5 transition-all"
+                       className="ui-icon-btn ml-auto" aria-label="Editar"
                      >
-                       <span className="material-symbols-outlined text-[20px]">edit_note</span>
+                       <span className="material-symbols-outlined">edit</span>
                      </button>
                    )}
                 </td>

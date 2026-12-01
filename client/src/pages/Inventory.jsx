@@ -1,3 +1,6 @@
+import PageHeader from '../components/ui/PageHeader';
+import SearchInput from '../components/ui/SearchInput';
+import StatusBadge from '../components/ui/StatusBadge';
 import { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
 import Modal from '../components/ui/Modal';
@@ -161,94 +164,72 @@ const Inventory = () => {
         {uiModal.content}
       </Modal>
 
-      {/* Header */}
-      <header className="min-h-16 py-3 flex flex-col gap-3 md:flex-row md:items-center md:justify-between px-4 md:px-8 border-b border-zinc-200 shrink-0">
-        <div>
-          <h1 className="ui-page-title">Inventario de Bodega</h1>
-          <p className="text-xs text-zinc-500 font-bold  tracking-widest">Control de Activos y Costos Maestros</p>
-        </div>
-        <div className="flex items-center gap-4">
-          <div className="relative w-[240px]">
-            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-zinc-400">search</span>
-            <input
-              className="w-full h-9 pl-9 pr-3 text-sm bg-white border border-zinc-200 rounded text-zinc-900 placeholder:text-zinc-500 focus:border-primary transition-colors"
-              placeholder="Buscar por nombre o bodega..."
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
+      <div className="ui-page flex-1 overflow-auto">
+        <PageHeader title="Inventario de Bodega" subtitle="Control de activos y costos maestros.">
+          <SearchInput value={searchTerm} onChange={setSearchTerm} placeholder="Buscar por nombre o bodega..." />
           <button
             onClick={() => { resetForm(); setEditingItem(null); setIsModalOpen(true); }}
-            className="h-9 px-4 bg-primary text-white font-medium text-sm rounded hover:bg-primary-hover transition-colors flex items-center gap-2"
+            className="ui-btn ui-btn-primary"
           >
             <span className="material-symbols-outlined text-[18px]">add</span>
-            Nuevo Artículo
+            Nuevo artículo
           </button>
-        </div>
-      </header>
+        </PageHeader>
 
-      {/* Table */}
-      <div className="flex-1 overflow-auto p-8">
-        <div className="w-full border border-zinc-200 rounded overflow-hidden">
-          <table className="w-full text-left border-collapse">
+        <div className="ui-table-wrap">
+          <table className="ui-table ui-table-dense">
             <thead>
-              <tr className="bg-zinc-50 border-b border-zinc-200">
-                <th className="font-medium text-xs  text-zinc-500 px-3 py-3 w-[50px]">ID</th>
-                <th className="font-medium text-xs  text-zinc-500 px-3 py-3 max-w-[200px]">Nombre</th>
-                <th className="font-medium text-xs  text-zinc-500 px-3 py-3 w-[160px]">Clase (A|B|C)</th>
-                <th className="font-medium text-xs  text-zinc-500 px-3 py-3 w-[120px]">Bodega</th>
-                <th className="font-medium text-xs  text-zinc-500 px-3 py-3 w-[100px]">Sección</th>
-                <th className="font-medium text-xs  text-zinc-500 px-3 py-3 w-[110px]">Estado Op.</th>
-                <th className="font-medium text-xs  text-zinc-500 px-3 py-3 w-[100px] text-center">Estado (D/R)</th>
-                <th className="font-medium text-xs  text-zinc-500 px-3 py-3 w-[100px] text-right">Existencia Total</th>
-                <th className="font-medium text-xs  text-zinc-500 px-3 py-3 w-[120px] text-right">Vlr. Unitario</th>
-                <th className="font-medium text-xs  text-zinc-500 px-3 py-3 w-[140px] text-right">Vlr. Total</th>
-                <th className="font-medium text-xs  text-zinc-500 px-3 py-3 w-[150px]">Observaciones</th>
-                <th className="font-medium text-xs  text-zinc-500 px-3 py-3 w-[60px]"></th>
+              <tr>
+                <th className="w-[50px]">ID</th>
+                <th className="max-w-[200px]">Nombre</th>
+                <th className="w-[160px]">Clase (A|B|C)</th>
+                <th className="w-[120px]">Bodega</th>
+                <th className="w-[100px]">Sección</th>
+                <th className="w-[110px]">Estado Op.</th>
+                <th className="w-[100px] text-center">Estado (D/R)</th>
+                <th className="w-[100px] ui-cell-num">Existencia Total</th>
+                <th className="w-[120px] ui-cell-num">Vlr. Unitario</th>
+                <th className="w-[140px] ui-cell-num">Vlr. Total</th>
+                <th className="w-[150px]">Observaciones</th>
+                <th className="w-[60px]"></th>
               </tr>
             </thead>
-            <tbody className="text-sm">
+            <tbody>
               {loading ? (
-                <tr><td colSpan="11" className="p-8 text-center text-zinc-500 font-body animate-pulse">Consultando motor de inventario...</td></tr>
+                <tr><td colSpan="11" className="ui-table-empty">Consultando motor de inventario...</td></tr>
               ) : filteredItems.length === 0 ? (
-                <tr><td colSpan="11" className="p-8 text-center text-zinc-500 font-body">No se encontraron artículos en la base de datos vinculada.</td></tr>
+                <tr><td colSpan="11" className="ui-table-empty">No se encontraron artículos en la base de datos vinculada.</td></tr>
               ) : filteredItems.map((item, index) => (
-                <tr key={item.id} className="border-b border-zinc-200 hover:bg-zinc-50 transition-colors">
-                  <td className="px-3 py-3 text-zinc-500 text-xs">#{index + 1}</td>
-                  <td className="px-3 py-3 font-medium text-zinc-900 max-w-[200px] truncate" title={item.nombre}>{item.nombre}</td>
-                  <td className="px-3 py-3">
+                <tr key={item.id}>
+                  <td className="ui-cell-muted">#{index + 1}</td>
+                  <td className="ui-cell-strong max-w-[200px] truncate" title={item.nombre}>{item.nombre}</td>
+                  <td>
                     <div className="flex items-center gap-1">
-                      <span title="VIP" className="w-12 inline-flex justify-center py-0.5 text-xs font-bold rounded border bg-emerald-50 text-emerald-600 border-emerald-200 text-center">A:{item.claseA}</span>
-                      <span title="Operativo" className="w-12 inline-flex justify-center py-0.5 text-xs font-bold rounded border bg-primary text-white border-primary text-center">B:{item.claseB}</span>
-                      <span title="Dañado/Taller" className="w-12 inline-flex justify-center py-0.5 text-xs font-bold rounded border bg-red-50 text-red-600 border-red-200 text-center">C:{item.claseC}</span>
+                      <span title="VIP" className="ui-badge ui-badge-ok">A:{item.claseA}</span>
+                      <span title="Operativo" className="ui-badge ui-badge-info">B:{item.claseB}</span>
+                      <span title="Dañado/Taller" className="ui-badge ui-badge-bad">C:{item.claseC}</span>
                     </div>
                   </td>
-                  <td className="px-3 py-3 text-zinc-500  text-xs font-medium">{item.bodega}</td>
-                  <td className="px-3 py-3 text-zinc-500  text-xs font-medium">{(item.seccion || 'GENERAL').replace('_', ' ')}</td>
-                  <td className="px-3 py-3">
-                    <span className={`px-2 py-0.5 rounded-sm text-xs font-semibold  tracking-widest ${
-                      item.estado === 'ACTIVO' ? 'bg-primary text-white' :
-                      item.estado === 'MANTENIMIENTO' ? 'bg-brand-alert text-black' : 'bg-red-500 text-white'
-                    }`}>
-                      {item.estado}
-                    </span>
+                  <td className="ui-cell-muted ui-cell-strong">{item.bodega}</td>
+                  <td className="ui-cell-muted ui-cell-strong">{(item.seccion || 'GENERAL').replace('_', ' ')}</td>
+                  <td>
+                    <StatusBadge>{item.estado}</StatusBadge>
                   </td>
-                  <td className="px-3 py-3 text-center">
-                    <span className="font-medium text-zinc-900 bg-zinc-100 px-2 py-0.5 rounded border border-zinc-200 text-xs">
+                  <td className="text-center">
+                    <span className="ui-badge ui-badge-off">
                       {item.disponibles}/{item.enReparacion}
                     </span>
                   </td>
-                  <td className="px-3 py-3 text-right text-sm">{item.existenciaTotal}</td>
-                  <td className="px-3 py-3 text-right text-zinc-600">${item.vlrUnitario.toLocaleString()}</td>
-                  <td className="px-3 py-3 text-right font-semibold text-zinc-900">${(item.vlrTotal || 0).toLocaleString()}</td>
-                  <td className="px-3 py-3 text-zinc-500 text-xs truncate max-w-[150px]">{item.observaciones || '-'}</td>
-                  <td className="px-3 py-3 text-right">
+                  <td className="ui-cell-num">{item.existenciaTotal}</td>
+                  <td className="ui-cell-num ui-cell-muted">${item.vlrUnitario.toLocaleString()}</td>
+                  <td className="ui-cell-num ui-cell-strong">${(item.vlrTotal || 0).toLocaleString()}</td>
+                  <td className="ui-cell-muted truncate max-w-[150px]">{item.observaciones || '-'}</td>
+                  <td className="ui-cell-num">
                     <div className="flex items-center justify-end">
-                      <button onClick={() => handleEdit(item)} className="p-1 text-zinc-500 hover:text-primary transition-colors">
+                      <button onClick={() => handleEdit(item)} className="ui-icon-btn" aria-label="Editar">
                         <span className="material-symbols-outlined text-[18px]">edit</span>
                       </button>
-                      <button onClick={() => handleDelete(item.id)} className="p-1 text-zinc-500 hover:text-brand-alert transition-colors">
+                      <button onClick={() => handleDelete(item.id)} className="ui-icon-btn ui-danger" aria-label="Archivar">
                         <span className="material-symbols-outlined text-[18px]">archive</span>
                       </button>
                     </div>

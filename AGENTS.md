@@ -50,7 +50,7 @@ Una sola fuente de color: los tokens de `client/src/index.css` (y `client/src/li
 
 Prohibición Visual: no usar negro puro en bloques ni franjas; los fondos oscuros van en azul petróleo.
 
-Componentes: bordes de 1px, radio de 8px y sombras suaves. Usar las clases comunes (`.ui-card`, `.ui-btn`, `PageHeader`) antes de crear estilos nuevos.
+Componentes: bordes de 1px, radio de 8px y sombras suaves. Toda pantalla de lista se arma con las mismas piezas y no con clases sueltas: contenedor `.ui-page`, cabecera `PageHeader` (título, subtítulo, buscador `SearchInput` y botones `.ui-btn`), tabla `.ui-table-wrap` + `.ui-table`, estados con `StatusBadge` / `.ui-badge-*` y acciones de fila con `.ui-icon-btn`. Un solo botón principal (`.ui-btn-primary`) por pantalla; los demás van en `.ui-btn-secondary`. Texto de botones en minúscula normal, nunca todo en mayúsculas.
 
 ## 5. Lógica de Negocio y Cálculo
 Motor de Cálculo Unificado: Aplicar la fórmula obligatoria para Inventario, Personal y Transporte:

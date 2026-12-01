@@ -191,16 +191,16 @@ const QuotationList = () => {
   const getStatusBadge = (quotation) => {
     const status = quotation.estado;
     const styles = {
-      BORRADOR: { style: 'bg-zinc-100 text-zinc-600', label: 'BORRADOR' },
-      ENVIADA: { style: 'bg-blue-50 text-blue-600', label: 'ENVIADA' },
-      APROBADA: { style: 'bg-green-50 text-green-600', label: 'APROBADA' },
-      EJECUCION: { style: 'bg-primary/10 text-primary', label: 'EJECUCIÓN' },
-      CANCELADA: { style: 'bg-red-50 text-red-600', label: 'CANCELADA' },
-      RECHAZADA: { style: 'bg-red-100 text-red-700', label: 'RECHAZADA' },
-      REVISION_SOLICITADA: { style: 'bg-red-50 text-red-600', label: 'CAMBIOS SOLICITADOS' },
-      ACCEPTED_PENDING_OC: { style: 'bg-amber-50 text-amber-600', label: 'PENDIENTE OC' }
+      BORRADOR: { style: 'ui-badge-off', label: 'BORRADOR' },
+      ENVIADA: { style: 'ui-badge-info', label: 'ENVIADA' },
+      APROBADA: { style: 'ui-badge-ok', label: 'APROBADA' },
+      EJECUCION: { style: 'ui-badge-info', label: 'EJECUCIÓN' },
+      CANCELADA: { style: 'ui-badge-bad', label: 'CANCELADA' },
+      RECHAZADA: { style: 'ui-badge-bad', label: 'RECHAZADA' },
+      REVISION_SOLICITADA: { style: 'ui-badge-bad', label: 'CAMBIOS SOLICITADOS' },
+      ACCEPTED_PENDING_OC: { style: 'ui-badge-warn', label: 'PENDIENTE OC' }
     };
-    const config = styles[status] || { style: 'bg-zinc-100 text-zinc-600', label: status };
+    const config = styles[status] || { style: 'ui-badge-off', label: status };
 
     const isActive = activePopover?.id === quotation.id;
 
@@ -216,7 +216,7 @@ const QuotationList = () => {
             setActivePopover({ id: quotation.id, currentStatus: status });
           }
         }}
-        className={`px-2 py-0.5 rounded text-xs font-bold tracking-wider ${config.style} ${hasStatusEditPermission ? 'cursor-pointer hover:ring-2 ring-primary/20 transition-all' : ''}`}
+        className={`ui-badge ${config.style} ${hasStatusEditPermission ? 'cursor-pointer hover:ring-2 ring-primary/20 transition-all' : ''}`}
       >
         {config.label}
       </span>
@@ -234,7 +234,7 @@ const QuotationList = () => {
   }, [quotations, debouncedSearch]);
 
   return (
-    <div className="p-4 lg:p-8 font-body">
+    <div className="ui-page font-body">
       <Modal
         isOpen={messageModal.isOpen}
         onClose={() => setMessageModal({ ...messageModal, isOpen: false })}
@@ -296,23 +296,23 @@ const QuotationList = () => {
         </div>
       </div>
 
-      <div className={`ui-card overflow-x-auto transition-opacity duration-300 ${loading ? 'opacity-50' : 'opacity-100'}`}>
-        <table className="w-full text-left font-body text-sm">
-          <thead className="border-b border-border-color ui-label text-left">
+      <div className={`ui-table-wrap transition-opacity duration-300 ${loading ? 'opacity-50' : 'opacity-100'}`}>
+        <table className="ui-table">
+          <thead>
             <tr>
-              <th className="px-4 py-3 font-semibold">REF</th>
-              <th className="px-4 py-3 font-semibold">Evento / Cliente</th>
-              <th className="px-4 py-3 font-semibold">Consultor</th>
-              <th className="px-4 py-3 font-semibold">Fecha</th>
-              <th className="px-4 py-3 font-semibold">Estado</th>
-              <th className="px-4 py-3 font-semibold text-right">Total</th>
-              <th className="px-4 py-3 font-semibold w-10"></th>
+              <th>REF</th>
+              <th>Evento / Cliente</th>
+              <th>Consultor</th>
+              <th>Fecha</th>
+              <th>Estado</th>
+              <th className="ui-cell-num">Total</th>
+              <th className="w-10"></th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border-color/60">
+          <tbody>
             {filteredQuotations.length === 0 ? (
               <tr>
-                <td colSpan="7" className="px-4 py-6 text-center text-text-muted text-sm">
+                <td colSpan="7" className="ui-table-empty">
                   {loading ? 'Sincronizando registros...' : `No se encontraron cotizaciones ${activeTab === 'active' ? 'activas' : 'archivadas'}.`}
                 </td>
               </tr>
@@ -323,18 +323,18 @@ const QuotationList = () => {
                   className={`hover:bg-background-light cursor-pointer transition-colors group ${activeTab === 'archived' ? 'opacity-60 grayscale-[0.5]' : ''}`}
                   onClick={() => navigate(`/cotizaciones/${q.id}`)}
                 >
-                  <td className="px-4 py-3">
+                  <td>
                     <span className="text-sm font-medium text-text-muted tabular-nums">
                       {q.consecutivo ? `SP-${q.consecutivo}` : `#Q-${q.id.substring(0, 6).toUpperCase()}`}
                     </span>
                   </td>
-                  <td className="px-4 py-3">
+                  <td>
                     <div className="flex flex-col">
                       <span className="font-semibold text-text-dark text-sm">{q.nombre_evento}</span>
                       <span className="text-sm text-text-muted mt-0.5">{toTitleCase(q.client.razon_social)}</span>
                     </div>
                   </td>
-                  <td className="px-4 py-3">
+                  <td>
                     <div className="flex items-center gap-2">
                        <SharedUserAvatar
                          user={q.consultant}
@@ -344,7 +344,7 @@ const QuotationList = () => {
                        <span className="text-sm text-text-dark">{toTitleCase(q.consultant?.nombre) || 'SISTEMA'}</span>
                     </div>
                   </td>
-                  <td className="px-4 py-3">
+                  <td>
                     <div className="flex flex-col">
                       <span className="text-text-dark text-sm">
                         {q.evento_inicio ? new Date(q.evento_inicio).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' }) : 'PEND'} - {q.evento_fin ? new Date(q.evento_fin).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' }) : 'PEND'}
@@ -352,13 +352,13 @@ const QuotationList = () => {
                       <span className="text-xs text-text-muted">{q.evento_inicio ? new Date(q.evento_inicio).getFullYear() : '-'}</span>
                     </div>
                   </td>
-                  <td className="px-4 py-3">{getStatusBadge(q)}</td>
-                  <td className="px-4 py-3 text-right">
+                  <td>{getStatusBadge(q)}</td>
+                  <td className="ui-cell-num">
                     <span className="font-semibold text-text-dark text-sm tabular-nums">
                       $ {(q.vlrTotal || 0).toLocaleString()}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="ui-cell-num">
                     <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                       {can(user, 'cotizaciones-todas') && (
                         <button

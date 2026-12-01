@@ -78,7 +78,7 @@ const Profile = () => {
   };
 
   return (
-    <main className="flex-1 p-8 bg-background-light font-body overflow-y-auto">
+    <main className="ui-page flex-1 overflow-y-auto font-body">
       <Modal isOpen={modal.isOpen} onClose={() => setModal({ ...modal, isOpen: false })} title={modal.title} type={modal.type}>
         {modal.content}
       </Modal>
@@ -86,7 +86,7 @@ const Profile = () => {
       <div className="max-w-3xl mx-auto space-y-8">
         <header className="mb-6">
           <h1 className="ui-page-title">Mi perfil de usuario</h1>
-          <p className="text-sm text-zinc-500 font-semibold mt-1  tracking-wider">Gestión de seguridad y datos personales en Sunpartners.</p>
+          <p className="ui-page-subtitle">Seguridad y datos personales.</p>
         </header>
 
         <div className="bg-white border border-zinc-100 rounded-lg p-8 shadow-sm">

@@ -1,3 +1,6 @@
+import PageHeader from '../components/ui/PageHeader';
+import SearchInput from '../components/ui/SearchInput';
+import StatusBadge from '../components/ui/StatusBadge';
 import { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
 import Modal from '../components/ui/Modal';
@@ -208,103 +211,73 @@ const InventoryCommercial = () => {
         {uiModal.content}
       </Modal>
 
-      {/* Header */}
-      <header className="min-h-16 py-3 flex flex-col gap-3 md:flex-row md:items-center md:justify-between px-4 md:px-8 border-b border-zinc-200 shrink-0">
-        <div>
-          <h1 className="ui-page-title">Catálogo Comercial</h1>
-          <p className="text-xs text-zinc-500 font-bold  tracking-widest">Gestión de Ventas y Precios de Renta</p>
-        </div>
-        <div className="flex items-center gap-4">
-          <div className="relative w-[300px]">
-            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-zinc-400">search</span>
-            <input
-              className="w-full h-9 pl-9 pr-3 text-sm bg-white border border-zinc-200 rounded text-zinc-900 placeholder:text-zinc-500 focus:border-primary transition-colors"
-              placeholder="Buscar en el catálogo..."
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-          <button
-            onClick={handleCreateComposition}
-            className="h-9 px-4 bg-primary text-white text-xs font-semibold tracking-widest rounded shadow-sm shadow-primary/20 hover:opacity-90 transition-all flex items-center gap-2"
-          >
+      <div className="ui-page flex-1 overflow-auto">
+        <PageHeader title="Catálogo Comercial" subtitle="Gestión de ventas y precios de renta.">
+          <SearchInput value={searchTerm} onChange={setSearchTerm} placeholder="Buscar en el catálogo..." />
+          <button onClick={handleCreateComposition} className="ui-btn ui-btn-secondary">
             <span className="material-symbols-outlined text-[18px]">auto_awesome</span>
-            NUEVA COMPOSICIÓN
+            Nueva composición
           </button>
-          <button
-            onClick={handleCreate}
-            className="h-9 px-4 bg-primary text-white text-xs font-semibold tracking-widest rounded shadow-sm hover:opacity-90 transition-all flex items-center gap-2"
-          >
+          <button onClick={handleCreate} className="ui-btn ui-btn-primary">
             <span className="material-symbols-outlined text-[18px]">add</span>
-            NUEVO ÍTEM
+            Nuevo ítem
           </button>
-        </div>
-      </header>
+        </PageHeader>
 
-      {/* Table */}
-      <div className="flex-1 overflow-auto p-8">
-        <div className="w-full border border-zinc-200 rounded overflow-hidden shadow-sm">
-          <table className="w-full text-left border-collapse">
+        <div className="ui-table-wrap">
+          <table className="ui-table">
             <thead>
-              <tr className="bg-zinc-50 border-b border-zinc-200">
-                <th className="font-medium text-xs  text-zinc-500 px-4 py-3">Nombre Comercial</th>
-                <th className="font-medium text-xs  text-zinc-500 px-4 py-3 w-[120px]">Origen</th>
-                <th className="font-medium text-xs  text-zinc-500 px-4 py-3 w-[180px]">Disponibilidad (A|B)</th>
-                <th className="font-medium text-xs  text-zinc-500 px-4 py-3 w-[120px]">Estado</th>
-                <th className="font-medium text-xs  text-zinc-500 px-4 py-3 w-[150px] text-right">Precio Alquiler</th>
-                <th className="font-medium text-xs  text-zinc-500 px-4 py-3 w-[150px]">Ref. Bodega</th>
-                <th className="font-medium text-xs  text-zinc-500 px-4 py-3 w-[100px]"></th>
+              <tr>
+                <th>Nombre Comercial</th>
+                <th className="w-[120px]">Origen</th>
+                <th className="w-[180px]">Disponibilidad (A|B)</th>
+                <th className="w-[120px]">Estado</th>
+                <th className="w-[150px] ui-cell-num">Precio Alquiler</th>
+                <th className="w-[150px]">Ref. Bodega</th>
+                <th className="w-[100px]"></th>
               </tr>
             </thead>
-            <tbody className="text-sm">
+            <tbody>
               {loading ? (
-                <tr><td colSpan="6" className="p-8 text-center text-zinc-500 font-body animate-pulse">Cargando catálogo comercial...</td></tr>
+                <tr><td colSpan="6" className="ui-table-empty">Cargando catálogo comercial...</td></tr>
               ) : filteredItems.length === 0 ? (
-                <tr><td colSpan="6" className="p-8 text-center text-zinc-500 font-body">No hay ítems registrados en el catálogo.</td></tr>
+                <tr><td colSpan="6" className="ui-table-empty">No hay ítems registrados en el catálogo.</td></tr>
               ) : filteredItems.map((item) => (
-                <tr key={item.id} className="border-b border-zinc-200 hover:bg-zinc-50 transition-colors">
-                  <td className="px-4 py-4 font-bold text-zinc-900 tracking-tight">
+                <tr key={item.id}>
+                  <td className="ui-cell-strong">
                     <div className="flex items-center gap-2">
                        <span className="material-symbols-outlined text-[18px] text-zinc-400">
                           {item.isComposition ? 'auto_awesome' : 'package_2'}
                        </span>
                        {item.nombre_comercial}
-                       {item.isExternal && <span className="px-1.5 py-0.5 bg-blue-50 text-blue-500 text-xs font-semibold rounded border border-blue-100">EXTERNO</span>}
+                       {item.isExternal && <span className="ui-badge ui-badge-info">EXTERNO</span>}
                     </div>
                   </td>
-                  <td className="px-4 py-4">
-                    <span className={`px-2 py-1 rounded-sm text-xs font-semibold tracking-widest border ${item.isExternal ? 'bg-blue-50 text-blue-600 border-blue-100' : 'bg-zinc-100 text-zinc-600 border-zinc-200'}`}>
-                       {item.isExternal ? 'TERCEROS' : 'BODEGA PROPIA'}
-                    </span>
+                  <td>
+                    <StatusBadge tone={item.isExternal ? 'info' : 'off'}>{item.isExternal ? 'Terceros' : 'Bodega propia'}</StatusBadge>
                   </td>
-                  <td className="px-4 py-4">
+                  <td>
                     <div className="flex items-center gap-2">
-                       <span className="px-2 py-0.5 rounded-sm bg-emerald-100 text-emerald-700 text-xs font-semibold border border-emerald-200">A: {item.claseA}</span>
-                       <span className="px-2 py-0.5 rounded-sm bg-cyan-100 text-cyan-700 text-xs font-semibold border border-cyan-200">B: {item.claseB}</span>
+                       <span className="ui-badge ui-badge-ok">A: {item.claseA}</span>
+                       <span className="ui-badge ui-badge-info">B: {item.claseB}</span>
                     </div>
                   </td>
-                  <td className="px-4 py-4">
-                    <span className={`px-2 py-1 rounded-sm text-xs font-semibold  tracking-widest ${
-                      item.estado === 'ACTIVO' ? 'bg-primary text-white' :
-                      item.estado === 'MANTENIMIENTO' ? 'bg-brand-alert text-black' : 'bg-red-500 text-white'
-                    }`}>
-                      {item.estado}
-                    </span>
+                  <td>
+                    <StatusBadge>{item.estado}</StatusBadge>
                   </td>
-                  <td className="px-4 py-4 text-right font-semibold text-primary text-base">
+                  <td className="ui-cell-num ui-cell-strong">
                     ${item.valor_alquiler.toLocaleString('es-CO', { minimumFractionDigits: 2 })}
                   </td>
-                  <td className="px-4 py-4 text-zinc-500 text-xs italic">
+                  <td className="ui-cell-muted">
                     {item.bodega?.nombre}
                   </td>
-                  <td className="px-4 py-4 text-right">
+                  <td className="ui-cell-num">
                     <div className="flex items-center justify-end gap-1">
-                      <button onClick={() => handleEdit(item)} className="p-1.5 text-zinc-500 hover:text-primary hover:bg-zinc-100 rounded transition-all" aria-label="Editar">
-                        <span className="material-symbols-outlined text-[20px]">edit</span>
+                      <button onClick={() => handleEdit(item)} className="ui-icon-btn" aria-label="Editar">
+                        <span className="material-symbols-outlined">edit</span>
                       </button>
-                      <button onClick={() => handleDelete(item.id)} className="p-1.5 text-zinc-500 hover:text-red-500 hover:bg-red-50 rounded transition-all" aria-label="Eliminar">
-                        <span className="material-symbols-outlined text-[20px]">delete</span>
+                      <button onClick={() => handleDelete(item.id)} className="ui-icon-btn ui-danger" aria-label="Eliminar">
+                        <span className="material-symbols-outlined">delete</span>
                       </button>
                     </div>
                   </td>

@@ -1,3 +1,4 @@
+import PageHeader from '../components/ui/PageHeader';
 import { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import {
@@ -238,7 +239,7 @@ const Kanban = () => {
   ];
 
   return (
-    <main className="flex-1 flex flex-col h-full bg-white overflow-hidden font-body">
+    <main className="ui-page flex-1 flex flex-col h-full overflow-hidden font-body">
       <TaskModal
         isOpen={isModalOpen}
         onClose={() => { setIsModalOpen(false); setEditingTask(null); }}
@@ -274,16 +275,10 @@ const Kanban = () => {
       </Modal>
 
       {/* Kanban Header */}
-      <header className="min-h-20 py-3 border-b border-zinc-100 flex flex-col gap-3 md:flex-row md:items-center md:justify-between px-4 md:px-8 bg-white shrink-0 shadow-sm z-20">
-        <div className="flex flex-col">
-          <h1 className="ui-page-title">Tasks</h1>
-          <p className="text-xs font-semibold text-zinc-500 tracking-widest leading-none mt-1">Gestión operativa y seguimiento de pendientes</p>
-        </div>
-
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2 bg-zinc-50 p-1 rounded-lg border border-zinc-100">
+      <PageHeader title="Tasks" subtitle="Gestión operativa y seguimiento de pendientes.">
+          <div className="flex items-center gap-2">
              <select
-               className="h-9 px-3 bg-white border border-zinc-200 rounded-md text-xs font-bold text-zinc-600 outline-none focus:border-primary transition-all min-w-[160px]"
+               className="ui-input" style={{ width: 220 }}
                value={filters.userId}
                onChange={(e) => setFilters({ ...filters, userId: e.target.value })}
              >
@@ -294,7 +289,7 @@ const Kanban = () => {
 
              <button
                onClick={() => setFilters({ ...filters, showToday: !filters.showToday })}
-               className={`h-9 px-4 rounded-md text-xs font-semibold tracking-widest transition-all ${filters.showToday ? 'bg-primary text-white shadow-md' : 'bg-white text-zinc-500 border border-zinc-200 hover:bg-zinc-50'}`}
+               className={`ui-btn ${filters.showToday ? 'ui-btn-primary' : 'ui-btn-secondary'}`}
              >
                Hoy
              </button>
@@ -303,7 +298,7 @@ const Kanban = () => {
           {cemeteryTasks.length > 0 && (
              <button
                onClick={() => setIsCemeteryOpen(true)}
-               className="h-10 w-10 flex items-center justify-center rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition-all border border-red-100 shadow-sm"
+               className="ui-btn ui-btn-secondary" style={{ padding: 0, width: 40 }}
                title="Ver tareas muertas"
              >
                <span className="text-xl">🪦</span>
@@ -312,21 +307,20 @@ const Kanban = () => {
 
           <button
             onClick={() => { setEditingTask(null); setIsModalOpen(true); }}
-            className="h-10 px-6 bg-primary text-white text-xs font-semibold tracking-widest rounded-lg hover:bg-primary transition-all shadow-sm flex items-center gap-2"
+            className="ui-btn ui-btn-primary"
           >
             <span className="material-symbols-outlined text-[18px]">add_task</span>
             Nueva tarea
           </button>
-        </div>
-      </header>
+        </PageHeader>
 
       {/* Kanban Board */}
       {dragError && (
-        <div role="alert" className="mx-8 mt-4 rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-xs font-bold text-red-700 shadow-sm">
+        <div role="alert" className="mb-4 rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-xs font-bold text-red-700 shadow-sm">
           {dragError}
         </div>
       )}
-      <div className="flex-1 overflow-auto p-8 bg-white flex gap-6 items-start justify-center">
+      <div className="flex-1 overflow-auto flex gap-6 items-start">
         <DndContext
           sensors={sensors}
           collisionDetection={closestCorners}

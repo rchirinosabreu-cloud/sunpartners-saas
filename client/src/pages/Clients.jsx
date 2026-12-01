@@ -1,3 +1,6 @@
+import PageHeader from '../components/ui/PageHeader';
+import SearchInput from '../components/ui/SearchInput';
+import StatusBadge from '../components/ui/StatusBadge';
 import { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
@@ -102,81 +105,63 @@ const Clients = () => {
         initialData={editingClient}
       />
 
-      {/* Header */}
-      <header className="min-h-16 py-3 border-b border-zinc-200 flex flex-col gap-3 md:flex-row md:items-center md:justify-between px-4 md:px-8 shrink-0 bg-white shadow-sm">
-        <div className="flex items-center flex-1">
-          <h1 className="ui-page-title">Directorio de Clientes</h1>
-        </div>
-        <div className="flex items-center space-x-4">
-          <div className="relative w-72">
-            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 text-[18px]">search</span>
-            <input
-              className="w-full h-10 pl-10 pr-4 text-sm border border-zinc-100 rounded-sm bg-white text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-900 transition-all font-medium"
-              placeholder="Buscar por Empresa, NIT o Email..."
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
+      <div className="ui-page flex-1 overflow-auto">
+        <PageHeader title="Directorio de Clientes" subtitle="Empresas, contactos y datos de facturación.">
+          <SearchInput value={searchTerm} onChange={setSearchTerm} placeholder="Buscar por empresa, NIT o email..." />
           <button
             onClick={() => { setEditingClient(null); setIsClientModalOpen(true); }}
-            className="h-10 px-6 bg-primary text-white text-xs font-semibold  tracking-widest rounded-sm hover:opacity-90 transition-all flex items-center shadow-sm"
+            className="ui-btn ui-btn-primary"
           >
-            <span className="material-symbols-outlined text-[18px] mr-2">person_add</span>
-            Nuevo Cliente
+            <span className="material-symbols-outlined text-[18px]">person_add</span>
+            Nuevo cliente
           </button>
-        </div>
-      </header>
+        </PageHeader>
 
-      {/* Content Area */}
-      <div className="flex-1 overflow-auto p-8">
-        <div className="max-w-7xl mx-auto border border-zinc-100 rounded-sm bg-white shadow-sm overflow-hidden">
-          <table className="w-full text-left border-collapse whitespace-nowrap">
+        <div className="ui-table-wrap">
+          <table className="ui-table">
             <thead>
-              <tr className="bg-zinc-50/50 border-b-2 border-zinc-100">
-                <th className="px-6 py-4 text-xs font-semibold text-zinc-500  tracking-wide w-1/3">Empresa / Razón Social</th>
-                <th className="px-6 py-4 text-xs font-semibold text-zinc-500  tracking-wide w-1/4">NIT / Identificación</th>
-                <th className="px-6 py-4 text-xs font-semibold text-zinc-500  tracking-wide w-1/4">Contacto Principal</th>
-                <th className="px-6 py-4 text-xs font-semibold text-zinc-500  tracking-wide text-center w-32">Estado</th>
-                <th className="px-6 py-4 text-xs font-semibold text-zinc-500  tracking-wide text-right w-20"></th>
+              <tr>
+                <th className="w-1/3">Empresa / Razón Social</th>
+                <th className="w-1/4">NIT / Identificación</th>
+                <th className="w-1/4">Contacto Principal</th>
+                <th className="text-center w-32">Estado</th>
+                <th className="ui-cell-num w-20"></th>
               </tr>
             </thead>
-            <tbody className="text-sm divide-y divide-zinc-50">
+            <tbody>
               {loading ? (
-                <tr><td colSpan="5" className="p-6 text-center text-zinc-500 font-medium animate-pulse  text-xs tracking-widest">Sincronizando base de clientes...</td></tr>
+                <tr><td colSpan="5" className="ui-table-empty">Sincronizando base de clientes...</td></tr>
               ) : filteredClients.length === 0 ? (
-                <tr><td colSpan="5" className="p-6 text-center text-zinc-500 font-bold  text-xs tracking-widest">No se encontraron clientes registrados.</td></tr>
+                <tr><td colSpan="5" className="ui-table-empty">No se encontraron clientes registrados.</td></tr>
               ) : filteredClients.map((client) => (
-                <tr key={client.id} className="hover:bg-zinc-50/80 transition-colors group cursor-pointer border-l-2 border-transparent hover:border-primary">
-                  <td className="px-6 py-5">
-                    <div className="font-semibold text-zinc-900  tracking-tight text-sm flex items-center gap-2">
+                <tr key={client.id}>
+                  <td>
+                    <div className="ui-cell-strong flex items-center gap-2">
                       {toTitleCase(client.razon_social)}
                       {client.contacts?.length > 1 && (
-                        <span className="bg-zinc-100 text-zinc-500 text-xs font-semibold px-1.5 py-0.5 rounded-full border border-zinc-200">
+                        <span className="ui-badge ui-badge-off">
                           +{client.contacts.length - 1} más
                         </span>
                       )}
                     </div>
-                    <div className="text-xs font-bold text-zinc-500 mt-1 flex items-center gap-1">
+                    <div className="text-sm text-text-muted mt-0.5 flex items-center gap-1">
                       <span className="material-symbols-outlined text-[12px]">mail</span>
-                      {(client.contacts || []).find(c => c.isPrimary)?.email || client.email || 'SIN EMAIL'}
+                      {(client.contacts || []).find(c => c.isPrimary)?.email || client.email || 'Sin email'}
                     </div>
                   </td>
-                  <td className="px-6 py-5">
-                    <span className="bg-zinc-100 px-2 py-1 rounded-sm text-xs font-semibold text-zinc-600 tracking-tighter">
-                      {client.nit_id || 'PENDIENTE'}
+                  <td>
+                    <span className="ui-cell-muted tabular-nums">
+                      {client.nit_id || 'Pendiente'}
                     </span>
                   </td>
-                  <td className="px-6 py-5">
-                    <div className="font-bold text-zinc-700 text-xs ">{toTitleCase((client.contacts || []).find(c => c.isPrimary)?.name || client.responsable || 'No asignado')}</div>
-                    <div className="text-xs font-medium text-zinc-500 mt-0.5">{toTitleCase(client.ciudad) || '-'}</div>
+                  <td>
+                    <div className="text-sm text-text-dark">{toTitleCase((client.contacts || []).find(c => c.isPrimary)?.name || client.responsable || 'No asignado')}</div>
+                    <div className="text-sm text-text-muted mt-0.5">{toTitleCase(client.ciudad) || '-'}</div>
                   </td>
-                  <td className="px-6 py-5 text-center">
-                    <span className="inline-flex items-center px-3 py-1 rounded-sm text-xs font-semibold  tracking-widest bg-green-50 text-green-700 border border-green-100 shadow-sm">
-                      ACTIVO
-                    </span>
+                  <td className="text-center">
+                    <StatusBadge>ACTIVO</StatusBadge>
                   </td>
-                  <td className="px-6 py-5 text-right">
+                  <td className="ui-cell-num">
                     <div className="flex items-center justify-end gap-2">
                       <button
                         onClick={(e) => {
@@ -184,10 +169,10 @@ const Clients = () => {
                           setEditingClient(client);
                           setIsClientModalOpen(true);
                         }}
-                        className="w-8 h-8 flex items-center justify-center rounded-sm text-zinc-400 hover:text-primary hover:bg-blue-50 transition-all"
+                        className="ui-icon-btn"
                         title="Editar cliente"
                       >
-                        <span className="material-symbols-outlined text-[20px]">settings_suggest</span>
+                        <span className="material-symbols-outlined">edit</span>
                       </button>
                       {can(user, 'clientes-borrar') && (
                         <button
@@ -195,10 +180,10 @@ const Clients = () => {
                             e.stopPropagation();
                             setClientToDelete(client);
                           }}
-                          className="w-8 h-8 flex items-center justify-center rounded-sm text-zinc-400 hover:text-red-500 hover:bg-red-50 transition-all"
+                          className="ui-icon-btn ui-danger"
                           title="Eliminar cliente"
                         >
-                          <span className="material-symbols-outlined text-[20px]">delete</span>
+                          <span className="material-symbols-outlined">delete</span>
                         </button>
                       )}
                     </div>

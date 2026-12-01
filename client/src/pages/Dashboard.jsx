@@ -285,7 +285,7 @@ const Dashboard = () => {
   }
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 pb-16 bg-background-light min-h-full font-body">
+    <div className="ui-page pb-16 font-body">
       <div className="mx-auto max-w-7xl space-y-6">
 
         {/* Access Denied Banner */}
