@@ -66,6 +66,15 @@ Todo esto vive primero en el entorno demo (rama `demo`) y pasa a `main` cuando R
 
 Pendiente de la fase 1: repositorio privado, copias programadas en Railway, restauración probada, chequeo de salud en producción y protección de `main`.
 
+### Fase 2, lo hecho (1 de diciembre de 2026)
+
+- **Migraciones con versión.** El 1 de diciembre se comparó la base real con `schema.prisma` y no había diferencias. De ahí salió `server/prisma/migrations/0_init`, la foto de partida. Las tres migraciones viejas, que nunca se aplicaron con historial, se retiraron.
+- **Despliegue.** `npm start` aplica primero las migraciones pendientes (`server/scripts/deployMigrations.js`) y después levanta el servidor. En una base sin historial marca `0_init` como aplicada sin ejecutarla. `db push` y `nixpacks.toml` salieron del repositorio.
+- **Nada de SQL al arrancar.** Se retiraron de `server/src/bootstrap.js` las tres sentencias que corrían en cada arranque; lo que hacían ya está en la base.
+- **Revisión automática con base real.** Cada cambio levanta un PostgreSQL vacío, aplica las migraciones y comprueba que coinciden con `schema.prisma`.
+
+El procedimiento para cambiar la base está en `docs/PRISMA.md`.
+
 ## Cómo se mantiene
 
 - La puerta corre en cada cambio y frena lo que empeora.

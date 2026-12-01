@@ -7,21 +7,7 @@ const { isLegacyDataCleanupEnabled } = require('./utils/bootstrapPolicy');
 const bootstrapAdmin = async () => {
   const legacyDataCleanupEnabled = isLegacyDataCleanupEnabled();
 
-  // v70.0: Comprehensive raw SQL cleanup for DocumentType before any model queries
-  try {
-     // Ensure mandatory Enum values exist in native Postgres
-     await prisma.$executeRaw`ALTER TYPE "DocumentType" ADD VALUE IF NOT EXISTS 'CC';`;
-     await prisma.$executeRaw`ALTER TYPE "DocumentType" ADD VALUE IF NOT EXISTS 'OTHER';`;
-
-     if (legacyDataCleanupEnabled) {
-       // Sane data mapping (raw SQL to bypass Prisma model validation)
-       await prisma.$executeRaw`UPDATE "Client" SET "documentType" = 'OTHER' WHERE "documentType" NOT IN ('NIT', 'CC', 'OTHER');`;
-       console.log(`[Sunpartners] Legacy DocumentType sanitization completed.`);
-     }
-  } catch (e) {
-     console.warn(`[Sunpartners] Warning: Could not run raw SQL cleanup: ${e.message}`);
-  }
-
+  // Los cambios de estructura de la base ya no se hacen aquí: van en migraciones (server/prisma/migrations).
   if (legacyDataCleanupEnabled) {
     console.warn('[Sunpartners] RUN_LEGACY_DATA_CLEANUP=true: running opt-in legacy data repairs.');
     // v60.5: Explicit legacy migration for contacts

@@ -8,19 +8,21 @@
   "scripts": {
     "postinstall": "npm run postinstall --workspaces",
     "build": "npm run build --workspaces",
-    "start": "npm start --workspace=server",
+    "start": "npm run db:deploy --workspace=server && npm start --workspace=server",
     "test": "npm test --workspaces",
     "health": "node scripts/health-score.mjs",
     "health:check": "node scripts/health-score.mjs --check",
-    "health:update": "node scripts/health-score.mjs --update"
+    "health:update": "node scripts/health-score.mjs --update",
+    "db:deploy": "npm run db:deploy --workspace=server",
+    "db:check": "npm run db:check --workspace=server"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
     "multer": "^2.1.1",
-    "pg": "^8.20.0"
+    "pg": "^8.20.0",
+    "prisma": "^6.19.3"
   },
   "devDependencies": {
-    "prisma": "^6.19.3",
     "playwright": "^1.58.2"
   },
   "overrides": {
