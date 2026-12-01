@@ -128,4 +128,32 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     const malo = await como(adminCookie, 'post', '/api/tesoreria/documentos').send({ tipo: 'CG', fecha: '2026-12-05', lineas: [lineas[0], { cuenta: banco, debito: 0, credito: 70 }] });
     expect(malo.status).toBe(400);
   });
+
+  it('editar un documento rehace su contabilidad y el extracto del tercero lo refleja', async () => {
+    const tercero = await prisma.client.create({ data: { razon_social: `Edición ${stamp}` } });
+    const factura = (await como(adminCookie, 'post', '/api/tesoreria/documentos').send({ tipo: 'FV', fecha: '2026-12-06', terceroId: tercero.id, subtotal: 1000, total: 1000, tipoCobro: 'R' })).body;
+    const editada = await como(adminCookie, 'put', `/api/tesoreria/documentos/${factura.id}`).send({ tipo: 'CE', fecha: '2026-12-07', terceroId: tercero.id, subtotal: 400, total: 400, tipoCobro: 'R' });
+    expect(editada.status).toBe(200);
+    expect(editada.body).toMatchObject({ tipo: 'FV', numero: factura.numero, total: 400 });
+    expect(await prisma.lineaAsiento.count({ where: { documentoId: factura.id } })).toBe(2);
+    const { body } = await como(adminCookie, 'get', `/api/tesoreria/terceros/${tercero.id}/extracto`);
+    expect(body.conceptos).toHaveLength(1);
+    expect(body.conceptos[0]).toMatchObject({ cuenta: '1305', saldo: 400 });
+    await como(adminCookie, 'post', `/api/tesoreria/documentos/${factura.id}/anular`).send({ motivo: 'Prueba' });
+    expect((await como(adminCookie, 'put', `/api/tesoreria/documentos/${factura.id}`).send({ fecha: '2026-12-07', subtotal: 1, total: 1 })).status).toBe(400);
+  });
+
+  it('el resultado de un evento sale de sus documentos', async () => {
+    const tercero = await prisma.client.create({ data: { razon_social: `Evento ${stamp}` } });
+    const dia = new Date('2026-12-08T15:00:00.000Z');
+    const cotizacion = await prisma.quotation.create({ data: {
+      nombre_evento: `Evento ${stamp}`, clientId: tercero.id, consecutivo: 900000 + Math.floor(Math.random() * 90000), vlrNeto: 1000, vlrTotal: 1190, estado: 'APROBADA', ubicacion: 'Cartagena',
+      montaje_inicio: dia, montaje_fin: dia, evento_inicio: dia, evento_fin: dia, desmontaje_inicio: dia, desmontaje_fin: dia
+    } });
+    const post = (cuerpo) => como(adminCookie, 'post', '/api/tesoreria/documentos').send({ terceroId: tercero.id, quotationId: cotizacion.id, fecha: '2026-12-08', ...cuerpo });
+    expect((await post({ tipo: 'FV', subtotal: 1000, iva: 190, total: 1190 })).status).toBe(201);
+    expect((await post({ tipo: 'FC', subtotal: 300, total: 300, tipoImputacion: 'proyecto' })).status).toBe(201);
+    const { body } = await como(adminCookie, 'get', '/api/tesoreria/eventos');
+    expect(body.filas.find((f) => f.id === cotizacion.id)).toMatchObject({ ingreso: 1000, costo: 300, resultado: 700, cartera: 1190, porPagar: 300, estado: 'EN PRODUCCIÓN', tipoCobro: 'F' });
+  });
 });

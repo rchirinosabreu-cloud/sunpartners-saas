@@ -17,12 +17,12 @@ const Campo = ({ label, children, ancho = '' }) => (
 
 const lineaVacia = () => ({ cuenta: '', debito: '', credito: '', descripcion: '' });
 
-const NuevoDocumento = ({ onClose, onSaved, cuentas, terceros, ordenes, tipoInicial = 'FC' }) => {
+const NuevoDocumento = ({ onClose, onSaved, cuentas, terceros, ordenes, inicial = {}, editarId = null }) => {
   const [form, setForm] = useState({
-    tipo: tipoInicial, fecha: hoyColombia(), quotationId: '', terceroId: '', detalle: '', subtotal: '', iva: '', total: '', retencion: '',
-    tipoCobro: 'F', imputacion: '', cuentaCaja: '', cuentaDestino: '', concepto: 'IVA', subtipo: 'recepcion', legalizacion: false, anticipoRef: '', proveedorId: ''
+    tipo: 'FC', fecha: hoyColombia(), quotationId: '', terceroId: '', detalle: '', subtotal: '', iva: '', total: '', retencion: '',
+    tipoCobro: 'F', imputacion: '', cuentaCaja: '', cuentaDestino: '', concepto: 'IVA', subtipo: 'recepcion', legalizacion: false, anticipoRef: '', proveedorId: '', ...inicial
   });
-  const [lineas, setLineas] = useState([lineaVacia(), lineaVacia()]);
+  const [lineas, setLineas] = useState(inicial.lineas || [lineaVacia(), lineaVacia()]);
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
   const set = (cambios) => setForm((actual) => ({ ...actual, ...cambios }));
@@ -70,7 +70,9 @@ const NuevoDocumento = ({ onClose, onSaved, cuentas, terceros, ordenes, tipoInic
     };
     setGuardando(true);
     try {
-      const { data } = await axios.post('/api/tesoreria/documentos', cuerpo, { withCredentials: true });
+      const { data } = editarId
+        ? await axios.put(`/api/tesoreria/documentos/${editarId}`, cuerpo, { withCredentials: true })
+        : await axios.post('/api/tesoreria/documentos', cuerpo, { withCredentials: true });
       onSaved(data);
     } catch (fallo) {
       setError(fallo.response?.data?.error || 'No se pudo guardar el documento.');
@@ -82,9 +84,9 @@ const NuevoDocumento = ({ onClose, onSaved, cuentas, terceros, ordenes, tipoInic
   return (
     <Dialog
       onClose={onClose}
-      title="Nuevo documento"
-      subtitle="Al guardar, la contabilidad del documento se genera sola."
-      icon="post_add"
+      title={editarId ? 'Editar documento' : 'Nuevo documento'}
+      subtitle={editarId ? 'Al guardar se rehace la contabilidad del documento. Revisa los pagos o recaudos que dependían de él.' : 'Al guardar, la contabilidad del documento se genera sola.'}
+      icon={editarId ? 'edit_note' : 'post_add'}
       size={tipo === 'CG' ? 'xl' : 'lg'}
       footer={(
         <>
@@ -96,7 +98,7 @@ const NuevoDocumento = ({ onClose, onSaved, cuentas, terceros, ordenes, tipoInic
     >
       <form id="form-documento" onSubmit={guardar} className="grid grid-cols-1 gap-4 md:grid-cols-6">
         <Campo label="Tipo de movimiento" ancho="md:col-span-4">
-          <select className="ui-input" value={tipo} onChange={(e) => set({ tipo: e.target.value, imputacion: '' })} data-testid="tes-tipo">
+          <select className="ui-input" value={tipo} disabled={Boolean(editarId)} onChange={(e) => set({ tipo: e.target.value, imputacion: '' })} data-testid="tes-tipo">
             {TIPOS_NUEVO.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
           </select>
         </Campo>

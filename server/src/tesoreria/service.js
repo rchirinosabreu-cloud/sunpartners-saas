@@ -85,7 +85,8 @@ const listarDocumentos = async ({ tipo, desde, hasta, terceroId, anulados } = {}
   });
 };
 
-const crearDocumento = async (input, userId) => {
+// Valida lo que llega del formulario y arma el documento con sus líneas, sin guardar nada.
+const prepararDocumento = async (input) => {
   const tipo = String(input.tipo || '');
   if (!TIPOS_DOCUMENTO.includes(tipo)) throw new TesoreriaError('Tipo de documento no válido.');
   if (!FECHA.test(String(input.fecha || ''))) throw new TesoreriaError('La fecha debe tener el formato AAAA-MM-DD.');
@@ -140,6 +141,12 @@ const crearDocumento = async (input, userId) => {
     throw new TesoreriaError(error.message);
   }
 
+  return { tipo, documento, lineas, quotation, ordenRef: texto(input.ordenRef, 40) };
+};
+
+const crearDocumento = async (input, userId) => {
+  const { tipo, documento, lineas, quotation, ordenRef } = await prepararDocumento(input);
+
   // El consecutivo se toma dentro de la transacción; si dos personas guardan a la vez, la segunda reintenta.
   for (let intento = 0; intento < 3; intento += 1) {
     try {
@@ -151,7 +158,7 @@ const crearDocumento = async (input, userId) => {
             fecha: aFecha(documento.fecha),
             numero: (ultimo._max.numero || 0) + 1,
             quotationId: quotation?.id || null,
-            ordenRef: texto(input.ordenRef, 40),
+            ordenRef,
             createdById: userId || null,
             lineas: { create: lineas.map((l) => ({ ...l, quotationId: quotation?.id || null, fecha: aFecha(documento.fecha) })) }
           },
@@ -163,6 +170,29 @@ const crearDocumento = async (input, userId) => {
     }
   }
   return null;
+};
+
+// Editar cambia los datos y vuelve a generar la contabilidad desde cero, en una sola operación.
+const editarDocumento = async (id, input) => {
+  const actual = await prisma.documentoContable.findUnique({ where: { id } });
+  if (!actual) throw new TesoreriaError('El documento no existe.', 404);
+  if (actual.anulado) throw new TesoreriaError('Un documento anulado no se edita; primero hay que reactivarlo.');
+  const { documento, lineas, quotation, ordenRef } = await prepararDocumento({ ...input, tipo: actual.tipo });
+  const fecha = aFecha(documento.fecha);
+  return prisma.$transaction(async (tx) => {
+    await tx.lineaAsiento.deleteMany({ where: { documentoId: id } });
+    return tx.documentoContable.update({
+      where: { id },
+      data: {
+        ...documento,
+        fecha,
+        quotationId: quotation?.id || null,
+        ordenRef: ordenRef || actual.ordenRef,
+        lineas: { create: lineas.map((l) => ({ ...l, quotationId: quotation?.id || null, fecha })) }
+      },
+      include: { lineas: true }
+    });
+  });
 };
 
 const anularDocumento = async (id, motivo) => {
@@ -241,6 +271,68 @@ const movimientosCuenta = async (codigo) => {
     return { id: l.id, fecha: l.fecha, entra: l.debito, sale: l.credito, saldo, descripcion: l.descripcion, documento: l.documento };
   }).reverse();
   return { cuenta, saldo, movimientos };
+};
+
+const CUENTAS_TERCERO = { 1305: 'Nos debe', 2335: 'Le debemos', 1330: 'Anticipos por legalizar', 1380: 'Reembolsables por cobrar', 2815: 'Depósitos en custodia', 2430: 'Garantías recibidas' };
+
+// Todo lo que ha pasado con un tercero: sus saldos por concepto y los documentos que los explican.
+const extractoTercero = async (id) => {
+  const tercero = await prisma.client.findFirst({ where: { id }, select: { id: true, razon_social: true, nit_id: true, esCliente: true, esProveedor: true } });
+  if (!tercero) throw new TesoreriaError('El tercero no existe.', 404);
+  const lineas = await prisma.lineaAsiento.findMany({
+    where: { terceroId: id, cuenta: { in: Object.keys(CUENTAS_TERCERO) }, documento: { anulado: false } },
+    orderBy: [{ fecha: 'asc' }, { id: 'asc' }],
+    select: { id: true, cuenta: true, fecha: true, debito: true, credito: true, descripcion: true, documento: { select: { id: true, tipo: true, numero: true, detalle: true, quotation: { select: { consecutivo: true, nombre_evento: true } } } } }
+  });
+  const conceptos = Object.entries(CUENTAS_TERCERO).map(([cuenta, nombre]) => {
+    const pasivo = cuenta.startsWith('2');
+    let saldo = 0;
+    const movimientos = lineas.filter((l) => l.cuenta === cuenta).map((l) => {
+      const sube = pasivo ? l.credito : l.debito;
+      const baja = pasivo ? l.debito : l.credito;
+      saldo = redondear(saldo + sube - baja);
+      return { id: l.id, fecha: l.fecha, sube, baja, saldo, descripcion: l.descripcion, documento: l.documento };
+    });
+    return { cuenta, nombre, saldo, movimientos };
+  }).filter((c) => c.movimientos.length > 0);
+  return { tercero, conceptos };
+};
+
+// Resultado de cada evento: lo que se vendió, lo que costó y lo que falta por cobrar y por pagar.
+const eventos = async () => {
+  const [sumas, primerCosto] = await Promise.all([
+    prisma.lineaAsiento.groupBy({ by: ['quotationId', 'cuenta'], where: { quotationId: { not: null }, documento: { anulado: false } }, _sum: { debito: true, credito: true } }),
+    prisma.documentoContable.groupBy({ by: ['quotationId'], where: { quotationId: { not: null }, anulado: false, tipo: 'FC' }, _count: true })
+  ]);
+  const conCosto = new Set(primerCosto.map((f) => f.quotationId));
+  const porEvento = new Map();
+  for (const f of sumas) {
+    const e = porEvento.get(f.quotationId) || {};
+    e[f.cuenta] = { debito: f._sum.debito || 0, credito: f._sum.credito || 0 };
+    porEvento.set(f.quotationId, e);
+  }
+  const cotizaciones = await prisma.quotation.findMany({
+    where: { OR: [{ id: { in: [...porEvento.keys()] } }, { estado: { in: ['APROBADA', 'EJECUCION', 'CONFIRMED', 'ACCEPTED_PENDING_OC'] } }] },
+    orderBy: { consecutivo: 'desc' },
+    take: 800,
+    select: { id: true, consecutivo: true, nombre_evento: true, estado: true, vlrNeto: true, vlrTotal: true, evento_inicio: true, client: { select: { id: true, razon_social: true } } }
+  });
+  const filas = cotizaciones.map((q) => {
+    const e = porEvento.get(q.id) || {};
+    const deudor = (c) => redondear((e[c]?.debito || 0) - (e[c]?.credito || 0));
+    const acreedor = (c) => redondear((e[c]?.credito || 0) - (e[c]?.debito || 0));
+    const ingreso = acreedor('4135');
+    const costo = deudor('6135');
+    return {
+      id: q.id, consecutivo: q.consecutivo, evento: q.nombre_evento, cliente: q.client?.razon_social || '', clienteId: q.client?.id || null,
+      estadoCotizacion: q.estado, fechaEvento: q.evento_inicio, tipoCobro: tipoCobroDe(q), cotizado: q.vlrNeto,
+      estado: conCosto.has(q.id) ? 'EN PRODUCCIÓN' : 'CONTRATADO',
+      facturado: Boolean(e['4135']), ingreso, costo, resultado: redondear(ingreso - costo),
+      cartera: deudor('1305'), porPagar: acreedor('2335'), garantias: acreedor('2430')
+    };
+  });
+  const suma = (campo) => redondear(filas.reduce((s, f) => s + f[campo], 0));
+  return { filas, totales: { eventos: filas.length, ingreso: suma('ingreso'), costo: suma('costo'), resultado: suma('resultado'), garantias: suma('garantias') } };
 };
 
 // Cotizaciones a las que se puede ligar un documento (la orden de servicio de la tesorería anterior).
@@ -328,6 +420,9 @@ module.exports = {
   crearDocumento,
   anularDocumento,
   reactivarDocumento,
+  editarDocumento,
+  extractoTercero,
+  eventos,
   cartera,
   movimientosCuenta,
   listarOrdenes,

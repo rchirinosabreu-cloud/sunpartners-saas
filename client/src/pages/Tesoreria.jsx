@@ -6,10 +6,11 @@ import StatusBadge from '../components/ui/StatusBadge';
 import Dialog from '../components/ui/Dialog';
 import { confirmDialog } from '../components/ui/ConfirmDialog';
 import NuevoDocumento from '../components/tesoreria/NuevoDocumento';
-import { dinero, fechaCorta, numeroDocumento } from '../components/tesoreria/formato';
+import { dinero, fechaCorta, numeroDocumento, formularioDe } from '../components/tesoreria/formato';
 import { matchesSearch, toTitleCase } from '../utils/formatters';
 
 const PESTANAS = [
+  ['eventos', 'Eventos'],
   ['documentos', 'Documentos'],
   ['cobrar', 'Por cobrar'],
   ['pagar', 'Por pagar'],
@@ -37,7 +38,7 @@ const Paginas = ({ pagina, total, onChange }) => total > 1 && (
   </div>
 );
 
-const DetalleDocumento = ({ doc, cuentas, onClose, onChanged }) => {
+const DetalleDocumento = ({ doc, cuentas, onClose, onChanged, onEditar }) => {
   const [motivo, setMotivo] = useState('');
   const [anulando, setAnulando] = useState(false);
   const [error, setError] = useState('');
@@ -77,7 +78,12 @@ const DetalleDocumento = ({ doc, cuentas, onClose, onChanged }) => {
               <button type="button" className="ui-btn ui-btn-primary" onClick={anular}>Anular</button>
             </>
           )
-          : <button type="button" className="ui-btn ui-btn-secondary" onClick={() => setAnulando(true)}>Anular documento</button>}
+          : (
+            <>
+              <button type="button" className="ui-btn ui-btn-secondary" onClick={() => setAnulando(true)}>Anular documento</button>
+              <button type="button" className="ui-btn ui-btn-primary" onClick={onEditar} data-testid="tes-editar">Editar</button>
+            </>
+          )}
     >
       <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm md:grid-cols-4">
         <div><dt className="ui-label">Estado</dt><dd className="mt-1"><StatusBadge tone={doc.anulado ? 'bad' : 'ok'}>{doc.anulado ? 'ANULADO' : 'VIGENTE'}</StatusBadge></dd></div>
@@ -111,7 +117,7 @@ const DetalleDocumento = ({ doc, cuentas, onClose, onChanged }) => {
   );
 };
 
-const Cartera = ({ lado, datos }) => {
+const Cartera = ({ lado, datos, onAbrir }) => {
   if (!datos) return <p className="ui-table-empty">Cargando…</p>;
   const { filas, favor, totales } = datos;
   const cobrar = lado === 'cobrar';
@@ -130,7 +136,7 @@ const Cartera = ({ lado, datos }) => {
           <tbody>
             {filas.length === 0 && <tr><td colSpan="6" className="ui-table-empty">{cobrar ? 'Nadie debe en este momento.' : 'No hay cuentas por pagar.'}</td></tr>}
             {filas.map((f) => (
-              <tr key={f.terceroId}>
+              <tr key={f.terceroId} className="cursor-pointer" onClick={() => onAbrir(f.terceroId)}>
                 <td className="ui-cell-strong">{toTitleCase(f.nombre)}</td>
                 <td className="ui-cell-muted">{f.nit || ''}</td>
                 <td className="ui-cell-num">{f.d30 ? dinero(f.d30) : ''}</td>
@@ -153,6 +159,115 @@ const Cartera = ({ lado, datos }) => {
           </div>
         </>
       )}
+    </>
+  );
+};
+
+// Todo lo de un tercero: cuánto debe, cuánto se le debe y los documentos que lo explican.
+const ExtractoTercero = ({ terceroId, onClose, onDocumento }) => {
+  const [datos, setDatos] = useState(null);
+  useEffect(() => { api(`terceros/${terceroId}/extracto`).then(setDatos).catch(() => setDatos({ tercero: {}, conceptos: [] })); }, [terceroId]);
+  const saldo = (cuenta) => datos?.conceptos.find((c) => c.cuenta === cuenta)?.saldo || 0;
+  const debe = saldo('1305');
+  const leDebemos = saldo('2335');
+  const base = { terceroId };
+  return (
+    <Dialog onClose={onClose} title={datos ? toTitleCase(datos.tercero.razon_social || 'Tercero') : 'Cargando…'} subtitle={datos?.tercero.nit_id || 'Extracto del tercero'} icon="person_search" size="xl"
+      footer={datos && (
+        <>
+          {debe > 0 && leDebemos > 0 && <button type="button" className="ui-btn ui-btn-secondary mr-auto" onClick={() => onDocumento({ ...base, tipo: 'CC', total: String(Math.min(debe, leDebemos)) })}>Cruzar cuentas ({dinero(Math.min(debe, leDebemos))})</button>}
+          {leDebemos > 0 && <button type="button" className="ui-btn ui-btn-secondary" onClick={() => onDocumento({ ...base, tipo: 'CE', total: String(leDebemos) })}>Registrar pago</button>}
+          {debe > 0 && <button type="button" className="ui-btn ui-btn-primary" onClick={() => onDocumento({ ...base, tipo: 'CI', total: String(debe) })}>Registrar recaudo</button>}
+        </>
+      )}>
+      {!datos && <p className="ui-table-empty">Cargando…</p>}
+      {datos && datos.conceptos.length === 0 && <p className="ui-table-empty">Este tercero todavía no tiene movimientos.</p>}
+      {datos?.conceptos.map((c) => (
+        <section key={c.cuenta} className="mb-6 last:mb-0">
+          <div className="mb-2 flex items-baseline justify-between">
+            <h4 className="ui-label">{c.nombre}</h4>
+            <span className="text-base font-semibold tabular-nums">{dinero(c.saldo)}</span>
+          </div>
+          <div className="ui-table-wrap">
+            <table className="ui-table ui-table-dense">
+              <thead><tr><th>Fecha</th><th>Documento</th><th>Evento</th><th>Concepto</th><th className="ui-cell-num">Sube</th><th className="ui-cell-num">Baja</th><th className="ui-cell-num">Saldo</th></tr></thead>
+              <tbody>
+                {c.movimientos.map((m) => (
+                  <tr key={m.id}>
+                    <td className="whitespace-nowrap">{fechaCorta(m.fecha)}</td>
+                    <td className="ui-cell-strong whitespace-nowrap">{numeroDocumento(m.documento)}</td>
+                    <td>{m.documento.quotation?.consecutivo || ''}</td>
+                    <td className="ui-cell-muted">{m.documento.detalle || m.descripcion}</td>
+                    <td className="ui-cell-num">{m.sube ? dinero(m.sube) : ''}</td>
+                    <td className="ui-cell-num">{m.baja ? dinero(m.baja) : ''}</td>
+                    <td className="ui-cell-num ui-cell-strong">{dinero(m.saldo)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ))}
+    </Dialog>
+  );
+};
+
+const ESTADOS_EVENTO = { CONTRATADO: 'info', 'EN PRODUCCIÓN': 'warn' };
+
+const Eventos = ({ datos, busqueda, onDocumento }) => {
+  const [estado, setEstado] = useState('');
+  const [pagina, setPagina] = useState(1);
+  if (!datos) return <p className="ui-table-empty">Cargando…</p>;
+  const filas = datos.filas.filter((f) => (!estado || f.estado === estado) && (!busqueda || matchesSearch(`${f.consecutivo} ${f.evento} ${f.cliente}`, busqueda)));
+  const paginas = Math.max(1, Math.ceil(filas.length / POR_PAGINA));
+  const actual = Math.min(pagina, paginas);
+  const t = datos.totales;
+  return (
+    <>
+      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <Tarjeta titulo="Eventos" valor={t.eventos} />
+        <Tarjeta titulo="Ingresos" valor={dinero(t.ingreso)} />
+        <Tarjeta titulo="Costos" valor={dinero(t.costo)} />
+        <Tarjeta titulo="Resultado operativo" valor={dinero(t.resultado)} alerta={t.resultado < 0} />
+        <Tarjeta titulo="Garantías vigentes" valor={dinero(t.garantias)} />
+      </div>
+      <div className="mb-4 max-w-xs"><label className="ui-field-label">Estado</label>
+        <select className="ui-input" value={estado} onChange={(e) => setEstado(e.target.value)}>
+          <option value="">Todos los estados</option>
+          <option value="CONTRATADO">Contratado</option>
+          <option value="EN PRODUCCIÓN">En producción</option>
+        </select></div>
+      <div className="ui-table-wrap">
+        <table className="ui-table ui-table-dense">
+          <thead><tr><th>N.º</th><th>Cliente</th><th>Evento</th><th>Estado</th><th>Fecha</th><th>Cobro</th><th className="ui-cell-num">Ingreso</th><th className="ui-cell-num">Costo</th><th className="ui-cell-num">Resultado</th><th className="ui-cell-num">Por cobrar</th><th className="ui-cell-num">Por pagar</th><th></th></tr></thead>
+          <tbody>
+            {filas.length === 0 && <tr><td colSpan="12" className="ui-table-empty">Aquí aparecen las cotizaciones aprobadas y las que ya tienen documentos.</td></tr>}
+            {filas.slice((actual - 1) * POR_PAGINA, actual * POR_PAGINA).map((f) => (
+              <tr key={f.id}>
+                <td className="ui-cell-strong">{f.consecutivo}</td>
+                <td>{toTitleCase(f.cliente)}</td>
+                <td>{f.evento}</td>
+                <td><StatusBadge tone={ESTADOS_EVENTO[f.estado]}>{f.estado}</StatusBadge></td>
+                <td className="whitespace-nowrap">{fechaCorta(f.fechaEvento)}</td>
+                <td>{f.tipoCobro}</td>
+                <td className="ui-cell-num">{f.ingreso ? dinero(f.ingreso) : ''}</td>
+                <td className="ui-cell-num">{f.costo ? dinero(f.costo) : ''}</td>
+                <td className="ui-cell-num ui-cell-strong">{f.ingreso || f.costo ? dinero(f.resultado) : ''}</td>
+                <td className="ui-cell-num">{f.cartera ? dinero(f.cartera) : ''}</td>
+                <td className="ui-cell-num">{f.porPagar ? dinero(f.porPagar) : ''}</td>
+                <td className="ui-cell-num">
+                  <div className="flex justify-end gap-1">
+                    {!f.facturado && <button type="button" className="ui-icon-btn" title="Registrar la factura de venta" onClick={() => onDocumento({ tipo: 'FV', quotationId: f.id, terceroId: f.clienteId, subtotal: String(f.cotizado || '') })}><span className="material-symbols-outlined">request_quote</span></button>}
+                    <button type="button" className="ui-icon-btn" title="Registrar un costo del evento" onClick={() => onDocumento({ tipo: 'FC', quotationId: f.id })}><span className="material-symbols-outlined">add_shopping_cart</span></button>
+                    {f.cartera > 0 && <button type="button" className="ui-icon-btn" title="Registrar recaudo" onClick={() => onDocumento({ tipo: 'CI', quotationId: f.id, terceroId: f.clienteId, total: String(f.cartera) })}><span className="material-symbols-outlined">payments</span></button>}
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <Paginas pagina={actual} total={paginas} onChange={setPagina} />
     </>
   );
 };
@@ -248,22 +363,23 @@ const NuevaCuenta = ({ onClose, onSaved }) => {
 const PAPELES = [['esCliente', 'Cliente'], ['esProveedor', 'Proveedor'], ['esVendedor', 'Vendedor'], ['esComunidad', 'Comunidad']];
 
 const Tesoreria = () => {
-  const [pestana, setPestana] = useState('documentos');
-  const [datos, setDatos] = useState({ documentos: [], cuentas: [], terceros: [], ordenes: [], tipos: {}, resumen: null, cobrar: null, pagar: null });
+  const [pestana, setPestana] = useState('eventos');
+  const [datos, setDatos] = useState({ documentos: [], cuentas: [], terceros: [], ordenes: [], tipos: {}, resumen: null, cobrar: null, pagar: null, eventos: null });
   const [cargando, setCargando] = useState(true);
   const [filtros, setFiltros] = useState({ tipo: '', anio: '', mes: '', anulados: false });
   const [busqueda, setBusqueda] = useState('');
   const [pagina, setPagina] = useState(1);
-  const [nuevo, setNuevo] = useState(false);
+  const [nuevo, setNuevo] = useState(null);
+  const [extracto, setExtracto] = useState(null);
   const [abierto, setAbierto] = useState(null);
   const [nuevaCuenta, setNuevaCuenta] = useState(false);
   const [rol, setRol] = useState('');
 
   const cargar = useCallback(async () => {
-    const [documentos, cuentas, terceros, ordenes, tipos, resumen, cobrar, pagar] = await Promise.all([
-      api(`documentos?anulados=${filtros.anulados ? 'si' : 'no'}`), api('cuentas'), api('terceros'), api('ordenes'), api('tipos'), api('resumen'), api('cartera/cobrar'), api('cartera/pagar')
+    const [documentos, cuentas, terceros, ordenes, tipos, resumen, cobrar, pagar, eventos] = await Promise.all([
+      api(`documentos?anulados=${filtros.anulados ? 'si' : 'no'}`), api('cuentas'), api('terceros'), api('ordenes'), api('tipos'), api('resumen'), api('cartera/cobrar'), api('cartera/pagar'), api('eventos')
     ]);
-    setDatos({ documentos, cuentas, terceros, ordenes, tipos: tipos.tipos, resumen, cobrar, pagar });
+    setDatos({ documentos, cuentas, terceros, ordenes, tipos: tipos.tipos, resumen, cobrar, pagar, eventos });
     setCargando(false);
   }, [filtros.anulados]);
   useEffect(() => { cargar().catch(() => setCargando(false)); }, [cargar]);
@@ -289,14 +405,15 @@ const Tesoreria = () => {
 
   return (
     <main className="flex-1 flex flex-col h-full bg-background-light overflow-hidden font-body">
-      {nuevo && <NuevoDocumento onClose={() => setNuevo(false)} onSaved={() => { setNuevo(false); cargar(); }} cuentas={datos.cuentas} terceros={datos.terceros} ordenes={datos.ordenes} />}
-      {abierto && <DetalleDocumento doc={abierto} cuentas={datos.cuentas} onClose={() => setAbierto(null)} onChanged={() => { setAbierto(null); cargar(); }} />}
+      {extracto && <ExtractoTercero terceroId={extracto} onClose={() => setExtracto(null)} onDocumento={(inicial) => { setExtracto(null); setNuevo({ inicial }); }} />}
+      {abierto && <DetalleDocumento doc={abierto} cuentas={datos.cuentas} onClose={() => setAbierto(null)} onChanged={() => { setAbierto(null); cargar(); }} onEditar={() => { setNuevo({ inicial: formularioDe(abierto), editarId: abierto.id }); setAbierto(null); }} />}
+      {nuevo && <NuevoDocumento onClose={() => setNuevo(null)} onSaved={() => { setNuevo(null); cargar(); }} cuentas={datos.cuentas} terceros={datos.terceros} ordenes={datos.ordenes} inicial={nuevo.inicial} editarId={nuevo.editarId} />}
       {nuevaCuenta && <NuevaCuenta onClose={() => setNuevaCuenta(false)} onSaved={() => { setNuevaCuenta(false); cargar(); }} />}
 
       <div className="ui-page flex-1 overflow-auto">
         <PageHeader title="Tesorería" subtitle="Se registran documentos y el sistema calcula los saldos.">
-          {['documentos', 'terceros'].includes(pestana) && <SearchInput value={busqueda} onChange={setBusqueda} placeholder="Buscar…" />}
-          <button type="button" className="ui-btn ui-btn-primary" onClick={() => setNuevo(true)} data-testid="tes-nuevo">
+          {['eventos', 'documentos', 'terceros'].includes(pestana) && <SearchInput value={busqueda} onChange={setBusqueda} placeholder="Buscar…" />}
+          <button type="button" className="ui-btn ui-btn-primary" onClick={() => setNuevo({})} data-testid="tes-nuevo">
             <span className="material-symbols-outlined text-[18px]">post_add</span>
             Nuevo documento
           </button>
@@ -372,8 +489,9 @@ const Tesoreria = () => {
           </>
         )}
 
-        {pestana === 'cobrar' && <Cartera lado="cobrar" datos={datos.cobrar} />}
-        {pestana === 'pagar' && <Cartera lado="pagar" datos={datos.pagar} />}
+        {pestana === 'eventos' && <Eventos datos={datos.eventos} busqueda={busqueda} onDocumento={(inicial) => setNuevo({ inicial })} />}
+        {pestana === 'cobrar' && <Cartera lado="cobrar" datos={datos.cobrar} onAbrir={setExtracto} />}
+        {pestana === 'pagar' && <Cartera lado="pagar" datos={datos.pagar} onAbrir={setExtracto} />}
         {pestana === 'bancos' && <Bancos cuentas={datos.cuentas} resumen={r} onNuevaCuenta={() => setNuevaCuenta(true)} />}
 
         {pestana === 'terceros' && (
@@ -390,7 +508,7 @@ const Tesoreria = () => {
                   {terceros.length === 0 && <tr><td colSpan="5" className="ui-table-empty">No hay terceros con ese filtro.</td></tr>}
                   {terceros.slice(0, 300).map((t) => (
                     <tr key={t.id}>
-                      <td className="ui-cell-strong">{toTitleCase(t.razon_social)}</td>
+                      <td className="ui-cell-strong"><button type="button" className="text-left hover:underline" onClick={() => setExtracto(t.id)}>{toTitleCase(t.razon_social)}</button></td>
                       <td className="ui-cell-muted">{t.nit_id || ''}</td>
                       <td>
                         <div className="flex flex-wrap gap-1.5">
