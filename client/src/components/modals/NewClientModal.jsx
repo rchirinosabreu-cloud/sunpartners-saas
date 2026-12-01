@@ -1,3 +1,4 @@
+import Dialog from '../ui/Dialog';
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 
@@ -151,21 +152,7 @@ const NewClientModal = ({ isOpen, onClose, onClientCreated, initialData = null }
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-zinc-900/60 backdrop-blur-sm animate-in fade-in duration-200 font-body">
-      <div className="bg-white w-full max-w-2xl rounded-lg shadow-sm overflow-hidden animate-in zoom-in-95 duration-200 border border-primary">
-        <div className="p-8">
-          <div className="flex items-center justify-between mb-8">
-            <div className="flex items-center gap-3">
-              <span className="material-symbols-outlined text-primary text-3xl">{initialData?.id ? 'edit_note' : 'person_add'}</span>
-              <h3 className="text-xl font-semibold tracking-tight text-zinc-900">
-                {initialData?.id ? 'Editar cliente maestro' : 'Registrar nuevo cliente'}
-              </h3>
-            </div>
-            <button onClick={onClose} className="text-zinc-500 hover:text-zinc-900 transition-colors">
-              <span className="material-symbols-outlined">close</span>
-            </button>
-          </div>
-
+    <Dialog onClose={onClose} title={initialData?.id ? 'Editar cliente' : 'Registrar nuevo cliente'} size="lg" icon={initialData?.id ? 'edit_note' : 'person_add'}>
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
@@ -371,26 +358,24 @@ const NewClientModal = ({ isOpen, onClose, onClientCreated, initialData = null }
               </div>
             )}
 
-            <div className="flex justify-end gap-4 pt-4">
+            <div className="flex justify-end gap-2 pt-5 border-t border-border-color">
               <button
                 type="button"
                 onClick={onClose}
-                className="px-8 py-3 rounded-lg border border-zinc-100 text-xs font-semibold tracking-widest hover:bg-zinc-50 transition-all"
+                className="ui-btn ui-btn-secondary"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={saving || (isDuplicate.nit && !initialData?.id)}
-                className="bg-primary text-white px-5 py-3 rounded-lg text-xs font-semibold tracking-widest hover:opacity-90 transition-all shadow-sm disabled:opacity-50"
+                className="ui-btn ui-btn-primary"
               >
                 {saving ? 'Guardando...' : (initialData?.id ? 'Actualizar cliente' : 'Guardar cliente')}
               </button>
             </div>
           </form>
-        </div>
-      </div>
-    </div>
+    </Dialog>
   );
 };
 

@@ -1,7 +1,10 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
+import { useDialogDismiss, useBackdropClose } from './Dialog';
 
 const Modal = ({ isOpen, onClose, title, children, type = 'info', action = null, showFooter = true, zIndexClass = "z-[100]", maxWidthClass = "max-w-md" }) => {
+  useDialogDismiss(isOpen, onClose);
+  const backdrop = useBackdropClose(onClose);
   if (!isOpen) return null;
 
   const typeStyles = {
@@ -21,13 +24,12 @@ const Modal = ({ isOpen, onClose, title, children, type = 'info', action = null,
   return createPortal(
     <div
       className={`fixed inset-0 ${zIndexClass} flex items-center justify-center p-4 bg-zinc-900/60 backdrop-blur-sm animate-in fade-in duration-200 font-body`}
-      onClick={onClose}
+      {...backdrop}
     >
       <div
         className={`bg-white border border-border-color border-t-2 ${typeStyles[type]} w-full ${maxWidthClass} rounded-lg shadow-xl overflow-hidden animate-in zoom-in-95 duration-200`}
         role="dialog"
         aria-modal="true"
-        onClick={(e) => e.stopPropagation()}
       >
         <div className="p-6">
           <div className="flex items-center gap-3 mb-4">

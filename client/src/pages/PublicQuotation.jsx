@@ -3,6 +3,7 @@ import axios from 'axios';
 import { useParams } from 'react-router-dom';
 import { calculateLineTotal, calculateTotals } from '../utils/quotationUtils';
 import Modal from '../components/ui/Modal';
+import { useDialogDismiss, useBackdropClose } from '../components/ui/Dialog';
 
 const PublicQuotation = () => {
   const { hash } = useParams();
@@ -12,6 +13,15 @@ const PublicQuotation = () => {
   const [showApproveModal, setShowApproveModal] = useState(false);
   const [showRejectModal, setShowRejectModal] = useState(false);
   const [showUploadModal, setShowUploadModal] = useState(false);
+  const closeApprove = () => setShowApproveModal(false);
+  const closeReject = () => setShowRejectModal(false);
+  const closeUpload = () => { setShowUploadModal(false); setOcFile(null); };
+  useDialogDismiss(showApproveModal, closeApprove);
+  useDialogDismiss(showRejectModal, closeReject);
+  useDialogDismiss(showUploadModal, closeUpload);
+  const approveBackdrop = useBackdropClose(closeApprove);
+  const rejectBackdrop = useBackdropClose(closeReject);
+  const uploadBackdrop = useBackdropClose(closeUpload);
   const [ocFile, setOcFile] = useState(null);
   // v41.0: Support for sending OC later via email
   const [sendByEmail, setSendByEmail] = useState(false);
@@ -385,7 +395,7 @@ const PublicQuotation = () => {
 
       {/* Approve Modal - Premium Style */}
       {showApproveModal && (
-        <div className="fixed inset-0 bg-primary/20 backdrop-blur-md flex items-center justify-center p-6 z-[110] animate-in fade-in duration-300">
+        <div className="fixed inset-0 bg-zinc-900/50 backdrop-blur-sm flex items-center justify-center p-4 z-[110] animate-in fade-in duration-200" {...approveBackdrop}>
           <div className="bg-white border border-zinc-100 w-full max-w-lg p-6 rounded-lg shadow-sm animate-in zoom-in-95 duration-300">
             <h3 className="text-2xl font-semibold  tracking-tighter mb-6 text-zinc-900">Aceptación de Términos</h3>
             <p className="text-xs text-zinc-500 font-bold mb-6  tracking-widest leading-relaxed">¿Desea proceder con la formalización de este proyecto? Al confirmar, acepta los términos y condiciones legales y el proceso de reserva de inventario se activará de forma inmediata.</p>
@@ -411,7 +421,7 @@ const PublicQuotation = () => {
 
       {/* Upload Modal - Premium Style */}
       {showUploadModal && (
-        <div className="fixed inset-0 bg-primary/20 backdrop-blur-md flex items-center justify-center p-6 z-[110] animate-in fade-in duration-300">
+        <div className="fixed inset-0 bg-zinc-900/50 backdrop-blur-sm flex items-center justify-center p-4 z-[110] animate-in fade-in duration-200" {...uploadBackdrop}>
           <div className="bg-white border border-zinc-100 w-full max-w-xl p-6 rounded-lg shadow-sm animate-in zoom-in-95 duration-300">
             <div className="flex items-center gap-4 mb-6">
                <div className="size-10 bg-primary/10 flex items-center justify-center rounded-lg">
@@ -479,7 +489,7 @@ const PublicQuotation = () => {
 
       {/* Reject Modal - Premium Style */}
       {showRejectModal && (
-        <div className="fixed inset-0 bg-primary/20 backdrop-blur-md flex items-center justify-center p-6 z-[110] animate-in fade-in duration-300">
+        <div className="fixed inset-0 bg-zinc-900/50 backdrop-blur-sm flex items-center justify-center p-4 z-[110] animate-in fade-in duration-200" {...rejectBackdrop}>
           <div className="bg-white border border-zinc-100 w-full max-w-2xl p-6 rounded-lg shadow-sm animate-in zoom-in-95 duration-300">
             <h3 className="text-2xl font-semibold  tracking-tighter mb-6 text-red-500">Solicitud de Ajustes</h3>
             <div className="space-y-8">

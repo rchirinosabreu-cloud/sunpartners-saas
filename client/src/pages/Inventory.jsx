@@ -1,3 +1,4 @@
+import Dialog from '../components/ui/Dialog';
 import PageHeader from '../components/ui/PageHeader';
 import SearchInput from '../components/ui/SearchInput';
 import StatusBadge from '../components/ui/StatusBadge';
@@ -243,94 +244,84 @@ const Inventory = () => {
 
       {/* Modal / Sidebar for Create-Edit */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-black/20 backdrop-blur-sm z-50 flex justify-end">
-          <div className="w-[450px] bg-white h-full border-l border-zinc-200 flex flex-col animate-in slide-in-from-right duration-300 shadow-none">
-            <div className="h-16 flex items-center justify-between px-6 border-b border-zinc-200 bg-zinc-50">
-              <h3 className="font-semibold text-lg text-zinc-900">
-                {editingItem ? 'Editar Artículo' : 'Nuevo Artículo Maestro'}
-              </h3>
-              <button onClick={() => setIsModalOpen(false)} className="text-zinc-500 hover:text-zinc-900 transition-colors">
-                <span className="material-symbols-outlined">close</span>
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit} className="flex-1 overflow-auto p-6 flex flex-col gap-5">
-              <div className="flex flex-col gap-1.5">
-                <label className="text-sm font-medium text-zinc-600">Nombre del Artículo *</label>
-                <input required name="nombre" value={formData.nombre} onChange={handleInputChange} className="h-9 px-3 border border-zinc-200 rounded focus:border-primary transition-colors" />
+        <Dialog onClose={() => setIsModalOpen(false)} title={editingItem ? 'Editar artículo' : 'Nuevo artículo'} size="lg">
+            <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="flex flex-col sm:col-span-2">
+                  <label className="ui-field-label">Nombre del artículo *</label>
+                  <input required name="nombre" value={formData.nombre} onChange={handleInputChange} className="h-9 px-3 border border-zinc-200 rounded focus:border-primary transition-colors" />
+                </div>
+                <div className="flex flex-col">
+                  <label className="ui-field-label">Valor unitario ($) *</label>
+                  <input required type="number" name="vlrUnitario" value={formData.vlrUnitario} onChange={handleInputChange} className="h-9 px-3 border border-zinc-200 rounded focus:border-primary" />
+                </div>
               </div>
 
               <div className="grid grid-cols-3 gap-4">
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-sm font-medium text-zinc-600">Clase A (VIP) *</label>
+                <div className="flex flex-col">
+                  <label className="ui-field-label">Clase A (VIP) *</label>
                   <input required type="number" name="claseA" value={formData.claseA} onChange={handleInputChange} className="h-9 px-3 border border-zinc-200 rounded focus:border-primary" />
                 </div>
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-sm font-medium text-zinc-600">Clase B (OP) *</label>
+                <div className="flex flex-col">
+                  <label className="ui-field-label">Clase B (OP) *</label>
                   <input required type="number" name="claseB" value={formData.claseB} onChange={handleInputChange} className="h-9 px-3 border border-zinc-200 rounded focus:border-primary" />
                 </div>
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-sm font-medium text-zinc-600">Clase C (Taller) *</label>
+                <div className="flex flex-col">
+                  <label className="ui-field-label">Clase C (Taller) *</label>
                   <input required type="number" name="claseC" value={formData.claseC} onChange={handleInputChange} className="h-9 px-3 border border-zinc-200 rounded focus:border-primary" />
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-sm font-medium text-zinc-600">Estado Operacional *</label>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="flex flex-col">
+                  <label className="ui-field-label">Estado operacional *</label>
                   <select name="estado" value={formData.estado} onChange={handleInputChange} className="h-9 px-2 border border-zinc-200 rounded focus:border-primary bg-white  text-xs font-bold">
-                    <option value="ACTIVO">ACTIVO</option>
-                    <option value="MANTENIMIENTO">MANTENIMIENTO</option>
-                    <option value="DANADO">DANADO</option>
+                    <option value="ACTIVO">Activo</option>
+                    <option value="MANTENIMIENTO">Mantenimiento</option>
+                    <option value="DANADO">Dañado</option>
                   </select>
                 </div>
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-sm font-medium text-zinc-600">Bodega *</label>
+                <div className="flex flex-col">
+                  <label className="ui-field-label">Bodega *</label>
                   <select name="bodega" value={formData.bodega} onChange={handleInputChange} className="h-9 px-2 border border-zinc-200 rounded focus:border-primary bg-white  text-xs">
                     {BodegaEnum.map(b => <option key={b} value={b}>{b}</option>)}
                   </select>
                 </div>
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-sm font-medium text-zinc-600">Sección *</label>
+                <div className="flex flex-col">
+                  <label className="ui-field-label">Sección *</label>
                   <select name="seccion" value={formData.seccion} onChange={handleInputChange} className="h-9 px-2 border border-zinc-200 rounded focus:border-primary bg-white  text-xs">
                     {SeccionEnum.map(s => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}
                   </select>
                 </div>
               </div>
 
-              <div className="flex flex-col gap-1.5">
-                <label className="text-sm font-medium text-zinc-600">Valor Unitario ($) *</label>
-                <input required type="number" name="vlrUnitario" value={formData.vlrUnitario} onChange={handleInputChange} className="h-9 px-3 border border-zinc-200 rounded focus:border-primary" />
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label className="text-sm font-medium text-zinc-600">Observaciones</label>
-                <textarea name="observaciones" value={formData.observaciones} onChange={handleInputChange} rows="3" className="p-3 border border-zinc-200 rounded focus:border-primary resize-none"></textarea>
+              <div className="flex flex-col">
+                <label className="ui-field-label">Observaciones</label>
+                <textarea name="observaciones" value={formData.observaciones} onChange={handleInputChange} rows="2" className="p-3 border border-zinc-200 rounded focus:border-primary resize-none"></textarea>
               </div>
 
               {/* Summary Area */}
-              <div className="mt-4 p-4 bg-primary rounded border border-zinc-800 flex flex-col gap-2 shadow-none">
-                <div className="flex justify-between text-zinc-500 text-sm">
-                  <span>Existencia Total:</span>
-                  <span className="text-white font-medium">{existenciaTotal} uds</span>
+              <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border-color bg-zinc-50 px-4 py-3">
+                <div>
+                  <span className="ui-label">Existencia total</span>
+                  <p className="text-base font-semibold text-text-dark tabular-nums">{existenciaTotal} uds</p>
                 </div>
-                <div className="flex justify-between items-center text-white">
-                  <span className="text-sm font-semibold">Valor Total Calculado:</span>
-                  <span className="text-xl font-bold text-primary">${vlrTotal.toLocaleString()}</span>
+                <div className="text-right">
+                  <span className="ui-label">Valor total calculado</span>
+                  <p className="text-xl font-semibold text-primary tabular-nums">${vlrTotal.toLocaleString()}</p>
                 </div>
               </div>
 
-              <div className="mt-auto flex gap-3 pt-6">
-                <button type="button" onClick={() => setIsModalOpen(false)} className="flex-1 h-10 border border-zinc-200 text-zinc-900 font-medium rounded hover:bg-zinc-50 transition-colors">
+              <div className="flex justify-end gap-2 pt-5 border-t border-border-color">
+                <button type="button" onClick={() => setIsModalOpen(false)} className="ui-btn ui-btn-secondary">
                   Cancelar
                 </button>
-                <button type="submit" className="flex-2 h-10 bg-primary text-white font-semibold rounded hover:bg-primary-hover transition-colors">
-                  {editingItem ? 'Actualizar Artículo' : 'Guardar Artículo'}
+                <button type="submit" className="ui-btn ui-btn-primary">
+                  {editingItem ? 'Actualizar artículo' : 'Guardar artículo'}
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </Dialog>
       )}
     </main>
   );

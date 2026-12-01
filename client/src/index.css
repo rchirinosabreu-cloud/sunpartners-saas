@@ -294,3 +294,8 @@ input::placeholder, textarea::placeholder { color: var(--color-zinc-400); font-w
 input[type="checkbox"], input[type="radio"] { accent-color: var(--color-primary); }
 label { letter-spacing: 0; }
 .ui-field-label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 500; color: var(--color-text-dark); text-transform: none; letter-spacing: 0; }
+
+/* Dentro de una ventana todos los campos miden y se leen igual. */
+[role="dialog"] input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"], [type="hidden"], .border-none, .ui-raw),
+[role="dialog"] select:not(.border-none, .ui-raw) { height: 40px; width: 100%; padding: 0 12px; font-size: 14px; }
+[role="dialog"] textarea:not(.border-none, .ui-raw) { width: 100%; padding: 10px 12px; font-size: 14px; }
