@@ -231,9 +231,9 @@ const QuotationDetail = () => {
       )}
 
       {/* Detail Header (v20.0: Absolute Normalization) */}
-      <div className={`bg-white border-b border-zinc-100 px-12 shadow-sm ${quotation.client?.documentType === 'CC' ? 'py-6' : 'py-10'}`}>
-        <div className="flex items-start justify-between">
-          <div className="flex items-start gap-10">
+      <div className={`bg-white border-b border-zinc-100 px-4 lg:px-12 shadow-sm ${quotation.client?.documentType === 'CC' ? 'py-6' : 'py-10'}`}>
+        <div className="flex flex-col gap-6 xl:flex-row xl:items-start xl:justify-between">
+          <div className="flex items-start gap-4 lg:gap-10 min-w-0">
             <button
               onClick={() => navigate('/cotizaciones')}
               className="size-10 flex items-center justify-center rounded-lg border border-zinc-200 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-50 transition-all bg-white"
@@ -241,7 +241,7 @@ const QuotationDetail = () => {
               <span className="material-symbols-outlined text-[20px]">arrow_back</span>
             </button>
 
-            <div className="flex items-start gap-10">
+            <div className="flex flex-col gap-4 md:flex-row md:items-start md:gap-10 min-w-0">
               {quotation.client?.documentType !== 'CC' ? (
                 <>
                   <img src="/logo_sp.png" alt="Sunpartners" className="h-16 w-auto" />
@@ -256,7 +256,7 @@ const QuotationDetail = () => {
               )}
               <div className="space-y-3">
                 <div className="flex flex-col gap-1.5">
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-3">
                     <h2 className="font-display text-2xl font-black tracking-tighter text-zinc-900 leading-none">{quotation.nombre_evento}</h2>
                     <span className="text-[11px] font-black text-zinc-400 bg-zinc-50 px-2 py-1 rounded border border-zinc-100 tracking-widest uppercase">
                       {quotation.consecutivo ? `SP-${quotation.consecutivo}` : `#Q-${quotation.id.substring(0,6).toUpperCase()}`}
@@ -328,7 +328,7 @@ const QuotationDetail = () => {
           </div>
 
           {/* Unified Action Buttons (RIGHT SIDE) */}
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
              <button
                 onClick={() => generateQuotationPDF(quotation)}
                 className="btn-action border border-zinc-200 text-zinc-600 bg-white hover:bg-zinc-50"

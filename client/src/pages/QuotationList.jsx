@@ -259,7 +259,7 @@ const QuotationList = () => {
         Esta acción liberará cualquier reserva de stock y moverá el registro fuera de la vista activa.
       </Modal>
 
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-8">
         <div>
           <h2 className="font-display text-3xl font-black tracking-tight text-zinc-900">Cotizaciones</h2>
           <p className="text-[13px] text-zinc-500 font-semibold mt-1">Gestión del motor de negocio y eventos históricos.</p>

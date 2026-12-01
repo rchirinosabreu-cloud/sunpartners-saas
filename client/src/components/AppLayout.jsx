@@ -43,6 +43,16 @@ const AppLayout = () => {
   const location = useLocation();
   const [plannerData, setPlannerData] = useState(null);
   const [stockData, setStockData] = useState([]);
+  // En pantallas angostas el menú es un cajón que se abre con el botón de la cabecera.
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => { setMenuOpen(false); }, [location.pathname]);
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const onKey = (event) => { if (event.key === 'Escape') setMenuOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
 
   // v55.0: Detect if current route is a Planner
   const isPlannerRoute = location.pathname.includes('/planeador');
@@ -124,7 +134,23 @@ const AppLayout = () => {
   return (
     <div className="flex h-screen overflow-hidden bg-background-light text-zinc-900 selection:bg-primary/20 font-body">
       {/* Sidebar (Strict 240px, Zinc-900) */}
-      <aside className="flex w-[240px] shrink-0 flex-col bg-zinc-900 text-zinc-400 border-r border-zinc-800">
+      {menuOpen && (
+        <button
+          type="button"
+          aria-label="Cerrar menú"
+          onClick={() => setMenuOpen(false)}
+          className="fixed inset-0 z-30 bg-zinc-900/50 lg:hidden"
+        />
+      )}
+      <aside
+        id="menu-principal"
+        aria-label="Menú principal"
+        className={cn(
+          "flex w-[240px] shrink-0 flex-col bg-zinc-900 text-zinc-400 border-r border-zinc-800",
+          "fixed inset-y-0 left-0 z-40 transition-transform duration-200 lg:static lg:translate-x-0",
+          menuOpen ? "translate-x-0" : "-translate-x-full invisible lg:visible"
+        )}
+      >
         {/* Brand / Logo Area */}
         <div className="flex items-center gap-3 border-b border-zinc-800 p-6 h-[80px] shrink-0 bg-zinc-900/50">
           <div className="flex flex-col w-full">
@@ -187,6 +213,8 @@ const AppLayout = () => {
             </div>
             <button
               onClick={(e) => { e.stopPropagation(); handleLogout(); }}
+              aria-label="Cerrar sesión"
+              title="Cerrar sesión"
               className="material-symbols-outlined text-zinc-500 text-[20px] hover:text-zinc-50 transition-colors"
             >
               logout
@@ -196,15 +224,25 @@ const AppLayout = () => {
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex flex-1 flex-col overflow-hidden bg-background-light">
+      <main className="flex min-w-0 flex-1 flex-col overflow-hidden bg-background-light">
         {/* Header (Clean 64px) */}
-        <header className="flex h-[64px] shrink-0 items-center justify-between border-b border-zinc-200 px-8 bg-background-light">
+        <header className="flex h-[64px] shrink-0 items-center justify-between border-b border-zinc-200 px-4 lg:px-8 bg-background-light">
+          <button
+            type="button"
+            onClick={() => setMenuOpen(true)}
+            aria-label="Abrir menú"
+            aria-controls="menu-principal"
+            aria-expanded={menuOpen}
+            className="lg:hidden flex size-11 items-center justify-center rounded-lg border border-zinc-200 text-zinc-700 hover:bg-zinc-50"
+          >
+            <span className="material-symbols-outlined text-[22px]" aria-hidden="true">menu</span>
+          </button>
           <div className="flex-1">
              {/* Empty space for search or other header items if needed later */}
           </div>
 
-          <div className="flex items-center gap-4 shrink-0 ml-8">
-            <span className="text-sm text-zinc-500 font-medium">
+          <div className="flex items-center gap-4 shrink-0 ml-4 lg:ml-8">
+            <span className="hidden sm:inline text-sm text-zinc-500 font-medium">
               {new Date().toLocaleDateString('es-ES', {
                 weekday: 'long',
                 day: 'numeric',
@@ -212,8 +250,8 @@ const AppLayout = () => {
                 year: 'numeric'
               })}
             </span>
-            <div className="h-6 w-px bg-zinc-200"></div>
-            <button className="flex size-9 items-center justify-center rounded border border-zinc-200 text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900 transition-colors relative">
+            <div className="hidden sm:block h-6 w-px bg-zinc-200"></div>
+            <button aria-label="Notificaciones" title="Notificaciones" className="flex size-11 lg:size-9 items-center justify-center rounded border border-zinc-200 text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900 transition-colors relative">
               <span className="material-symbols-outlined text-[20px]">notifications</span>
               <span className="absolute top-2 right-2 size-2 rounded-full bg-alert"></span>
             </button>

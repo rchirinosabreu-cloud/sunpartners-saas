@@ -149,8 +149,24 @@ try {
   await visitor.screenshot({ path: resolve(outputDir, 'portal.png') });
   assert.equal((await fetch(`${base}/api/quotations/public/${'0'.repeat(64)}`)).status, 404, 'Un enlace inventado no abre nada');
 
+  // 8. En un teléfono el menú es un cajón: cerrado no tapa la pantalla, se abre con su botón y lleva a otra pantalla.
+  const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, storageState: await context.storageState() });
+  const mobile = await phone.newPage();
+  mobile.on('pageerror', (error) => errors.push(`móvil: ${error.message}`));
+  await mobile.goto(`${base}/`);
+  const menu = mobile.getByRole('complementary', { name: 'Menú principal' });
+  await mobile.getByRole('button', { name: 'Abrir menú' }).waitFor();
+  assert.equal(await menu.isVisible(), false, 'En móvil el menú empieza cerrado');
+  assert.ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2), 'El inicio no debe desbordar a lo ancho');
+  await mobile.getByRole('button', { name: 'Abrir menú' }).click();
+  await menu.getByRole('link', { name: /Cotizaciones/ }).click();
+  await mobile.waitForURL(`${base}/cotizaciones`);
+  await mobile.getByRole('button', { name: /Nueva cotización/i }).waitFor();
+  assert.equal(await menu.isVisible(), false, 'Al navegar el menú se cierra');
+  await mobile.screenshot({ path: resolve(outputDir, 'movil-cotizaciones.png') });
+
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({ quotationSaved: true, total: '761,600', pdfBytes, editReloadsFourRows: true, portalOpensWithoutSession: true, apiNeedsSession: true }));
+  console.log(JSON.stringify({ quotationSaved: true, total: '761,600', pdfBytes, editReloadsFourRows: true, portalOpensWithoutSession: true, mobileMenuIsDrawer: true, apiNeedsSession: true }));
 } catch (error) {
   console.error(serverLog.split('\n').slice(-30).join('\n'));
   throw error;

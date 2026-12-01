@@ -262,7 +262,7 @@ const TeamSettings = () => {
         </div>
       )}
 
-      <header className="mb-12 flex justify-between items-end">
+      <header className="mb-8 sm:mb-12 flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-end">
         <div>
           <h2 className="font-display text-3xl font-black tracking-tight text-zinc-900">Configuración de equipo</h2>
           <p className="text-[13px] text-zinc-500 font-semibold mt-1 tracking-wider">Gestión de acceso, roles y estados de cuenta.</p>
