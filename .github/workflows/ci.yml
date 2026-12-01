@@ -1,0 +1,33 @@
+# La revisión automática de cada cambio. El control se llama «Build and Test»: es el que se exige
+# en la protección de la rama main. Detalle de la puerta del health score: docs/HEALTH_SCORE.md.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build and Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      # Frena lo que empeora frente a scripts/health-score-baseline.json.
+      - run: npm run health:check
+      - run: npm test
+      - run: npm run build

@@ -1,0 +1,13 @@
+{
+  "$comentario": "Lo que el medidor no puede leer del código y solo confirma una persona. Cada criterio se anota con su identificador (los lista npm run health), la fecha en que se comprobó (AAAA-MM-DD), quién lo comprobó y una nota con la evidencia. Algunos vencen: las copias y la restauración a los 90 días, la revisión externa al año. No anotar nada que no se haya hecho de verdad.",
+  "despliegue-automatico": {
+    "fecha": "2026-12-01",
+    "quien": "Claude, verificado en Railway",
+    "nota": "El servicio sunpartners-saas está conectado a la rama main de GitHub. Los últimos 15 despliegues salieron de un commit en main; el más reciente (b56d148, 22 de octubre de 2026) terminó con éxito."
+  },
+  "copia-continua": {
+    "fecha": "2026-12-01",
+    "quien": "Claude, verificado en Railway",
+    "nota": "La auditoría de la base en Railway muestra el archivado continuo activo: 57.509 segmentos archivados desde el 22 de octubre, el último el 1 de diciembre de 2026, con 12 fallos ya recuperados (el último el 31 de octubre)."
+  }
+}

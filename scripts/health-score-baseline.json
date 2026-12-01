@@ -1,0 +1,27 @@
+{
+  "$comentario": "Lo que ya existía cuando se creó el medidor (1 de diciembre de 2026). Lo lee scripts/health-score.mjs: un archivo que no esté aquí no puede pasar del límite de líneas, y una ruta que no esté aquí no puede pedir solo la sesión sin declarar su rol. Solo se encoge, con npm run health:update; nunca se le añade a mano para que un cambio pase.",
+  "oversized": {
+    "client/src/pages/NewQuotation.jsx": 1112,
+    "server/src/controllers/quotationController.js": 1004
+  },
+  "sessionOnlyRoutes": [
+    "DELETE /api/announcements/:id",
+    "GET /api/announcements",
+    "GET /api/auth/me",
+    "GET /api/clients",
+    "GET /api/clients/check-duplicates",
+    "GET /api/settings",
+    "GET /api/settings/:key",
+    "GET /api/tasks",
+    "GET /api/tasks/dashboard-stats",
+    "GET /api/tasks/history",
+    "GET /api/users",
+    "POST /api/announcements",
+    "POST /api/auth/change-password",
+    "POST /api/settings",
+    "POST /api/tasks",
+    "POST /api/users/:id/profile-picture",
+    "POST /api/users/profile-picture",
+    "PUT /api/tasks/:id"
+  ]
+}

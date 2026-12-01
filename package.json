@@ -9,7 +9,10 @@
     "postinstall": "npm run postinstall --workspaces",
     "build": "npm run build --workspaces",
     "start": "npm start --workspace=server",
-    "test": "npm test --workspaces"
+    "test": "npm test --workspaces",
+    "health": "node scripts/health-score.mjs",
+    "health:check": "node scripts/health-score.mjs --check",
+    "health:update": "node scripts/health-score.mjs --update"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
