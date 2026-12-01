@@ -15,23 +15,23 @@ import AnnouncementModal from '../components/modals/AnnouncementModal';
 import HistoryModal from '../components/modals/HistoryModal';
 
 const MetricCard = ({ label, value, unit, icon, alert = false, progress = null }) => (
-  <div className={`flex min-h-[140px] flex-col justify-between rounded-xl border p-6 relative overflow-hidden transition-all hover:shadow-lg ${
-    alert ? 'border-alert/20 bg-white' : 'border-zinc-200 bg-white'
+  <div className={`flex min-h-[116px] flex-col justify-between rounded-lg border p-5 relative overflow-hidden ${
+    alert ? 'border-alert/30 bg-white' : 'border-border-color bg-white'
   }`}>
     {alert && <div className="absolute top-0 left-0 w-1.5 h-full bg-alert"></div>}
 
     <div className="flex items-center justify-between">
       <div className="flex flex-col gap-1">
-        <span className={`text-[11px] font-bold uppercase tracking-[0.1em] ${alert ? 'text-alert' : 'text-zinc-400'}`}>
+        <span className={`ui-label ${alert ? '!text-amber-700' : ''}`}>
           {label}
         </span>
         <div className="flex items-baseline gap-2">
-          <span className="font-display text-[40px] font-bold leading-none text-zinc-900 tracking-tight">{value}</span>
-          <span className="text-[11px] font-semibold text-zinc-400">{unit}</span>
+          <span className="text-[28px] font-semibold leading-none text-text-dark tabular-nums">{value}</span>
+          <span className="text-xs text-text-muted">{unit}</span>
         </div>
       </div>
-      <div className={`flex size-12 items-center justify-center rounded-xl ${alert ? 'bg-alert/10 text-alert' : 'bg-zinc-50 text-zinc-400'}`}>
-        <span className="material-symbols-outlined text-[24px]">{icon}</span>
+      <div className={`flex size-9 items-center justify-center rounded-lg ${alert ? 'bg-alert/10 text-alert' : 'bg-background-light text-primary'}`}>
+        <span className="material-symbols-outlined text-[20px]" aria-hidden="true">{icon}</span>
       </div>
     </div>
 
@@ -43,7 +43,7 @@ const MetricCard = ({ label, value, unit, icon, alert = false, progress = null }
             style={{ width: `${progress}%` }}
           />
         </div>
-        <p className="text-[10px] font-bold text-zinc-400">{progress}% completado</p>
+        <p className="text-xs text-text-muted">{progress}% completado</p>
       </div>
     )}
   </div>
@@ -90,9 +90,9 @@ const AnnouncementItem = ({ id, content, type, author, date, onDelete, canDelete
 
 const InventoryAlertWidget = ({ alerts }) => {
   return (
-    <section aria-labelledby="inventory-alerts-title" className="bg-white rounded-[12px] border border-alert/30 p-6 shadow-sm flex flex-col min-w-0">
+    <section aria-labelledby="inventory-alerts-title" className="bg-white rounded-lg border border-alert/30 p-5 flex flex-col min-w-0">
       <div className="flex flex-wrap items-start justify-between gap-3 mb-5">
-      <h2 id="inventory-alerts-title" className="text-base font-bold text-zinc-900 tracking-tight flex items-center gap-2">
+      <h2 id="inventory-alerts-title" className="ui-section-title flex items-center gap-2">
         <span aria-hidden="true" className="material-symbols-outlined text-alert fill">warning</span>
         Alertas de Inventario Comprometido
       </h2>
@@ -108,7 +108,7 @@ const InventoryAlertWidget = ({ alerts }) => {
           <Link
              to={`/cotizaciones/${alert.quotationId}`}
              key={alert.id}
-             className="p-4 rounded-[12px] border border-alert/15 bg-alert/[0.03] flex items-start gap-3 hover:border-alert/40 hover:bg-alert/[0.06] transition-all cursor-pointer"
+             className="p-4 rounded-lg border border-alert/15 bg-alert/[0.03] flex items-start gap-3 hover:border-alert/40 hover:bg-alert/[0.06] transition-all cursor-pointer"
           >
              <div className="size-10 rounded-lg bg-alert/10 flex items-center justify-center shrink-0">
                 <span className="material-symbols-outlined text-alert text-[20px]">shopping_cart_checkout</span>
@@ -285,9 +285,8 @@ const Dashboard = () => {
   }
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 pb-16 bg-[#F5F6FA] min-h-full font-body"
-      style={{ '--font-body': '"Plus Jakarta Sans", sans-serif', '--font-display': '"Plus Jakarta Sans", sans-serif' }}>
-      <div className="mx-auto max-w-7xl space-y-8">
+    <div className="p-4 sm:p-6 lg:p-8 pb-16 bg-background-light min-h-full font-body">
+      <div className="mx-auto max-w-7xl space-y-6">
 
         {/* Access Denied Banner */}
         {showAccessDenied && (
@@ -307,7 +306,7 @@ const Dashboard = () => {
 
         {/* Welcome Header Section (v56.0: Structured re-location & Zero-Box Design) */}
         <div className="flex flex-col">
-          <h1 className="text-4xl font-black text-slate-900 tracking-tight mb-2">
+          <h1 className="ui-page-title mb-1">
             ¡Hola, {user?.nombre?.split(' ')[0] || 'Operador'}!
           </h1>
 
@@ -318,7 +317,7 @@ const Dashboard = () => {
                   type="text"
                   value={editQuoteValue}
                   onChange={(e) => setEditQuoteValue(e.target.value)}
-                  className="text-xl text-slate-600 font-medium bg-white border-2 border-primary/20 rounded-xl px-4 py-2 focus:outline-none focus:border-primary transition-all w-full shadow-sm"
+                  className="text-sm text-text-dark bg-white border border-border-color rounded-lg px-3 py-2 focus:outline-none focus:border-primary transition-colors w-full"
                   autoFocus
                 />
                 <div className="flex gap-2 shrink-0">
@@ -332,7 +331,7 @@ const Dashboard = () => {
               </div>
             ) : (
               <div className="flex items-center gap-4">
-                <p className="text-xl text-slate-500 font-medium leading-relaxed max-w-4xl italic">
+                <p className="text-sm text-text-muted leading-relaxed max-w-3xl">
                   "{globalQuote || "La excelencia comienza con un reloj sincronizado. Ser puntuales es nuestra carta de presentación."}"
                 </p>
                 {(user?.role === 'ADMIN') && (
@@ -364,13 +363,13 @@ const Dashboard = () => {
             unit="histórico"
             icon="verified"
           />
-          <div className="flex h-full flex-col justify-center rounded-[12px] border border-primary/20 bg-white p-6 shadow-sm relative overflow-hidden group">
+          <div className="flex h-full flex-col justify-center rounded-lg border border-border-color bg-white p-5 relative overflow-hidden group">
             <div className="relative z-10">
-              <h3 className="text-lg font-bold text-primary mb-2">Cartelera Digital</h3>
+              <h3 className="ui-section-title mb-1">Cartelera Digital</h3>
               <p className="text-sm text-zinc-500 mb-4 leading-relaxed">Comparte información importante con todo el equipo.</p>
               <button
                 onClick={() => setIsAnnounceModalOpen(true)}
-                className="flex items-center gap-2 px-5 py-2.5 bg-primary text-white rounded-[12px] text-xs font-bold hover:bg-primary-hover transition-all active:scale-95"
+                className="ui-btn ui-btn-primary"
               >
                 <span aria-hidden="true" className="material-symbols-outlined text-lg">add</span>
                 Nuevo Anuncio
@@ -382,9 +381,9 @@ const Dashboard = () => {
 
         <div className="space-y-6">
           {/* Announcements Feed */}
-          <section aria-labelledby="announcements-title" className="bg-white rounded-[12px] border border-zinc-200 p-6 shadow-sm min-w-0">
+          <section aria-labelledby="announcements-title" className="bg-white rounded-lg border border-border-color p-5 min-w-0">
             <div className="flex items-center justify-between mb-5">
-              <h2 id="announcements-title" className="text-lg font-bold text-zinc-900 tracking-tight flex items-center gap-2">
+              <h2 id="announcements-title" className="ui-section-title flex items-center gap-2">
                 <span aria-hidden="true" className="material-symbols-outlined text-primary">campaign</span>
                 Anuncios
               </h2>
@@ -417,9 +416,9 @@ const Dashboard = () => {
           <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-6 items-stretch">
             <InventoryAlertWidget alerts={activeInventoryAlerts} />
           {/* Recent Achievements */}
-          <section aria-labelledby="achievements-title" className="bg-white rounded-[12px] border border-zinc-200 p-6 shadow-sm min-w-0 flex flex-col">
+          <section aria-labelledby="achievements-title" className="bg-white rounded-lg border border-border-color p-5 min-w-0 flex flex-col">
             <div className="flex items-center justify-between mb-5">
-              <h2 id="achievements-title" className="text-lg font-bold text-zinc-900 tracking-tight flex items-center gap-2">
+              <h2 id="achievements-title" className="ui-section-title flex items-center gap-2">
                 <span aria-hidden="true" className="material-symbols-outlined text-alert">emoji_events</span>
                 Logros Recientes
               </h2>

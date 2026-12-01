@@ -6,17 +6,30 @@
 
 @theme {
   /* Brand Colors from Design Reference - Migrated to Sunpartners Premium Style */
-  --color-primary: #5486A1;
-  --color-primary-hover: #466e85;
-  --color-background-light: #ffffff;
-  --color-background-dark: #18181b;
-  --color-surface: #fafafa;
-  --color-border-color: #e4e4e7;
-  --color-text-dark: #18181b;
-  --color-text-light: #e9e9e9;
-  --color-text-muted: #a1a1aa;
+  /* Marca Sun Partners 2026 (sunpartners.com.co): azul petróleo, crema, arena y naranja de acento. */
+  --color-primary: #003C56;
+  --color-primary-hover: #124B5C;
+  --color-brand-deep: #122F3F;
+  --color-brand-cream: #F4E7D3;
+  --color-brand-sand: #C8A57F;
+  --color-accent: #F26B3A;
+  --color-background-light: #FBF8F3;
+  --color-background-dark: #122F3F;
+  --color-surface: #ffffff;
+  --color-border-color: #E9E3D9;
+  --color-text-dark: #18242B;
+  --color-text-light: #F4E7D3;
+  --color-text-muted: #6B7479;
   --color-alert: #fbae17;
   --color-brand-alert: #fbae17;
+
+  /* Pesos y espaciado de letra calmados: nada de 900 ni mayúsculas muy abiertas. */
+  --font-weight-black: 700;
+  --font-weight-extrabold: 700;
+  --font-weight-bold: 600;
+  --tracking-widest: 0.04em;
+  --tracking-wider: 0.03em;
+  --tracking-tighter: -0.01em;
 
   /* Zinc Palette */
   --color-zinc-50: #fafafa;
@@ -31,9 +44,9 @@
   --color-zinc-900: #18181b;
 
   /* Typography */
-  --font-display: "Plus Jakarta Sans", sans-serif;
-  --font-body: "Plus Jakarta Sans", sans-serif;
-  --font-sans: "Plus Jakarta Sans", sans-serif;
+  --font-display: "Playfair Display", Georgia, serif;
+  --font-body: "Urbanist", system-ui, sans-serif;
+  --font-sans: "Urbanist", system-ui, sans-serif;
 
   /* Border Radius - Clean/Premium 8px */
   --radius-DEFAULT: 8px;
@@ -49,10 +62,10 @@
   /* Shadows - Soft Shadows for Premium Feel */
   --shadow-DEFAULT: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
   --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
-  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
-  --shadow-2xl: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+  --shadow-md: 0 2px 6px -1px rgb(18 47 63 / 0.08);
+  --shadow-lg: 0 4px 12px -2px rgb(18 47 63 / 0.10);
+  --shadow-xl: 0 8px 20px -4px rgb(18 47 63 / 0.12);
+  --shadow-2xl: 0 16px 40px -8px rgb(18 47 63 / 0.18);
   --shadow-inner: inset 0 2px 4px 0 rgb(0 0 0 / 0.05);
 }
 
@@ -80,9 +93,20 @@
     @apply font-body bg-white text-zinc-900 antialiased;
   }
 
-  h1, h2, h3, h4, h5, h6, .font-display {
+  /* La serif de marca solo en títulos de página (.font-display); el resto de la interfaz usa Urbanist. */
+  .font-display {
     @apply font-display;
   }
+
+  /* Escala única de la interfaz. Úsese esto en vez de tamaños sueltos. */
+  .ui-page-title { @apply font-display text-[26px] leading-tight font-semibold text-text-dark; letter-spacing: -0.01em; }
+  .ui-page-subtitle { @apply text-sm text-text-muted mt-1; }
+  .ui-section-title { @apply text-base font-semibold text-text-dark; }
+  .ui-label { @apply text-xs font-semibold uppercase text-text-muted; letter-spacing: 0.05em; }
+  .ui-card { @apply bg-white border border-border-color rounded-lg; }
+  .ui-btn { @apply inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed; }
+  .ui-btn-primary { @apply bg-primary text-white hover:bg-primary-hover; }
+  .ui-btn-secondary { @apply bg-white text-text-dark border border-border-color hover:bg-zinc-50; }
 
   /* Material Symbols Configuration */
   .material-symbols-outlined {
@@ -128,7 +152,7 @@
 
   /* Normalización de Componentes v20.0 */
   .btn-action {
-    @apply h-10 px-5 flex items-center gap-2 rounded-lg text-xs font-black tracking-widest transition-all shadow-sm active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply h-10 px-4 flex items-center gap-2 rounded-lg text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
   .btn-action .material-symbols-outlined {
@@ -136,7 +160,7 @@
   }
 
   .badge-status {
-    @apply h-7 px-3 flex items-center justify-center rounded-[6px] text-[10px] font-black tracking-widest border uppercase shadow-sm whitespace-nowrap;
+    @apply h-6 px-2.5 inline-flex items-center justify-center rounded-full text-[11px] font-semibold border uppercase whitespace-nowrap; letter-spacing: 0.04em;
   }
 }
 
@@ -147,7 +171,7 @@
   --card-foreground: #18181b;
   --popover: #ffffff;
   --popover-foreground: #18181b;
-  --primary: #5486A1;
+  --primary: #003C56;
   --primary-foreground: #ffffff;
   --secondary: #f4f4f5;
   --secondary-foreground: #18181b;
@@ -158,7 +182,7 @@
   --destructive: #ef4444;
   --border: #e4e4e7;
   --input: #e4e4e7;
-  --ring: #5486A1;
+  --ring: #003C56;
   --radius: 8px;
 }
 

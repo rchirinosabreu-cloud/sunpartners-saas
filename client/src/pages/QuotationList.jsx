@@ -1,3 +1,4 @@
+import PageHeader from '../components/ui/PageHeader';
 import { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
 import {
@@ -233,7 +234,7 @@ const QuotationList = () => {
   }, [quotations, debouncedSearch]);
 
   return (
-    <div className="p-8 font-body">
+    <div className="p-4 lg:p-8 font-body">
       <Modal
         isOpen={messageModal.isOpen}
         onClose={() => setMessageModal({ ...messageModal, isOpen: false })}
@@ -259,32 +260,25 @@ const QuotationList = () => {
         Esta acción liberará cualquier reserva de stock y moverá el registro fuera de la vista activa.
       </Modal>
 
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-8">
-        <div>
-          <h2 className="font-display text-3xl font-black tracking-tight text-zinc-900">Cotizaciones</h2>
-          <p className="text-[13px] text-zinc-500 font-semibold mt-1">Gestión del motor de negocio y eventos históricos.</p>
-        </div>
-        <button
-          onClick={() => navigate('/cotizaciones/nueva')}
-          className="flex items-center gap-3 bg-primary text-white px-6 py-3 rounded-lg text-[11px] font-black tracking-widest hover:opacity-90 transition-all shadow-lg shadow-primary/20"
-        >
-          <span className="material-symbols-outlined text-[18px]">add</span>
+      <PageHeader title="Cotizaciones" subtitle="Propuestas activas y archivadas, con su estado y su total.">
+        <button onClick={() => navigate('/cotizaciones/nueva')} className="ui-btn ui-btn-primary">
+          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
           Nueva cotización
         </button>
-      </div>
+      </PageHeader>
 
       {/* Tabs & Search */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
         <div className="flex p-1 bg-zinc-100 rounded-lg w-fit">
           <button
             onClick={() => setActiveTab('active')}
-            className={`px-6 py-2 text-[11px] font-black tracking-widest rounded-md transition-all ${activeTab === 'active' ? 'bg-white text-primary shadow-sm' : 'text-zinc-500 hover:text-zinc-700'}`}
+            className={`px-4 py-1.5 text-sm font-semibold rounded-md transition-colors ${activeTab === 'active' ? 'bg-white text-primary shadow-sm' : 'text-zinc-500 hover:text-zinc-700'}`}
           >
             Activas
           </button>
           <button
             onClick={() => setActiveTab('archived')}
-            className={`px-6 py-2 text-[11px] font-black tracking-widest rounded-md transition-all ${activeTab === 'archived' ? 'bg-white text-zinc-700 shadow-sm' : 'text-zinc-500 hover:text-zinc-700'}`}
+            className={`px-4 py-1.5 text-sm font-semibold rounded-md transition-colors ${activeTab === 'archived' ? 'bg-white text-zinc-700 shadow-sm' : 'text-zinc-500 hover:text-zinc-700'}`}
           >
             Archivadas
           </button>
@@ -297,28 +291,28 @@ const QuotationList = () => {
             placeholder={`Buscar en ${activeTab === 'active' ? 'activas' : 'archivadas'}...`}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full h-11 pl-10 pr-4 bg-white border-2 border-zinc-100 rounded-lg text-xs font-bold text-zinc-900 focus:outline-none focus:border-primary transition-all placeholder:text-zinc-400 shadow-sm"
+            className="w-full h-10 pl-10 pr-4 bg-white border border-border-color rounded-lg text-sm text-text-dark focus:outline-none focus:border-primary transition-colors placeholder:text-text-muted"
           />
         </div>
       </div>
 
-      <div className={`bg-white border-2 border-zinc-100 rounded-xl overflow-hidden shadow-sm transition-opacity duration-300 ${loading ? 'opacity-50' : 'opacity-100'}`}>
+      <div className={`ui-card overflow-x-auto transition-opacity duration-300 ${loading ? 'opacity-50' : 'opacity-100'}`}>
         <table className="w-full text-left font-body text-sm">
-          <thead className="bg-zinc-50 border-b border-zinc-200 text-zinc-500 font-semibold text-[11px] tracking-wider">
+          <thead className="border-b border-border-color ui-label text-left">
             <tr>
-              <th className="px-6 py-4">REF</th>
-              <th className="px-6 py-4">Evento / Cliente</th>
-              <th className="px-6 py-4">Consultor</th>
-              <th className="px-6 py-4">Fecha</th>
-              <th className="px-6 py-4">Estado</th>
-              <th className="px-6 py-4 text-right">Total</th>
-              <th className="px-6 py-4 w-10"></th>
+              <th className="px-4 py-3 font-semibold">REF</th>
+              <th className="px-4 py-3 font-semibold">Evento / Cliente</th>
+              <th className="px-4 py-3 font-semibold">Consultor</th>
+              <th className="px-4 py-3 font-semibold">Fecha</th>
+              <th className="px-4 py-3 font-semibold">Estado</th>
+              <th className="px-4 py-3 font-semibold text-right">Total</th>
+              <th className="px-4 py-3 font-semibold w-10"></th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-zinc-50">
+          <tbody className="divide-y divide-border-color/60">
             {filteredQuotations.length === 0 ? (
               <tr>
-                <td colSpan="7" className="px-6 py-16 text-center text-zinc-400 font-bold  text-[11px] tracking-widest">
+                <td colSpan="7" className="px-4 py-12 text-center text-text-muted text-sm">
                   {loading ? 'Sincronizando registros...' : `No se encontraron cotizaciones ${activeTab === 'active' ? 'activas' : 'archivadas'}.`}
                 </td>
               </tr>
@@ -326,45 +320,45 @@ const QuotationList = () => {
               filteredQuotations.map((q) => (
                 <tr
                   key={q.id}
-                  className={`hover:bg-zinc-50/80 cursor-pointer transition-all group border-l-4 border-transparent hover:border-primary ${activeTab === 'archived' ? 'opacity-60 grayscale-[0.5]' : ''}`}
+                  className={`hover:bg-background-light cursor-pointer transition-colors group ${activeTab === 'archived' ? 'opacity-60 grayscale-[0.5]' : ''}`}
                   onClick={() => navigate(`/cotizaciones/${q.id}`)}
                 >
-                  <td className="px-6 py-5">
-                    <span className="text-[11px] font-black text-zinc-500 tracking-widest uppercase">
+                  <td className="px-4 py-3">
+                    <span className="text-[13px] font-medium text-text-muted tabular-nums">
                       {q.consecutivo ? `SP-${q.consecutivo}` : `#Q-${q.id.substring(0, 6).toUpperCase()}`}
                     </span>
                   </td>
-                  <td className="px-6 py-5">
+                  <td className="px-4 py-3">
                     <div className="flex flex-col">
-                      <span className="font-black text-zinc-900 tracking-tight text-[13px]">{q.nombre_evento}</span>
-                      <span className="text-[10px] font-bold text-zinc-400 mt-0.5">{toTitleCase(q.client.razon_social)}</span>
+                      <span className="font-semibold text-text-dark text-sm">{q.nombre_evento}</span>
+                      <span className="text-[13px] text-text-muted mt-0.5">{toTitleCase(q.client.razon_social)}</span>
                     </div>
                   </td>
-                  <td className="px-6 py-5">
+                  <td className="px-4 py-3">
                     <div className="flex items-center gap-2">
                        <SharedUserAvatar
                          user={q.consultant}
                          size={28}
                          title={toTitleCase(q.consultant?.nombre) || 'Sistema'}
                        />
-                       <span className="text-[11px] font-bold text-zinc-600 tracking-tight">{toTitleCase(q.consultant?.nombre) || 'SISTEMA'}</span>
+                       <span className="text-[13px] text-text-dark">{toTitleCase(q.consultant?.nombre) || 'SISTEMA'}</span>
                     </div>
                   </td>
-                  <td className="px-6 py-5">
+                  <td className="px-4 py-3">
                     <div className="flex flex-col">
-                      <span className="text-zinc-700 font-bold text-xs">
+                      <span className="text-text-dark text-[13px]">
                         {q.evento_inicio ? new Date(q.evento_inicio).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' }) : 'PEND'} - {q.evento_fin ? new Date(q.evento_fin).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' }) : 'PEND'}
                       </span>
-                      <span className="text-[9px] text-zinc-400  font-black tracking-tighter">{q.evento_inicio ? new Date(q.evento_inicio).getFullYear() : '-'}</span>
+                      <span className="text-xs text-text-muted">{q.evento_inicio ? new Date(q.evento_inicio).getFullYear() : '-'}</span>
                     </div>
                   </td>
-                  <td className="px-6 py-5">{getStatusBadge(q)}</td>
-                  <td className="px-6 py-5 text-right">
-                    <span className="font-black text-zinc-900 text-[14px] tracking-tight">
+                  <td className="px-4 py-3">{getStatusBadge(q)}</td>
+                  <td className="px-4 py-3 text-right">
+                    <span className="font-semibold text-text-dark text-sm tabular-nums">
                       $ {(q.vlrTotal || 0).toLocaleString()}
                     </span>
                   </td>
-                  <td className="px-6 py-5 text-right">
+                  <td className="px-4 py-3 text-right">
                     <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                       {can(user, 'cotizaciones-todas') && (
                         <button

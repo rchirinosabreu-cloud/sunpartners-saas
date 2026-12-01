@@ -17,10 +17,10 @@ const SidebarItem = ({ to, icon, label, fillIcon = false }) => (
   <NavLink
     to={to}
     className={({ isActive }) => cn(
-      "flex items-center gap-3 rounded px-3 py-2 transition-colors",
+      "flex items-center gap-3 rounded-md px-3 py-2 transition-colors",
       isActive
-        ? "bg-zinc-800/50 text-zinc-50 border-l-2 border-primary"
-        : "border-l-2 border-transparent text-zinc-400 hover:bg-zinc-800/30 hover:text-zinc-50"
+        ? "bg-white/10 text-white border-l-2 border-accent"
+        : "border-l-2 border-transparent text-brand-cream/70 hover:bg-white/5 hover:text-white"
     )}
   >
     {({ isActive }) => (
@@ -146,16 +146,16 @@ const AppLayout = () => {
         id="menu-principal"
         aria-label="Menú principal"
         className={cn(
-          "flex w-[240px] shrink-0 flex-col bg-zinc-900 text-zinc-400 border-r border-zinc-800",
+          "flex w-[240px] shrink-0 flex-col bg-brand-deep text-brand-cream/70 border-r border-white/10",
           "fixed inset-y-0 left-0 z-40 transition-transform duration-200 lg:static lg:translate-x-0",
           menuOpen ? "translate-x-0" : "-translate-x-full invisible lg:visible"
         )}
       >
         {/* Brand / Logo Area */}
-        <div className="flex items-center gap-3 border-b border-zinc-800 p-6 h-[80px] shrink-0 bg-zinc-900/50">
+        <div className="flex items-center gap-3 border-b border-white/10 px-5 h-14 shrink-0">
           <div className="flex flex-col w-full">
-            <span className="font-display text-lg font-black text-white tracking-[0.2em] leading-tight">SUNPARTNERS</span>
-            <span className="text-[9px] font-black tracking-[0.4em] text-primary uppercase mt-0.5">Global Logistic</span>
+            <span className="font-display text-[19px] font-semibold text-brand-cream leading-none">Sun Partners</span>
+            <span className="text-[11px] font-medium text-brand-sand mt-1 leading-none">EventSuite</span>
           </div>
         </div>
 
@@ -172,18 +172,18 @@ const AppLayout = () => {
           {/* Stock Alerts Widget (v55.0: Dynamic) */}
           {isPlannerRoute && (
             <div className="mt-8 px-3">
-              <h3 className="mb-3 px-3 text-xs font-semibold tracking-wider text-zinc-500 uppercase">Alertas de inventario</h3>
+              <h3 className="mb-3 px-3 text-xs font-semibold tracking-wider text-brand-cream0 uppercase">Alertas de inventario</h3>
               <div className="flex flex-col gap-2">
                 {inventoryAlerts.length === 0 ? (
-                  <div className="px-3 py-2 border border-zinc-800/50 rounded bg-zinc-900/30">
-                    <p className="text-[10px] text-zinc-500 font-bold tracking-widest text-center uppercase">Sin quiebres de stock</p>
+                  <div className="px-3 py-2 border border-white/10 rounded bg-white/5">
+                    <p className="text-[10px] text-brand-cream0 font-bold tracking-widest text-center uppercase">Sin quiebres de stock</p>
                   </div>
                 ) : (
                   inventoryAlerts.map((alert, idx) => (
                     <div key={idx} className="flex items-start gap-3 rounded border border-alert/20 bg-alert/5 p-3">
                       <span className="material-symbols-outlined mt-0.5 text-[18px] text-alert fill">warning</span>
                       <div className="flex flex-col min-w-0">
-                        <span className="text-sm font-medium text-zinc-50 truncate">{alert.nombre}</span>
+                        <span className="text-sm font-medium text-brand-cream truncate">{alert.nombre}</span>
                         <span className="text-[10px] font-bold text-alert uppercase tracking-tighter">Shortage: -{alert.needed - alert.available} (Disp: {alert.available})</span>
                       </div>
                     </div>
@@ -195,27 +195,27 @@ const AppLayout = () => {
         </nav>
 
         {/* User Profile Area (Bottom) */}
-        <div className="mt-auto border-t border-zinc-800 p-4">
+        <div className="mt-auto border-t border-white/10 p-3">
           <div
             onClick={() => navigate('/perfil')}
-            className="flex w-full items-center gap-3 rounded border border-transparent p-2 hover:bg-zinc-800/50 transition-colors group cursor-pointer"
+            className="flex w-full items-center gap-3 rounded border border-transparent p-2 hover:bg-white/10 transition-colors group cursor-pointer"
           >
             <div className="size-9" title={user?.nombre || 'Usuario'}>
               <SharedUserAvatar
                 user={user}
                 size={36}
-                className="!border-zinc-700"
+                className="!border-white/20"
               />
             </div>
             <div className="flex flex-1 flex-col items-start min-w-0">
-              <span className="text-sm font-medium text-zinc-50 truncate w-full">{toTitleCase(user?.nombre) || 'Operador'}</span>
-              <span className="text-[10px] font-black text-zinc-500 truncate w-full tracking-widest">{user?.role}</span>
+              <span className="text-sm font-medium text-brand-cream truncate w-full">{toTitleCase(user?.nombre) || 'Operador'}</span>
+              <span className="text-[11px] font-medium text-brand-cream0 truncate w-full tracking-widest">{user?.role}</span>
             </div>
             <button
               onClick={(e) => { e.stopPropagation(); handleLogout(); }}
               aria-label="Cerrar sesión"
               title="Cerrar sesión"
-              className="material-symbols-outlined text-zinc-500 text-[20px] hover:text-zinc-50 transition-colors"
+              className="material-symbols-outlined text-brand-cream0 text-[20px] hover:text-brand-cream transition-colors"
             >
               logout
             </button>
@@ -226,7 +226,7 @@ const AppLayout = () => {
       {/* Main Content Area */}
       <main className="flex min-w-0 flex-1 flex-col overflow-hidden bg-background-light">
         {/* Header (Clean 64px) */}
-        <header className="flex h-[64px] shrink-0 items-center justify-between border-b border-zinc-200 px-4 lg:px-8 bg-background-light">
+        <header className="flex h-14 shrink-0 items-center justify-between border-b border-border-color px-4 lg:px-8 bg-white">
           <button
             type="button"
             onClick={() => setMenuOpen(true)}
@@ -242,7 +242,7 @@ const AppLayout = () => {
           </div>
 
           <div className="flex items-center gap-4 shrink-0 ml-4 lg:ml-8">
-            <span className="hidden sm:inline text-sm text-zinc-500 font-medium">
+            <span className="hidden sm:inline text-sm text-text-muted">
               {new Date().toLocaleDateString('es-ES', {
                 weekday: 'long',
                 day: 'numeric',
