@@ -15,7 +15,8 @@
     "health:update": "node scripts/health-score.mjs --update",
     "db:deploy": "npm run db:deploy --workspace=server",
     "db:check": "npm run db:check --workspace=server",
-    "permisos:matriz": "node scripts/permission-matrix.mjs"
+    "permisos:matriz": "node scripts/permission-matrix.mjs",
+    "lint": "npm run lint --workspace=client"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

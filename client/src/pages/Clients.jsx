@@ -146,7 +146,7 @@ const Clients = () => {
                 <tr><td colSpan="5" className="p-12 text-center text-zinc-400 font-medium animate-pulse  text-[10px] tracking-widest">Sincronizando base de clientes...</td></tr>
               ) : filteredClients.length === 0 ? (
                 <tr><td colSpan="5" className="p-12 text-center text-zinc-400 font-bold  text-[11px] tracking-widest">No se encontraron clientes registrados.</td></tr>
-              ) : filteredClients.map((client, idx) => (
+              ) : filteredClients.map((client) => (
                 <tr key={client.id} className="hover:bg-zinc-50/80 transition-colors group cursor-pointer border-l-4 border-transparent hover:border-primary">
                   <td className="px-6 py-5">
                     <div className="font-black text-zinc-900  tracking-tight text-[13px] flex items-center gap-2">

@@ -1,20 +1,38 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { lazy, Suspense } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import AppLayout from './components/AppLayout';
-import Login from './pages/Login';
-import Dashboard from './pages/Dashboard';
-import Inventory from './pages/Inventory';
-import InventoryCommercial from './pages/InventoryCommercial';
-import Clients from './pages/Clients';
-import QuotationList from './pages/QuotationList';
-import QuotationDetail from './pages/QuotationDetail';
-import Planner from './pages/Planner';
-import NewQuotation from './pages/NewQuotation';
-import PublicQuotation from './pages/PublicQuotation';
-import Profile from './pages/Profile';
-import TeamSettings from './pages/TeamSettings';
-import Kanban from './pages/Kanban';
 import { can } from './lib/permissions';
+import ErrorBoundary from './components/ErrorBoundary';
+
+// Cada pantalla viaja en su propio archivo y se descarga cuando se abre.
+const Login = lazy(() => import('./pages/Login'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Inventory = lazy(() => import('./pages/Inventory'));
+const InventoryCommercial = lazy(() => import('./pages/InventoryCommercial'));
+const Clients = lazy(() => import('./pages/Clients'));
+const QuotationList = lazy(() => import('./pages/QuotationList'));
+const QuotationDetail = lazy(() => import('./pages/QuotationDetail'));
+const Planner = lazy(() => import('./pages/Planner'));
+const NewQuotation = lazy(() => import('./pages/NewQuotation'));
+const PublicQuotation = lazy(() => import('./pages/PublicQuotation'));
+const Profile = lazy(() => import('./pages/Profile'));
+const TeamSettings = lazy(() => import('./pages/TeamSettings'));
+const Kanban = lazy(() => import('./pages/Kanban'));
+
+const ScreenLoading = () => (
+  <div className="flex items-center justify-center min-h-screen font-body text-zinc-400" role="status">Cargando…</div>
+);
+
+// Un error en una pantalla muestra un aviso; al cambiar de dirección el aviso se limpia.
+const Screens = ({ children }) => {
+  const location = useLocation();
+  return (
+    <ErrorBoundary resetKey={location.pathname}>
+      <Suspense fallback={<ScreenLoading />}>{children}</Suspense>
+    </ErrorBoundary>
+  );
+};
 
 const ProtectedRoute = ({ children, permission, redirectPath = "/" }) => {
   const { user, loading } = useAuth();
@@ -33,6 +51,7 @@ const App = () => {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <Screens>
         <Routes>
           <Route path="/login" element={<Login />} />
 
@@ -104,6 +123,7 @@ const App = () => {
             />
           </Route>
         </Routes>
+        </Screens>
       </BrowserRouter>
     </AuthProvider>
   );

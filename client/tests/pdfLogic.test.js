@@ -1,5 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import { calculateTotals } from '../src/utils/quotationUtils';
 
 // Mocking jsPDF and autoTable since they are not easily testable in this environment
 // We will focus on verifying that the logic we added to the PDF generator would work

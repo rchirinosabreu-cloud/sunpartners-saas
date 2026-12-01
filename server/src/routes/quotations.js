@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const quotationController = require('../controllers/quotationController');
+const publicController = require('../controllers/quotationPublicController');
 const { authMiddleware } = require('../middleware/auth');
 const { requirePermission, requireAdmin, todoElEquipo } = require('../permissions');
 const checkQuotationPermission = require('../middleware/checkQuotationPermission');
@@ -10,10 +11,10 @@ const { createPublicLimiter, createUploadLimiter } = require('../security');
 // Public routes (no auth required). Sin sesión, lo único que las protege es el código del enlace:
 // el límite por dirección frena probar códigos y subir archivos en cadena.
 router.use('/public', createPublicLimiter());
-router.get('/public/:hash', (req, res) => quotationController.getByHash(req, res));
-router.post('/public/:hash/approve', (req, res) => quotationController.approveByHash(req, res));
-router.post('/public/:hash/formalize', createUploadLimiter(), upload.single('purchaseOrder'), (req, res) => quotationController.formalizeByHash(req, res));
-router.post('/public/:hash/reject', (req, res) => quotationController.rejectByHash(req, res));
+router.get('/public/:hash', (req, res) => publicController.getByHash(req, res));
+router.post('/public/:hash/approve', (req, res) => publicController.approveByHash(req, res));
+router.post('/public/:hash/formalize', createUploadLimiter(), upload.single('purchaseOrder'), (req, res) => publicController.formalizeByHash(req, res));
+router.post('/public/:hash/reject', (req, res) => publicController.rejectByHash(req, res));
 
 // Protected routes
 const canAccess = requirePermission('cotizaciones');

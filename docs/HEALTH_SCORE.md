@@ -84,6 +84,16 @@ Rodny pidió un sistema de permisos como el de Brain: rol más casillas por mód
 - **Cada ruta declara su permiso** y el rol se lee de la base en cada petición, así que un cambio en Equipo vale de inmediato.
 - **Matriz generada** (`docs/MATRIZ_DE_PERMISOS.md`, `npm run permisos:matriz`) y una prueba que recorre todas las rutas con seis tipos de persona.
 
+### Fase 4, producto y código (1 de diciembre de 2026)
+
+- **Cada pantalla se descarga cuando se abre.** Las 13 pantallas van con carga diferida; al entrar solo baja el ingreso.
+- **Aviso en vez de página en blanco.** Si una pantalla falla, se muestra «Esta pantalla no se pudo mostrar» con el menú intacto.
+- **Tipografía de las reglas**: Plus Jakarta Sans en lugar de DM Sans.
+- **Revisión de estilo en cada cambio.** `npm run lint` pasa con cero errores y corre en la revisión automática.
+- **Ningún archivo pasa de 800 líneas.** El constructor de cotizaciones se partió en campos, filas de servicio y la lógica de ítems con pruebas; el controlador de cotizaciones, en portal público, disponibilidad e inclusión.
+- **Guía de uso por módulo** (`docs/GUIA_DE_USO.md`).
+- **Un error que apareció al probar**: guardar una cotización nueva de un cliente sin contactos fallaba. Corregido con su prueba.
+
 ## Cómo se mantiene
 
 - La puerta corre en cada cambio y frena lo que empeora.
