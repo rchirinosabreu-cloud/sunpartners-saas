@@ -142,7 +142,7 @@ const Profile = () => {
           </h3>
           <form onSubmit={handleChangePassword} className="space-y-6 max-w-md">
             <div>
-              <label className="block text-xs font-semibold  tracking-widest text-zinc-500 mb-2">Contraseña actual</label>
+              <label className="ui-field-label">Contraseña actual</label>
               <input
                 required
                 type="password"
@@ -153,7 +153,7 @@ const Profile = () => {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold  tracking-widest text-zinc-500 mb-2">Nueva contraseña</label>
+                <label className="ui-field-label">Nueva contraseña</label>
                 <input
                   required
                   type="password"
@@ -163,7 +163,7 @@ const Profile = () => {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold  tracking-widest text-zinc-500 mb-2">Confirmar</label>
+                <label className="ui-field-label">Confirmar</label>
                 <input
                   required
                   type="password"

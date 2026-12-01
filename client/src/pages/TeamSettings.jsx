@@ -171,23 +171,23 @@ const TeamSettings = () => {
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="col-span-2">
-                  <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-1">Nombre completo</label>
+                  <label className="ui-field-label">Nombre completo</label>
                   <input required type="text" autoComplete="new-password" value={formData.nombre} onChange={e => setFormData({ ...formData, nombre: e.target.value })} className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs" />
                 </div>
                 <div className="col-span-2">
-                  <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-1">Username (Obligatorio)</label>
+                  <label className="ui-field-label">Username (Obligatorio)</label>
                   <input required type="text" autoComplete="new-password" value={formData.username} onChange={e => setFormData({ ...formData, username: e.target.value })} className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs" />
                 </div>
                 <div className="col-span-2">
-                  <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-1">Cargo (Ej: Conductor)</label>
+                  <label className="ui-field-label">Cargo (Ej: Conductor)</label>
                   <input type="text" autoComplete="new-password" value={formData.position} onChange={e => setFormData({ ...formData, position: e.target.value })} className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs" />
                 </div>
                 <div className="col-span-2">
-                  <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-1">Email (Opcional)</label>
+                  <label className="ui-field-label">Email (Opcional)</label>
                   <input type="email" autoComplete="new-password" value={formData.email} onChange={e => setFormData({ ...formData, email: e.target.value })} className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs" />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-1">Rol de permisos</label>
+                  <label className="ui-field-label">Rol de permisos</label>
                   <select data-testid="team-role" value={formData.role} onChange={e => handleRoleChange(e.target.value)} className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs">
                     <option value="ADMIN">ADMIN</option>
                     <option value="EDITOR">EDITOR</option>
@@ -195,7 +195,7 @@ const TeamSettings = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold tracking-widest text-zinc-500 mb-1">Departamento</label>
+                  <label className="ui-field-label">Departamento</label>
                   <select value={formData.department} onChange={e => setFormData({ ...formData, department: e.target.value })} className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs">
                     <option value="ADMINISTRACION">ADMINISTRACIÓN</option>
                     <option value="OPERATIVO">OPERATIVO</option>
@@ -206,7 +206,7 @@ const TeamSettings = () => {
                 </div>
                 <div className="col-span-2 rounded-lg border border-zinc-100 bg-zinc-50/60 p-4" data-testid="team-permissions">
                   <div className="flex items-baseline justify-between gap-4 mb-3">
-                    <label className="block text-xs font-semibold tracking-widest text-zinc-500">Permisos por módulo</label>
+                    <label className="ui-field-label">Permisos por módulo</label>
                     <p className="text-xs font-semibold text-zinc-500 text-right">{ROLE_HINTS[formData.role]}</p>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -247,7 +247,7 @@ const TeamSettings = () => {
                   )}
                 </div>
                 <div className="col-span-2">
-                  <label className="block text-xs font-semibold  tracking-widest text-zinc-500 mb-1">
+                  <label className="ui-field-label">
                     {editingUser ? 'Resetear Contraseña (Manual)' : 'Contraseña Inicial'}
                   </label>
                   <input required={!editingUser} type="password" autoComplete="new-password" value={formData.password} onChange={e => setFormData({ ...formData, password: e.target.value })} className="w-full border border-zinc-100 rounded-lg p-3 font-bold bg-zinc-50 outline-none focus:border-primary transition-all text-xs" placeholder={editingUser ? "Asignar nueva clave temporal..." : ""} />
