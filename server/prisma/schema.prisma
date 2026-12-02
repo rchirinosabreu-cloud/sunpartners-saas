@@ -26,6 +26,8 @@ model User {
   deletedJustification String?
   logs                 EventLog[]
   quotations           Quotation[]
+  crmOportunidades     CrmOportunidad[]
+  crmGestiones         CrmGestion[]
   tasks                Task[]
   collaboratedTasks    Task[]         @relation("TaskCollaborator")
   announcements        Announcement[]
@@ -60,6 +62,7 @@ model Client {
   deletedAt            DateTime?
   deletedJustification String?
   quotations           Quotation[]
+  crmOportunidades     CrmOportunidad[]
   tasks                Task[]
   contacts             ClientContact[]
 }
@@ -159,6 +162,7 @@ model Quotation {
   deletedAt            DateTime?
   deletedJustification String?
   logs                 EventLog[]
+  crmOportunidades     CrmOportunidad[]
   planning             PlanningStep?
   inventoryAlerts      InventoryAlert[]
   client               Client             @relation(fields: [clientId], references: [id])
@@ -380,4 +384,77 @@ model InventoryAlert {
   motivo          String?   // v69.0: "Déficit físico en bodega" or "Conflicto por cruce de fechas"
   createdAt       DateTime  @default(now())
   quotation       Quotation @relation(fields: [quotationId], references: [id])
+}
+
+// CRM: una oportunidad es una persona o empresa que pregunta por un evento. Nace sin cliente ni cotización
+// y se enlaza a ellos cuando avanza. Reglas en server/src/crm/reglas.js.
+model CrmOportunidad {
+  id                  String       @id @default(uuid())
+  consecutivo         Int          @unique @default(autoincrement())
+  origen              String       @default("OTRO")
+  origenDetalle       String?
+  ingresoEn           DateTime     @default(now())
+  contacto            String?
+  empresa             String?
+  telefono            String?
+  email               String?
+  ciudad              String?
+  tipoEvento          String?
+  fechaEvento         DateTime?    @db.Date
+  lugar               String?
+  invitados           Int?
+  interes             String?
+  prioridad           String       @default("MEDIA")
+  etapa               String       @default("POR_GESTIONAR")
+  primerContactoEn    DateTime?
+  cotizacionEnviadaEn DateTime?
+  ultimaGestionEn     DateTime?
+  cerradaEn           DateTime?
+  // null = el semáforo se calcula solo.
+  semaforoManual      String?
+  semaforoMotivo      String?
+  proximaAccion       String?
+  proximoSeguimiento  DateTime?    @db.Date
+  responsableId       String?
+  valorEstimado       Float?
+  motivoPerdida       String?
+  clientId            String?
+  quotationId         String?
+  notas               String?
+  createdById         String?
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+  archivedAt          DateTime?
+  responsable         User?        @relation(fields: [responsableId], references: [id])
+  client              Client?      @relation(fields: [clientId], references: [id])
+  quotation           Quotation?   @relation(fields: [quotationId], references: [id])
+  gestiones           CrmGestion[]
+
+  @@index([etapa, archivedAt])
+  @@index([responsableId, proximoSeguimiento])
+  @@index([clientId])
+  @@index([quotationId])
+}
+
+// Bitácora de la oportunidad: cada llamada, mensaje, visita, nota o cambio de etapa. No se borra.
+model CrmGestion {
+  id                 String         @id @default(uuid())
+  oportunidadId      String
+  tipo               String
+  ocurrioEn          DateTime       @default(now())
+  nota               String?
+  resultado          String?
+  proximaAccion      String?
+  proximoSeguimiento DateTime?      @db.Date
+  etapaAnterior      String?
+  etapaNueva         String?
+  autorId            String?
+  // Evita guardar dos veces la misma gestión por un doble toque.
+  requestId          String?
+  createdAt          DateTime       @default(now())
+  oportunidad        CrmOportunidad @relation(fields: [oportunidadId], references: [id], onDelete: Cascade)
+  autor              User?          @relation(fields: [autorId], references: [id])
+
+  @@unique([autorId, requestId])
+  @@index([oportunidadId, ocurrioEn])
 }

@@ -124,6 +124,7 @@ const AppLayout = () => {
     { to: '/tasks', icon: 'view_kanban', label: 'Tasks', permission: 'tareas' },
     { to: '/inventario', icon: 'warehouse', label: 'Bodega', permission: 'inventario' },
     { to: '/comercial', icon: 'shopping_cart', label: 'Catálogo', permission: 'comercial' },
+    { to: '/crm', icon: 'target', label: 'CRM', permission: 'crm' },
     { to: '/clientes', icon: 'group', label: 'Clientes', permission: 'clientes' },
     { to: '/equipo', icon: 'badge', label: 'Equipo', permission: 'equipo' },
   ];
