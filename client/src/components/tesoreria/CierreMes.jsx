@@ -12,6 +12,8 @@ const mesesDisponibles = () => {
   const [anio, mes] = hoyColombia().split('-').map(Number);
   return Array.from({ length: 24 }, (_, i) => { const f = new Date(Date.UTC(anio, mes - 2 - i, 1)); return `${f.getUTCFullYear()}-${String(f.getUTCMonth() + 1).padStart(2, '0')}`; });
 };
+const enMeses = (n) => String(n).replace('.', ',');
+const nombreMes = (m) => new Date(`${m}-15T12:00:00Z`).toLocaleDateString('es-CO', { month: 'short', year: '2-digit', timeZone: 'UTC' });
 const Indicador = ({ titulo, valor, nota, alerta }) => (
   <div className="ui-card p-4">
     <p className="ui-label">{titulo}</p>
@@ -74,7 +76,14 @@ const CierreMes = () => {
             <Indicador titulo="Ventas del mes" valor={dinero(i.ventas)} nota={`Mes anterior ${dinero(i.ventasAnterior)} · año fiscal ${dinero(i.ventasFiscal)}`} />
             <Indicador titulo="Margen bruto" valor={pct(i.margenBruto)} nota={`Utilidad bruta ${dinero(i.utilidadBruta)}`} />
             <Indicador titulo="Resultado del mes" valor={dinero(i.resultado)} alerta={i.resultado < 0} nota={`Año fiscal ${dinero(i.resultadoFiscal)}`} />
-            <Indicador titulo="Autonomía de caja" valor={i.autonomia === null ? '—' : `${String(i.autonomia).replace('.', ',')} meses`} alerta={i.autonomia !== null && i.autonomia < 1} nota={`Disponible ${dinero(i.disponible)} entre una salida fija de ${dinero(i.salidaFija)} al mes`} />
+            <Indicador
+              titulo="Autonomía de caja"
+              valor={i.autonomia === null ? '—' : `${enMeses(i.autonomia)} meses`}
+              alerta={i.autonomia !== null && (i.autonomia < 0 || (i.autonomiaRequerida !== null && i.autonomia < i.autonomiaRequerida))}
+              nota={i.salidaFija === null
+                ? `Disponible ${dinero(i.disponible)}. Aún no hay tres meses completos para aprender la salida fija.`
+                : `${i.autonomiaRequerida !== null ? `De ${enMeses(i.autonomiaRequerida)} meses requeridos. ` : ''}Disponible ${dinero(i.disponible)} entre una salida fija de ${dinero(i.salidaFija)} al mes`}
+            />
           </div>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -106,6 +115,37 @@ const CierreMes = () => {
               </div>
             </div>
           </div>
+
+          {d.autonomia && d.autonomia.fijos.length > 0 && (
+            <div data-testid="cierre-salida-fija">
+              <h3 className="mb-1 font-semibold text-text-dark">Salida fija aprendida</h3>
+              <p className="mb-2 text-sm text-text-muted">
+                Nadie la digita: sale de los gastos de administración que se repiten casi todos los meses, más lo girado al dueño desde las cuentas del negocio.
+                {d.autonomia.salidaFija !== null && ` Promedio de ${d.autonomia.mesesUsados.map(nombreMes).join(', ')}: ${dinero(d.autonomia.salidaFija)} al mes.`}
+                {d.autonomia.diasCartera !== null && ` La cartera rota en ${Math.round(d.autonomia.diasCartera)} días.`}
+              </p>
+              {d.autonomia.mesesIncompletos.length > 0 && (
+                <p className="mb-2 text-sm text-brand-alert">
+                  No entran al promedio por incompletos: {d.autonomia.mesesIncompletos.map((m) => `${nombreMes(m.mes)} (falta ${m.faltan.map((f) => toTitleCase(f.tercero || 'sin tercero')).join(', ')})`).join(' · ')}.
+                </p>
+              )}
+              <div className="ui-table-wrap">
+                <table className="ui-table ui-table-dense">
+                  <thead><tr><th>Gasto fijo</th><th>Cuenta</th><th>Desde</th><th>Meses presentes</th><th>Meses sin registrar</th><th className="ui-cell-num">Valor típico al mes</th></tr></thead>
+                  <tbody>
+                    {d.autonomia.fijos.map((f) => (
+                      <tr key={`${f.tercero}-${f.cuenta}`}>
+                        <td className="ui-cell-strong">{toTitleCase(f.tercero || 'Sin tercero')}</td><td>{f.cuenta}</td>
+                        <td className="whitespace-nowrap">{nombreMes(f.desde)}{f.hasta ? ` a ${nombreMes(f.hasta)} (terminó)` : ''}</td>
+                        <td>{f.presentes}</td><td className="ui-cell-muted">{f.faltantes.length ? f.faltantes.map(nombreMes).join(', ') : 'Ninguno'}</td>
+                        <td className="ui-cell-num">{dinero(f.tipico)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
 
           <div>
             <h3 className="mb-2 font-semibold text-text-dark">Estado de resultados</h3>

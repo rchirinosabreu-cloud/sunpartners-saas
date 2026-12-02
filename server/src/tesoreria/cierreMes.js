@@ -8,6 +8,7 @@ const { TesoreriaError } = require('./errores');
 const { cartera } = require('./service');
 const { estadoResultados, cuentasEnNegativo, salud } = require('./informes');
 const cajaMenor = require('./cajaMenor');
+const { autonomia } = require('./autonomia');
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const ESTADOS_VIVOS = ['APROBADA', 'EJECUCION', 'CONFIRMED', 'ACCEPTED_PENDING_OC'];
@@ -86,12 +87,9 @@ const cierreMes = async (mesTexto) => {
     saldoAl({ cuenta: { in: ['2408', '2410'] } }, corte), saldoAl({ cuenta: '2365' }, corte), saldoAl({ cuenta: '1305' }, corte)
   ]);
   const disponible = redondear(cajaNegocio + custodia + garantias + porPagar);
-  // Salida fija: estructura (administración y mantenimiento) más lo girado al dueño desde cuentas del
-  // negocio, promediado sobre los tres meses que terminan en el corte.
-  const tresMeses = new Date(Date.UTC(anio, numero - 3, 1));
-  const salidas = await prisma.lineaAsiento.findMany({ where: { documento: { anulado: false }, fecha: { gte: tresMeses, lte: corte }, cuenta: { in: ['5105', '5145', '1345'] } }, select: { cuenta: true, debito: true, credito: true, descripcion: true } });
-  const salidaTotal = salidas.filter((l) => l.cuenta !== '1345' || !/^Dividendo anticipado \(/.test(l.descripcion || '')).reduce((s, l) => s + l.debito - l.credito, 0);
-  const salidaFija = redondear(salidaTotal / 3);
+  // Salida fija aprendida de la historia y autonomía de caja al corte.
+  const aut = await autonomia({ corte: dia(corte), disponible });
+  const salidaFija = aut.salidaFija;
 
   // ── Eventos del mes ──
   const delMes = await prisma.lineaAsiento.findMany({
@@ -134,9 +132,10 @@ const cierreMes = async (mesTexto) => {
       utilidadBruta: fila('= Utilidad bruta')[0], margenBruto: fila('Margen bruto')[0],
       resultado: fila('= Resultado del ejercicio')[0], resultadoFiscal: fila('= Resultado del ejercicio')[1],
       porCobrar, porPagar: redondear(-porPagar),
-      disponible, salidaFija, autonomia: salidaFija > 0 ? Math.round((disponible / salidaFija) * 10) / 10 : null
+      disponible, salidaFija, autonomia: aut.autonomia, autonomiaRequerida: aut.requerida, diasCartera: aut.diasCartera
     },
     disponible: { caja: cajaNegocio, custodia: redondear(-custodia), garantias: redondear(-garantias), porPagar: redondear(-porPagar), disponible, impuestos: { iva: redondear(-ivaPorPagar), retencion: redondear(-retencion) } },
+    autonomia: aut,
     resultados: { periodos: resultados.periodos, filas: resultados.filas },
     cobrar: resumenAging(cobrar), pagar: resumenAging(pagar),
     conciliacion,
