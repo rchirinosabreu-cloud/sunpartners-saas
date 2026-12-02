@@ -28,6 +28,8 @@ app.disable('x-powered-by');
 
 app.use(securityHeaders());
 app.use(cors(corsOptions()));
+// La carga de la tesorería anterior es un solo archivo grande; el resto de la API conserva el límite normal.
+app.use('/api/tesoreria/importar-qoda', express.json({ limit: '40mb' }));
 app.use(express.json());
 app.use(cookieParser());
 app.use('/uploads', express.static('uploads'));

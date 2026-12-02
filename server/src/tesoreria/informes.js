@@ -20,25 +20,28 @@ const lineasVigentes = (where = {}) => prisma.lineaAsiento.findMany({
   where: { documento: { anulado: false }, ...where },
   select: {
     cuenta: true, debito: true, credito: true, fecha: true, terceroId: true, descripcion: true, quotationId: true,
-    documento: { select: { id: true, tipo: true, numero: true, iva: true, detalle: true, tipoImputacion: true, quotation: { select: { evento_inicio: true, vlrNeto: true, vlrTotal: true } } } }
+    documento: { select: { id: true, tipo: true, numero: true, iva: true, detalle: true, tipoImputacion: true, ordenRef: true, quotation: { select: { evento_inicio: true, vlrNeto: true, vlrTotal: true } } } }
   }
 });
 
 // Estado de resultados comparado por periodos. El ingreso y el costo de un evento caen en el mes
 // del evento, no en el de la factura; lo que no es de ningún evento va por la fecha de su documento.
-const estadoResultados = async ({ vista = 'trimestral', anio } = {}) => {
+const estadoResultados = async ({ vista = 'trimestral', anio, periodos: propios } = {}) => {
   const year = Number(anio) || new Date().getUTCFullYear();
-  const periodos = periodosDe(['mensual', 'trimestral', 'fiscal', 'anual'].includes(vista) ? vista : 'trimestral', year);
+  const periodos = propios || periodosDe(['mensual', 'trimestral', 'fiscal', 'anual'].includes(vista) ? vista : 'trimestral', year);
   const lineas = await lineasVigentes({ OR: [{ cuenta: { startsWith: '4' } }, { cuenta: { startsWith: '5' } }, { cuenta: { startsWith: '6' } }, { cuenta: '1345' }] });
   const vacio = () => periodos.map(() => 0);
   const v = { ventasF: vacio(), ventasR: vacio(), costos: vacio(), admin: vacio(), mantenimiento: vacio(), comisiones: vacio(), ingFin: vacio(), gasFin: vacio(), otros: vacio(), retiros: vacio() };
   for (const l of lineas) {
+    // Venta o costo de una orden anulada: el documento sigue vivo pero no es resultado de ningún evento.
+    if ((l.cuenta === '4135' || l.cuenta === '6135') && l.documento.ordenRef && !l.documento.quotation) continue;
     const deEvento = (l.cuenta === '4135' || l.cuenta === '6135') && l.documento.quotation?.evento_inicio;
     // La fecha del evento se lee en hora de Colombia (UTC-5).
     const fecha = deEvento ? new Date(l.documento.quotation.evento_inicio.getTime() - 5 * 3600000) : l.fecha;
-    const i = periodos.findIndex((p) => clave(fecha) >= p.desde && clave(fecha) <= p.hasta);
-    if (i < 0) continue;
+    // Los periodos pueden solaparse (el mes y su año fiscal): la línea suma en todos los que la contienen.
     const deudor = l.debito - l.credito;
+    for (let i = 0; i < periodos.length; i += 1) {
+    if (clave(fecha) < periodos[i].desde || clave(fecha) > periodos[i].hasta) continue;
     if (l.cuenta === '4135') {
       const q = l.documento.quotation;
       const conIva = q ? q.vlrTotal > q.vlrNeto + 0.5 : l.documento.iva > 0;
@@ -51,6 +54,7 @@ const estadoResultados = async ({ vista = 'trimestral', anio } = {}) => {
     else if (l.cuenta === '1345') v.retiros[i] += deudor;
     else if (l.cuenta.startsWith('4')) v.ingFin[i] -= deudor;
     else v.otros[i] += deudor;
+    }
   }
   const calc = (fn) => periodos.map((_, i) => redondear(fn(i)));
   const ingresos = calc((i) => v.ventasF[i] + v.ventasR[i]);
@@ -202,4 +206,30 @@ const cxpSemana = async (lunesTexto) => {
   };
 };
 
-module.exports = { cxpSemana, estadoResultados, balancePrueba, retiros, salud, periodosDe };
+// Tramos en que una cuenta de caja o banco queda por debajo de cero. Un banco real no puede estar
+// sobregirado: cada tramo señala ingresos sin registrar, o egresos con la fecha o la cuenta equivocada.
+// Es un detector, no un bloqueo. Se agrupa por tramos porque un solo faltante arrastra muchos días.
+const cuentasEnNegativo = async () => {
+  const [cuentas, lineas] = await Promise.all([
+    prisma.cuentaContable.findMany({ where: { esPadre: false, OR: [{ codigo: '1105' }, { codigo: { startsWith: '1110' } }] }, select: { codigo: true, nombre: true } }),
+    prisma.lineaAsiento.findMany({ where: { documento: { anulado: false }, OR: [{ cuenta: '1105' }, { cuenta: { startsWith: '1110' } }] }, select: { cuenta: true, fecha: true, debito: true, credito: true } })
+  ]);
+  const tramos = [];
+  for (const cuenta of cuentas) {
+    const porFecha = new Map();
+    for (const l of lineas) if (l.cuenta === cuenta.codigo) { const f = l.fecha.toISOString().slice(0, 10); porFecha.set(f, (porFecha.get(f) || 0) + l.debito - l.credito); }
+    let saldo = 0; let tramo = null;
+    for (const fecha of [...porFecha.keys()].sort()) {
+      saldo = redondear(saldo + porFecha.get(fecha));
+      if (saldo < -0.01) {
+        if (!tramo) tramo = { codigo: cuenta.codigo, cuenta: cuenta.nombre, desde: fecha, hasta: fecha, peor: saldo, peorFecha: fecha, abierto: false };
+        else { tramo.hasta = fecha; if (saldo < tramo.peor) { tramo.peor = saldo; tramo.peorFecha = fecha; } }
+      } else if (tramo) { tramo.hasta = fecha; tramos.push(tramo); tramo = null; }
+    }
+    if (tramo) { tramo.abierto = true; tramo.saldoHoy = saldo; tramos.push(tramo); }
+  }
+  tramos.sort((a, b) => a.peor - b.peor);
+  return { tramos };
+};
+
+module.exports = { cuentasEnNegativo, cxpSemana, estadoResultados, balancePrueba, retiros, salud, periodosDe };

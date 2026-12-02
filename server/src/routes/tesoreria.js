@@ -4,6 +4,8 @@ const { authMiddleware } = require('../middleware/auth');
 const { requirePermission } = require('../permissions');
 const tesoreria = require('../tesoreria/service');
 const conciliacion = require('../tesoreria/conciliacion');
+const { cierreMes } = require('../tesoreria/cierreMes');
+const { importarQoda } = require('../tesoreria/importarQoda');
 const cajaMenor = require('../tesoreria/cajaMenor');
 const informes = require('../tesoreria/informes');
 const { NOMBRES_TIPO, IMPUTACIONES } = require('../tesoreria/asientos');
@@ -26,6 +28,12 @@ router.get('/resumen', authMiddleware, puede, ruta((req) => tesoreria.resumen(re
 router.get('/cuentas', authMiddleware, puede, ruta(() => tesoreria.listarCuentas()));
 router.post('/cuentas', authMiddleware, puede, ruta((req) => tesoreria.crearCuentaBanco(req.body || {})));
 router.get('/documentos', authMiddleware, puede, ruta((req) => tesoreria.listarDocumentos(req.query)));
+router.get('/documentos/:id', authMiddleware, puede, ruta((req) => tesoreria.verDocumento(req.params.id)));
+// Carga completa desde la tesorería anterior: solo un administrador, porque reemplaza todo lo traído antes.
+router.post('/importar-qoda', authMiddleware, puede, ruta((req) => {
+  if (req.userRole !== 'ADMIN') throw new tesoreria.TesoreriaError('Solo un administrador puede traer los datos de Qoda.', 403);
+  return importarQoda(req.body, req.userId);
+}));
 router.post('/documentos', authMiddleware, puede, ruta((req) => tesoreria.crearDocumento(req.body || {}, req.userId)));
 router.post('/documentos/:id/anular', authMiddleware, puede, ruta((req) => tesoreria.anularDocumento(req.params.id, req.body?.motivo)));
 router.post('/documentos/:id/reactivar', authMiddleware, puede, ruta((req) => tesoreria.reactivarDocumento(req.params.id)));
@@ -44,7 +52,12 @@ router.get('/caja-menor', authMiddleware, puede, ruta(() => cajaMenor.analisis()
 router.post('/caja-menor/solicitudes', authMiddleware, puede, ruta((req) => cajaMenor.crearSolicitud(req.userId)));
 router.post('/caja-menor/aclaraciones', authMiddleware, puede, ruta((req) => cajaMenor.aclarar(String(req.body?.clave || ''), req.body?.texto, req.userId)));
 router.get('/conciliacion/:cuenta', authMiddleware, puede, ruta((req) => conciliacion.estado(req.params.cuenta)));
-router.post('/conciliacion/:cuenta/extracto', authMiddleware, puede, ruta((req) => conciliacion.cargarExtracto(req.params.cuenta, req.body?.movimientos)));
+router.post('/conciliacion/:cuenta/extracto', authMiddleware, puede, ruta((req) => conciliacion.cargarExtracto(req.params.cuenta, req.body?.movimientos, req.body?.cabecera)));
+router.get('/conciliacion/:cuenta/tablero', authMiddleware, puede, ruta((req) => conciliacion.tablero(req.params.cuenta, req.query.hasta)));
+router.get('/conciliacion/:cuenta/cargos', authMiddleware, puede, ruta((req) => conciliacion.cargosPendientes(req.params.cuenta)));
+router.post('/conciliacion/:cuenta/cargos', authMiddleware, puede, ruta((req) => conciliacion.imputarCargos(req.params.cuenta, req.body?.reglas, req.userId)));
+router.get('/cuentas-en-negativo', authMiddleware, puede, ruta(() => informes.cuentasEnNegativo()));
+router.get('/informes/cierre-mes', authMiddleware, puede, ruta((req) => cierreMes(req.query.mes)));
 router.post('/conciliacion/:cuenta/conciliar', authMiddleware, puede, ruta((req) => conciliacion.conciliar(req.params.cuenta, req.body || {}, req.userId)));
 router.post('/conciliacion/:cuenta/eliminar-mes', authMiddleware, puede, ruta((req) => conciliacion.eliminarMes(req.params.cuenta, req.body?.mes)));
 router.post('/conciliaciones/:id/deshacer', authMiddleware, puede, ruta((req) => conciliacion.deshacer(req.params.id)));

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
+import { useAuth } from '../context/AuthContext';
+import { ImportarQoda, CuentasNegativo } from '../components/tesoreria/Herramientas';
 import PageHeader from '../components/ui/PageHeader';
 import SearchInput from '../components/ui/SearchInput';
 import StatusBadge from '../components/ui/StatusBadge';
@@ -71,7 +73,7 @@ const DetalleDocumento = ({ doc, cuentas, onClose, onChanged, onEditar }) => {
     <Dialog
       onClose={onClose}
       title={`${numeroDocumento(doc)} · ${doc.nombreTipo}`}
-      subtitle={[fechaCorta(doc.fecha), doc.tercero ? toTitleCase(doc.tercero.razon_social) : null].filter(Boolean).join(' · ')}
+      subtitle={[doc.numeroExterno ? `N.º ${doc.numeroExterno}` : null, fechaCorta(doc.fecha), doc.tercero ? toTitleCase(doc.tercero.razon_social) : null].filter(Boolean).join(' · ')}
       icon="receipt_long"
       footer={doc.anulado
         ? <button type="button" className="ui-btn ui-btn-secondary" onClick={reactivar}>Reactivar documento</button>
@@ -364,6 +366,7 @@ const Eventos = ({ datos, busqueda, onDocumento, onCierre }) => {
 
 const Bancos = ({ cuentas, resumen, onNuevaCuenta, onChanged }) => {
   const [conciliando, setConciliando] = useState(null);
+  const [negativos, setNegativos] = useState(false);
   const cajas = cuentas.filter((c) => (c.codigo === '1105' || c.codigo.startsWith('111')) && !c.esPadre && c.activa);
   const [elegida, setElegida] = useState(null);
   const [detalle, setDetalle] = useState(null);
@@ -393,6 +396,8 @@ const Bancos = ({ cuentas, resumen, onNuevaCuenta, onChanged }) => {
           <p className="flex justify-between"><span className="text-text-muted">De terceros (IVA, custodia, garantías)</span><span className="tabular-nums">{dinero(deTerceros)}</span></p>
           <p className="flex justify-between"><span className="text-text-muted">Disponible libre</span><b className="tabular-nums">{dinero(total - deTerceros)}</b></p>
         </div>
+        <button type="button" className="mx-3 mb-1 block text-left text-sm font-semibold text-text-dark underline" onClick={() => setNegativos(true)} data-testid="tes-ver-negativos">Ver cuentas en negativo</button>
+        {negativos && <CuentasNegativo onClose={() => setNegativos(false)} />}
         <button type="button" className="ui-btn ui-btn-secondary m-2" onClick={onNuevaCuenta}><span className="material-symbols-outlined text-[18px]">add</span>Nueva cuenta</button>
       </div>
       <div className="self-start">
@@ -477,6 +482,8 @@ const Tesoreria = () => {
   const [cierre, setCierre] = useState(null);
   const [abierto, setAbierto] = useState(null);
   const [nuevaCuenta, setNuevaCuenta] = useState(false);
+  const [importando, setImportando] = useState(false);
+  const { user } = useAuth();
   const [rol, setRol] = useState('');
 
   const cargar = useCallback(async () => {
@@ -488,12 +495,15 @@ const Tesoreria = () => {
   }, [filtros.anulados]);
   useEffect(() => { cargar().catch(() => setCargando(false)); }, [cargar]);
 
+  // La lista viene sin asientos para que cargue rápido; se piden al abrir el documento.
+  const abrir = (d) => api(`documentos/${d.id}`).then((completo) => setAbierto({ ...completo, nombreTipo: datos.tipos[completo.tipo] || completo.tipo }));
+
   const documentos = useMemo(() => datos.documentos
     .map((d) => ({ ...d, nombreTipo: datos.tipos[d.tipo] || d.tipo }))
     .filter((d) => (!filtros.tipo || d.tipo === filtros.tipo)
       && (!filtros.anio || String(d.fecha).slice(0, 4) === filtros.anio)
       && (!filtros.mes || String(d.fecha).slice(5, 7) === filtros.mes)
-      && (!busqueda || matchesSearch(`${numeroDocumento(d)} ${d.tercero?.razon_social || ''} ${d.detalle || ''} ${d.quotation?.nombre_evento || ''} ${d.quotation?.consecutivo || ''}`, busqueda))),
+      && (!busqueda || matchesSearch(`${numeroDocumento(d)} ${d.numeroExterno || ''} ${d.tercero?.razon_social || ''} ${d.detalle || ''} ${d.quotation?.nombre_evento || ''} ${d.quotation?.consecutivo || ''}`, busqueda))),
   [datos.documentos, datos.tipos, filtros, busqueda]);
   const anios = useMemo(() => [...new Set(datos.documentos.map((d) => String(d.fecha).slice(0, 4)))].sort().reverse(), [datos.documentos]);
   const paginas = Math.max(1, Math.ceil(documentos.length / POR_PAGINA));
@@ -513,11 +523,13 @@ const Tesoreria = () => {
       {extracto && <ExtractoTercero terceroId={extracto} cuentas={datos.cuentas} onChanged={() => { setExtracto(null); cargar(); }} onClose={() => setExtracto(null)} onDocumento={(inicial) => { setExtracto(null); setNuevo({ inicial }); }} />}
       {abierto && <DetalleDocumento doc={abierto} cuentas={datos.cuentas} onClose={() => setAbierto(null)} onChanged={() => { setAbierto(null); cargar(); }} onEditar={() => { setNuevo({ inicial: formularioDe(abierto), editarId: abierto.id }); setAbierto(null); }} />}
       {nuevo && <NuevoDocumento onClose={() => setNuevo(null)} onSaved={() => { setNuevo(null); cargar(); }} cuentas={datos.cuentas} terceros={datos.terceros} ordenes={datos.ordenes} inicial={nuevo.inicial} editarId={nuevo.editarId} />}
+      {importando && <ImportarQoda onClose={() => setImportando(false)} onDone={cargar} />}
       {nuevaCuenta && <NuevaCuenta onClose={() => setNuevaCuenta(false)} onSaved={() => { setNuevaCuenta(false); cargar(); }} />}
 
       <div className="ui-page flex-1 overflow-auto">
         <PageHeader title="Tesorería" subtitle="Se registran documentos y el sistema calcula los saldos.">
           {['eventos', 'documentos', 'terceros'].includes(pestana) && <SearchInput value={busqueda} onChange={setBusqueda} placeholder="Buscar…" />}
+          {user?.role === 'ADMIN' && <button type="button" className="ui-btn ui-btn-secondary" onClick={() => setImportando(true)} data-testid="tes-importar"><span className="material-symbols-outlined text-[18px]">database_upload</span>Traer datos de Qoda</button>}
           <button type="button" className="ui-btn ui-btn-primary" onClick={() => setNuevo({})} data-testid="tes-nuevo">
             <span className="material-symbols-outlined text-[18px]">post_add</span>
             Nuevo documento
@@ -573,8 +585,8 @@ const Tesoreria = () => {
                   {cargando && <tr><td colSpan="11" className="ui-table-empty">Cargando documentos…</td></tr>}
                   {!cargando && visibles.length === 0 && <tr><td colSpan="11" className="ui-table-empty">Todavía no hay documentos. Empieza con "Nuevo documento".</td></tr>}
                   {visibles.map((d) => (
-                    <tr key={d.id} className="cursor-pointer" onClick={() => setAbierto(d)}>
-                      <td className="ui-cell-strong whitespace-nowrap">{numeroDocumento(d)}</td>
+                    <tr key={d.id} className="cursor-pointer" onClick={() => abrir(d)}>
+                      <td className="ui-cell-strong whitespace-nowrap">{numeroDocumento(d)}{d.numeroExterno && <span className="block text-xs font-normal text-text-muted">N.º {d.numeroExterno}</span>}</td>
                       <td className="ui-cell-muted">{d.nombreTipo}</td>
                       <td>{d.quotation ? d.quotation.consecutivo : d.ordenRef || ''}</td>
                       <td>{toTitleCase(d.tercero?.razon_social || '')}</td>

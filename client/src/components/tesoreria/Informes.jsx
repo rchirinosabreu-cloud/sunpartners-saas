@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
 import StatusBadge from '../ui/StatusBadge';
+import CierreMes from './CierreMes';
 import { dinero, fechaCorta } from './formato';
 import { toTitleCase } from '../../utils/formatters';
 
 const api = (url) => axios.get(`/api/tesoreria/${url}`, { withCredentials: true }).then((r) => r.data);
-const INFORMES = [['resultados', 'Estado de resultados'], ['salud', 'Salud contable'], ['rentabilidad', 'Rentabilidad por evento'], ['retiros', 'Retiros del dueño'], ['balance', 'Balance de prueba'], ['semana', 'Por pagar de la semana']];
+const INFORMES = [['resultados', 'Estado de resultados'], ['salud', 'Salud contable'], ['rentabilidad', 'Rentabilidad por evento'], ['retiros', 'Retiros del dueño'], ['balance', 'Balance de prueba'], ['semana', 'Por pagar de la semana'], ['cierre', 'Cierre de mes']];
 const cifra = (valor) => (Math.abs(valor) < 0.5 ? '—' : new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 }).format(Math.round(valor)));
 const GRAVEDAD = { alta: 'bad', media: 'warn', baja: 'off' };
 
@@ -232,6 +233,7 @@ const Informes = ({ eventos }) => {
       {informe === 'retiros' && <Retiros />}
       {informe === 'balance' && <Balance />}
       {informe === 'semana' && <Semana />}
+      {informe === 'cierre' && <CierreMes />}
     </>
   );
 };

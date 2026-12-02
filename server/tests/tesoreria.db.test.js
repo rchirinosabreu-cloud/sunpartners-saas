@@ -268,13 +268,13 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     const pago2 = (await post({ tipo: 'CE', total: 250, tipoImputacion: 'custodia' })).body;
     const url = `/api/tesoreria/conciliacion/${cuenta}`;
     const extracto = [{ fecha: '2026-12-20', descripcion: 'CONSIGNACION', valor: 900 }, { fecha: '2026-12-21', descripcion: 'PAGO PROVEEDORES', valor: -350 }, { fecha: '2026-12-21', descripcion: 'CUOTA MANEJO', valor: -12 }, { fecha: '2026-12-21', descripcion: 'CUOTA MANEJO', valor: -12 }];
-    expect((await como(adminCookie, 'post', `${url}/extracto`).send({ movimientos: extracto })).body).toEqual({ nuevos: 4, repetidos: 0 });
-    expect((await como(adminCookie, 'post', `${url}/extracto`).send({ movimientos: extracto })).body).toEqual({ nuevos: 0, repetidos: 4 });
+    expect((await como(adminCookie, 'post', `${url}/extracto`).send({ movimientos: extracto })).body).toMatchObject({ nuevos: 4, repetidos: 0 });
+    expect((await como(adminCookie, 'post', `${url}/extracto`).send({ movimientos: extracto })).body).toMatchObject({ nuevos: 0, repetidos: 4 });
     expect((await como(adminCookie, 'post', `${url}/extracto`).send({ movimientos: [{ fecha: 'ayer', valor: 5 }] })).status).toBe(400);
     expect((await como(adminCookie, 'post', '/api/tesoreria/conciliacion/1105/extracto').send({ movimientos: extracto })).status).toBe(404);
 
     let e = (await como(adminCookie, 'get', url)).body;
-    expect(e).toMatchObject({ paso: 'conciliar', saldoExtracto: 526, saldoLibros: 550 });
+    expect(e).toMatchObject({ paso: 'imputar', cargosSinImputar: 2, saldoExtracto: 526, saldoLibros: 550 });
     const mov = (texto) => e.movimientos.find((m) => m.descripcion === texto).id;
     expect((await como(adminCookie, 'post', `${url}/conciliar`).send({ movimientos: [mov('PAGO PROVEEDORES')], documentos: [pago1.id] })).status).toBe(400);
     const hecha = await como(adminCookie, 'post', `${url}/conciliar`).send({ movimientos: [mov('PAGO PROVEEDORES')], documentos: [pago1.id, pago2.id] });
@@ -291,5 +291,152 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     e = (await como(adminCookie, 'get', url)).body;
     expect(e.movimientos).toHaveLength(3);
     expect(e.documentos.map((d) => d.valor).sort()).toEqual([-100, -250].sort());
+  });
+  it('un extracto con las sumas del banco se rechaza completo si no cuadra, y los cargos se imputan por regla', async () => {
+    const cuenta = (await como(adminCookie, 'post', '/api/tesoreria/cuentas').send({ nombre: `Cargos ${stamp}` })).body.codigo;
+    const url = `/api/tesoreria/conciliacion/${cuenta}`;
+    const post = (datos) => como(adminCookie, 'post', '/api/tesoreria/documentos').send({ fecha: '2026-12-10', terceroId: cliente.id, cuentaCaja: cuenta, ...datos });
+    const ingreso = (await post({ tipo: 'CI', total: 5000, tipoImputacion: 'custodia' })).body;
+    const movimientos = [
+      { fecha: '2026-12-10', descripcion: 'CONSIGNACION', valor: 5000, saldo: 6000 },
+      { fecha: '2026-12-11', descripcion: 'IMPTO GOBIERNO 4X1000', valor: -20, saldo: 5980 },
+      { fecha: '2026-12-11', descripcion: 'CUOTA MANEJO', valor: -30, saldo: 5950 },
+      { fecha: '2026-12-11', descripcion: 'ABONO INTERESES AHORROS', valor: 4, saldo: 5954 },
+      { fecha: '2026-12-12', descripcion: 'PAGO A PROVEEDOR', valor: -400, saldo: 5554 }
+    ];
+    const cabecera = { saldoAnterior: 1000, totalAbonos: 5004, totalCargos: 450, saldoActual: 5554 };
+    // Falta un renglón: las sumas del banco lo delatan y no se carga nada.
+    const incompleto = await como(adminCookie, 'post', `${url}/extracto`).send({ movimientos: movimientos.slice(0, 4), cabecera });
+    expect(incompleto.status).toBe(400);
+    expect((await como(adminCookie, 'get', url)).body.paso).toBe('cargar');
+    const cargado = await como(adminCookie, 'post', `${url}/extracto`).send({ movimientos, cabecera });
+    expect(cargado.body.nuevos).toBe(5);
+    expect(cargado.body.pruebas.every((p) => p.ok)).toBe(true);
+
+    const cargos = (await como(adminCookie, 'get', `${url}/cargos`)).body;
+    expect(Object.fromEntries(cargos.conceptos.map((c) => [c.descripcion, c.sugerida]))).toEqual({ 'IMPTO GOBIERNO 4X1000': '5305', 'CUOTA MANEJO': '5305', 'ABONO INTERESES AHORROS': '4210', CONSIGNACION: '', 'PAGO A PROVEEDOR': '' });
+    expect((await como(adminCookie, 'post', `${url}/cargos`).send({ reglas: [{ descripcion: 'CUOTA MANEJO', cuenta }] })).status).toBe(400);
+    const antesDe = await saldos();
+    const imputado = await como(adminCookie, 'post', `${url}/cargos`).send({ reglas: cargos.conceptos.filter((c) => c.sugerida).map((c) => ({ descripcion: c.descripcion, cuenta: c.sugerida })) });
+    expect(imputado.body).toEqual({ movimientos: 3, comprobantes: 2 });
+    const despues = await saldos();
+    expect(despues['5305'] - antesDe['5305']).toBeCloseTo(50);
+    expect(despues['4210'] - antesDe['4210']).toBeCloseTo(4);
+    expect(despues[cuenta] - antesDe[cuenta]).toBeCloseTo(-46);
+    // Repetir no duplica: ya no queda nada que imputar con esas reglas.
+    expect((await como(adminCookie, 'post', `${url}/cargos`).send({ reglas: [{ descripcion: 'CUOTA MANEJO', cuenta: '5305' }] })).body).toEqual({ movimientos: 0, comprobantes: 0 });
+
+    // Tablero al corte: el banco tiene un pago que el sistema no, y el sistema arrancó sin el saldo de apertura.
+    let t = (await como(adminCookie, 'get', `${url}/tablero?hasta=2026-12-31`)).body;
+    expect(t).toMatchObject({ saldoBanco: 5554, saldoSistema: 4954, diferencia: -600, aperturaBanco: 1000, aperturaSistema: 0, diferenciaApertura: -1000, soloBanco: { cantidad: 2, valor: 4600 }, soloSistema: { cantidad: 1, valor: 5000 }, explicada: -600, sinExplicar: 0, cuadra: false });
+    const e = (await como(adminCookie, 'get', url)).body;
+    await como(adminCookie, 'post', `${url}/conciliar`).send({ movimientos: [e.movimientos.find((m) => m.descripcion === 'CONSIGNACION').id], documentos: [ingreso.id] });
+    t = (await como(adminCookie, 'get', `${url}/tablero?hasta=2026-12-11`)).body;
+    expect(t).toMatchObject({ saldoBanco: 5954, saldoSistema: 4954, soloBanco: { cantidad: 0, valor: 0 }, soloSistema: { cantidad: 0, valor: 0 }, explicada: -1000, sinExplicar: 0 });
+  });
+
+  it('cuentas en negativo: agrupa por tramos los días en que una cuenta queda bajo cero', async () => {
+    const cuenta = (await como(adminCookie, 'post', '/api/tesoreria/cuentas').send({ nombre: `Descubierto ${stamp}` })).body.codigo;
+    const post = (datos) => como(adminCookie, 'post', '/api/tesoreria/documentos').send({ terceroId: cliente.id, cuentaCaja: cuenta, tipoImputacion: 'custodia', ...datos });
+    await post({ tipo: 'CE', fecha: '2026-03-02', total: 300 });
+    await post({ tipo: 'CE', fecha: '2026-03-05', total: 200 });
+    await post({ tipo: 'CI', fecha: '2026-03-09', total: 900 });
+    await post({ tipo: 'CE', fecha: '2026-04-01', total: 1000 });
+    const { tramos } = (await como(adminCookie, 'get', '/api/tesoreria/cuentas-en-negativo')).body;
+    expect(tramos.filter((t) => t.codigo === cuenta).sort((a, b) => (a.desde < b.desde ? -1 : 1))).toMatchObject([
+      { desde: '2026-03-02', hasta: '2026-03-09', peor: -500, peorFecha: '2026-03-05', abierto: false },
+      { desde: '2026-04-01', peor: -600, abierto: true }
+    ]);
+  });
+
+  it('cierre de mes: condiciones, disponible al corte y resultados del mes', async () => {
+    const cierre = (await como(adminCookie, 'get', '/api/tesoreria/informes/cierre-mes?mes=2026-12')).body;
+    expect(cierre).toMatchObject({ mes: '2026-12', corte: '2026-12-31', listo: false });
+    expect(cierre.condiciones.map((c) => c.clave)).toEqual(['partida', 'ordenes', 'conciliacion', 'negativo', 'cajaMenor', 'tardios']);
+    expect(cierre.condiciones.find((c) => c.clave === 'conciliacion').ok).toBe(false);
+    expect(cierre.condiciones.find((c) => c.clave === 'negativo').ok).toBe(false);
+    const d = cierre.disponible;
+    expect(d.disponible).toBeCloseTo(d.caja - d.custodia - d.garantias - d.porPagar);
+    expect(cierre.resultados.periodos).toEqual(['diciembre', 'Año fiscal', 'Mes anterior']);
+    expect(cierre.cobrar.total).toBeGreaterThanOrEqual(0);
+    expect((await como(adminCookie, 'get', '/api/tesoreria/informes/cierre-mes?mes=2026-13')).status).toBe(400);
+  });
+
+  it('trae los datos de Qoda tal como están, une cada orden a su cotización y se puede repetir', async () => {
+    const ss = 900000 + Math.floor(Math.random() * 90000);
+    const f = (dia) => `2026-05-${dia}T05:00:00.000Z`;
+    const archivo = { ok: true, data: {
+      terceros: [
+        { ID: 1, NitCC: `9${stamp}`.replace(/\D/g, '5').padEnd(9, '7'), RazonSocial: `CLIENTE QODA ${stamp}`, EsCliente: true, EsProveedor: false, EsVendedor: false, EsComunidad: false, ComisionPct: '', Telefono: '', Correo: '', Activo: true },
+        { ID: 2, NitCC: '', RazonSocial: `PROVEEDOR QODA ${stamp}`, EsCliente: false, EsProveedor: true, EsVendedor: false, EsComunidad: false, ComisionPct: '', Telefono: '', Correo: '', Activo: true }
+      ],
+      cuentasPuc: [{ Codigo: 5905, Nombre: 'Gastos diversos', Naturaleza: 'debito', PadreID: '', Activa: false }],
+      ordenesServicio: [
+        { ID: 10, SS: ss, ClienteID: 1, VendedorID: '', Evento: 'EVENTO HISTORICO', Estado: 'Cerrado', FechaEvento: f('20'), FechaSolicitud: f('01'), TipoCobro: 'F', Anulado: false },
+        { ID: 11, SS: ss, ClienteID: 1, VendedorID: '', Evento: 'COPIA ANULADA', Estado: 'Contratado', FechaEvento: f('20'), FechaSolicitud: f('01'), TipoCobro: 'F', Anulado: true }
+      ],
+      documentos: [
+        { ID: 'a', Tipo: 'FV', Numero: 1516, OrdenServicioID: 10, TerceroID: 1, Fecha: f('21'), Subtotal: 1000, IVA: 190, Retencion: 0, Total: 1190, Detalle: '', Estado: 'vigente', TipoImputacion: '', AnticipoRef: '', CuentaCaja: '', MotivoAnulacion: '' },
+        { ID: 'b', Tipo: 'CI', Numero: '', OrdenServicioID: 10, TerceroID: 1, Fecha: f('25'), Subtotal: 1190, IVA: 0, Retencion: 0, Total: 1190, Detalle: 'Recaudo', Estado: 'vigente', TipoImputacion: '', AnticipoRef: '', CuentaCaja: '', MotivoAnulacion: '' },
+        { ID: 'c', Tipo: 'FC', Numero: 'FC-00768', OrdenServicioID: 10, TerceroID: 2, Fecha: f('22'), Subtotal: 400, IVA: 0, Retencion: 0, Total: 400, Detalle: 'Transporte', Estado: 'anulado', TipoImputacion: 'proyecto', AnticipoRef: '', CuentaCaja: '', MotivoAnulacion: 'Duplicada' },
+        { ID: 'd', Tipo: 'FV', Numero: 1517, OrdenServicioID: 11, TerceroID: 1, Fecha: f('21'), Subtotal: 460, IVA: 0, Retencion: 0, Total: 460, Detalle: '', Estado: 'vigente', TipoImputacion: '', AnticipoRef: '', CuentaCaja: '', MotivoAnulacion: '' }
+      ],
+      lineasAsiento: [
+        { ID: 1, DocumentoID: 'a', CuentaPUC: 1305, TerceroID: 1, Debito: 1190, Credito: 0, Fecha: f('21'), Descripcion: 'FV — CxC', SS: ss },
+        { ID: 2, DocumentoID: 'a', CuentaPUC: 4135, TerceroID: '', Debito: 0, Credito: 1000, Fecha: f('21'), Descripcion: 'FV — Ingreso', SS: ss },
+        { ID: 3, DocumentoID: 'a', CuentaPUC: 2408, TerceroID: '', Debito: 0, Credito: 190, Fecha: f('21'), Descripcion: 'FV — IVA', SS: ss },
+        { ID: 4, DocumentoID: 'b', CuentaPUC: 111003, TerceroID: '', Debito: 1190, Credito: 0, Fecha: f('25'), Descripcion: 'CI — Banco', SS: ss },
+        { ID: 5, DocumentoID: 'b', CuentaPUC: 1305, TerceroID: 1, Debito: 0, Credito: 1190, Fecha: f('25'), Descripcion: 'CI — CxC', SS: ss },
+        { ID: 6, DocumentoID: 'c', CuentaPUC: 6135, TerceroID: '', Debito: 400, Credito: 0, Fecha: f('22'), Descripcion: 'FC — Costo', SS: ss },
+        { ID: 7, DocumentoID: 'c', CuentaPUC: 2335, TerceroID: 2, Debito: 0, Credito: 400, Fecha: f('22'), Descripcion: 'FC — CxP', SS: ss },
+        { ID: 8, DocumentoID: 'd', CuentaPUC: 1305, TerceroID: 1, Debito: 460, Credito: 0, Fecha: f('21'), Descripcion: 'FV — CxC', SS: ss },
+        { ID: 9, DocumentoID: 'd', CuentaPUC: 4135, TerceroID: '', Debito: 0, Credito: 460, Fecha: f('21'), Descripcion: 'FV — Ingreso', SS: ss }
+      ],
+      movBanco: [
+        { ID: 'm1', Cuenta: 111003, Fecha: f('25'), Descripcion: 'CONSIGNACION', Valor: 1190, SaldoBanco: 2190, Archivo: '2026-05.xlsx', Estado: 'conciliado', DocumentoID: 'b' },
+        { ID: 'm2', Cuenta: 111003, Fecha: f('26'), Descripcion: 'CUOTA MANEJO', Valor: -30, SaldoBanco: 2160, Archivo: '2026-05.xlsx', Estado: 'pendiente', DocumentoID: '' }
+      ],
+      conciliaciones: [{ ID: 'c1', GrupoID: 'g1', Cuenta: 111003, MovBancoID: 'm1', DocumentoID: 'b', Fecha: f('27') }]
+    } };
+    const url = '/api/tesoreria/importar-qoda';
+    expect((await como(consultorCookie, 'post', url).send(archivo)).status).toBe(403);
+    expect((await como(adminCookie, 'post', url).send({ data: {} })).status).toBe(400);
+    // Con documentos registrados directamente aquí no se reemplaza nada.
+    const negado = await como(adminCookie, 'post', url).send(archivo);
+    expect(negado.status).toBe(400);
+    expect(negado.body.error).toMatch(/registrados directamente/);
+
+    await prisma.documentoContable.deleteMany({});
+    const primera = await como(adminCookie, 'post', url).send(archivo);
+    expect(primera.status).toBe(201);
+    expect(primera.body).toMatchObject({ terceros: 2, tercerosNuevos: 2, ordenes: 1, ordenesEnlazadas: 0, ordenesHistoricas: 1, documentos: 4, anulados: 1, lineas: 9, movimientosBanco: 2, conciliaciones: 1, comprobacion: { coincide: true, debitosCargados: 2840 } });
+    expect(primera.body.avisos.join(' ')).toMatch(/orden .* está anulada/);
+
+    const evento = await prisma.quotation.findUnique({ where: { consecutivo: ss }, include: { client: true } });
+    expect(evento).toMatchObject({ nombre_evento: 'EVENTO HISTORICO', tesoreriaCerrada: true, numeroFactura: '1516', vlrNeto: 1000, vlrTotal: 1190 });
+    expect(evento.archivedAt).not.toBeNull();
+    expect(evento.evento_inicio.toISOString()).toBe('2026-05-20T05:00:00.000Z');
+    const docs = await prisma.documentoContable.findMany({ where: { origen: 'qoda' }, orderBy: { origenId: 'asc' }, include: { lineas: true } });
+    expect(docs.map((d) => [d.tipo, d.numeroExterno, d.fecha.toISOString().slice(0, 10), d.anulado, d.quotationId === evento.id, d.cuentaCaja])).toEqual([
+      ['FV', '1516', '2026-05-21', false, true, null], ['CI', null, '2026-05-25', false, true, '111003'], ['FC', 'FC-00768', '2026-05-22', true, true, null], ['FV', '1517', '2026-05-21', false, false, null]
+    ]);
+    expect(docs[3]).toMatchObject({ ordenRef: String(ss), quotationId: null });
+    expect(docs[3].lineas.every((l) => l.quotationId === null)).toBe(true);
+    // La venta de la orden anulada no entra al evento ni a los resultados.
+    const fila = (await como(adminCookie, 'get', '/api/tesoreria/eventos')).body.filas.find((x) => x.consecutivo === ss);
+    expect(fila).toMatchObject({ ingreso: 1000, costo: 0, cartera: 0, estado: 'CERRADO' });
+    const mayo = (await como(adminCookie, 'get', '/api/tesoreria/informes/resultados?vista=mensual&anio=2026')).body.filas.find((x) => x.concepto === 'Ventas con factura (F)').valores[4];
+    expect(mayo).toBe(1000);
+    const conc = (await como(adminCookie, 'get', '/api/tesoreria/conciliacion/111003')).body;
+    expect(conc.movimientos.map((m) => m.descripcion)).toEqual(['CUOTA MANEJO']);
+    expect(conc.hechas).toHaveLength(1);
+
+    // Repetir la carga no duplica terceros, eventos ni documentos.
+    const segunda = await como(adminCookie, 'post', url).send(archivo);
+    expect(segunda.body).toMatchObject({ tercerosNuevos: 0, ordenesEnlazadas: 1, ordenesHistoricas: 0, documentos: 4 });
+    expect(await prisma.documentoContable.count()).toBe(4);
+    expect(await prisma.client.count({ where: { razon_social: `CLIENTE QODA ${stamp}` } })).toBe(1);
+    const visto = await como(adminCookie, 'get', `/api/tesoreria/documentos/${(await prisma.documentoContable.findFirst({ where: { numeroExterno: '1516' } })).id}`);
+    expect(visto.body.lineas).toHaveLength(3);
   });
 });

@@ -441,6 +441,11 @@ model DocumentoContable {
   cuentaDestino   String?
   anulado         Boolean        @default(false)
   motivoAnulacion String?
+  // Número con que el documento figura en el papel o en la tesorería anterior.
+  numeroExterno   String?
+  // De dónde se trajo el documento y con qué identificador, para poder repetir la carga sin duplicar.
+  origen          String?
+  origenId        String?
   createdById     String?
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
@@ -449,6 +454,7 @@ model DocumentoContable {
   lineas          LineaAsiento[]
 
   @@unique([tipo, numero])
+  @@unique([origen, origenId])
   @@index([fecha])
   @@index([terceroId])
 }
@@ -502,6 +508,10 @@ model MovimientoBanco {
   descripcion    String
   // Positivo cuando entra plata a la cuenta y negativo cuando sale.
   valor          Float
+  // Saldo que el banco publica en ese renglón, cuando el extracto lo trae.
+  saldo          Float?
+  // Posición del renglón dentro del archivo: el último del día es el saldo con que cierra el día.
+  orden          Int           @default(0)
   huella         String
   conciliacionId String?
   createdAt      DateTime      @default(now())
