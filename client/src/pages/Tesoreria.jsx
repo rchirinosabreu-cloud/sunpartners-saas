@@ -24,6 +24,7 @@ import Cartera from '../components/tesoreria/Cartera';
 import Bancos from '../components/tesoreria/Bancos';
 import { dinero, fechaCorta, numeroDocumento, formularioDe, formatoSS } from '../components/tesoreria/formato';
 import { matchesSearch } from '../utils/formatters';
+import { SiRegistra, SiAnula, usePermisosTesoreria } from '../components/tesoreria/permisos';
 
 // Las cuatro secciones de siempre; dentro de Tesorería, sus vistas.
 const SECCIONES = [['eventos', 'Eventos'], ['tesoreria', 'Tesorería'], ['terceros', 'Terceros'], ['informes', 'Informes']];
@@ -100,7 +101,7 @@ const DetalleDocumento = ({ doc, cuentas, onClose, onChanged, onEditar }) => {
       subtitle={[doc.numeroExterno ? `N.º ${doc.numeroExterno}` : null, fechaCorta(doc.fecha), doc.tercero ? doc.tercero.razon_social : null].filter(Boolean).join(' · ')}
       icon="receipt_long"
       footer={doc.anulado
-        ? <button type="button" className="ui-btn ui-btn-secondary" onClick={reactivar}>Reactivar documento</button>
+        ? <SiAnula><button type="button" className="ui-btn ui-btn-secondary" onClick={reactivar}>Reactivar documento</button></SiAnula>
         : anulando
           ? (
             <>
@@ -112,8 +113,8 @@ const DetalleDocumento = ({ doc, cuentas, onClose, onChanged, onEditar }) => {
           )
           : (
             <>
-              <button type="button" className="ui-btn ui-btn-secondary" onClick={() => setAnulando(true)}>Anular documento</button>
-              <button type="button" className="ui-btn ui-btn-primary" onClick={onEditar} data-testid="tes-editar">Editar</button>
+              <SiAnula><button type="button" className="ui-btn ui-btn-secondary" onClick={() => setAnulando(true)}>Anular documento</button></SiAnula>
+              <SiRegistra><button type="button" className="ui-btn ui-btn-primary" onClick={onEditar} data-testid="tes-editar">Editar</button></SiRegistra>
             </>
           )}
     >
@@ -334,7 +335,7 @@ const Eventos = ({ datos, busqueda, verAnulados, onDetalle, onNueva, onAnular })
             <option value="">Todos los meses</option>
             {MESES.map((m, i) => <option key={m} value={String(i + 1).padStart(2, '0')}>{m}</option>)}
           </select></div>
-        <button type="button" className="ui-btn ui-btn-secondary ml-auto self-end" onClick={onNueva} data-testid="tes-orden-nueva"><span className="material-symbols-outlined text-[18px]">add</span>Nueva Orden</button>
+        <SiRegistra><button type="button" className="ui-btn ui-btn-secondary ml-auto self-end" onClick={onNueva} data-testid="tes-orden-nueva"><span className="material-symbols-outlined text-[18px]">add</span>Nueva Orden</button></SiRegistra>
       </div>
       {t.porAbrir > 0 && (
         <label className="mb-4 flex items-center gap-2 text-sm text-text-muted">
@@ -364,8 +365,8 @@ const Eventos = ({ datos, busqueda, verAnulados, onDetalle, onNueva, onAnular })
                 <td className="ui-cell-num">
                   <div className="flex justify-end gap-1">
                     <button type="button" className="ui-icon-btn" title="Ver la orden" data-testid="tes-orden-ver" onClick={() => onDetalle(f.id)}><span className="material-symbols-outlined">visibility</span></button>
-                    <button type="button" className="ui-icon-btn" title="Editar la orden" data-testid="tes-orden-editar" onClick={() => onDetalle(f.id, true)}><span className="material-symbols-outlined">edit_square</span></button>
-                    <button type="button" className={`ui-icon-btn ${f.anulada ? '' : 'text-brand-alert'}`} title={f.anulada ? 'Reactivar la orden' : 'Anular la orden'} data-testid="tes-orden-anular" onClick={() => onAnular(f)}><span className="material-symbols-outlined">{f.anulada ? 'undo' : 'delete'}</span></button>
+                    <SiRegistra><button type="button" className="ui-icon-btn" title="Editar la orden" data-testid="tes-orden-editar" onClick={() => onDetalle(f.id, true)}><span className="material-symbols-outlined">edit_square</span></button></SiRegistra>
+                    <SiAnula><button type="button" className={`ui-icon-btn ${f.anulada ? '' : 'text-brand-alert'}`} title={f.anulada ? 'Reactivar la orden' : 'Anular la orden'} data-testid="tes-orden-anular" onClick={() => onAnular(f)}><span className="material-symbols-outlined">{f.anulada ? 'undo' : 'delete'}</span></button></SiAnula>
                   </div>
                 </td>
               </tr>
@@ -433,6 +434,7 @@ const Tesoreria = () => {
   const [importando, setImportando] = useState(false);
   const [verAnulados, setVerAnulados] = useState(false);
   const { user } = useAuth();
+  const { soloConsulta } = usePermisosTesoreria();
 
   const cargar = useCallback(async () => {
     const [documentos, cuentas, terceros, ordenes, tipos, resumen, cobrar, pagar, eventos, depositos] = await Promise.all([
@@ -481,11 +483,14 @@ const Tesoreria = () => {
           {['eventos', 'documentos', 'terceros'].includes(pestana) && <SearchInput value={busqueda} onChange={setBusqueda} placeholder="Buscar…" />}
           {['eventos', 'documentos'].includes(pestana) && <VerAnulados activo={verAnulados} onChange={setVerAnulados} />}
           {user?.role === 'ADMIN' && <button type="button" className="ui-btn ui-btn-secondary" onClick={() => setImportando(true)} data-testid="tes-importar"><span className="material-symbols-outlined text-[18px]">database_upload</span>Traer datos de Qoda</button>}
-          <button type="button" className="ui-btn ui-btn-primary" onClick={() => setNuevo({})} data-testid="tes-nuevo">
-            <span className="material-symbols-outlined text-[18px]">post_add</span>
-            Nuevo documento
-          </button>
+          <SiRegistra>
+            <button type="button" className="ui-btn ui-btn-primary" onClick={() => setNuevo({})} data-testid="tes-nuevo">
+              <span className="material-symbols-outlined text-[18px]">post_add</span>
+              Nuevo documento
+            </button>
+          </SiRegistra>
         </PageHeader>
+        {soloConsulta && <p className="mb-4 rounded-lg border border-border-color bg-surface px-3 py-2 text-sm text-text-muted" data-testid="tes-solo-consulta">Tienes Tesorería en modo consulta: puedes ver todo, pero no registrar ni anular. Un administrador lo cambia en Equipo.</p>}
 
         <nav className="mb-5 flex flex-wrap gap-1 border-b border-border-color" aria-label="Secciones de tesorería">
           {SECCIONES.map(([clave, etiqueta]) => {
@@ -554,9 +559,9 @@ const Tesoreria = () => {
                       <td className="ui-cell-num">
                         <div className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>
                           <button type="button" className="ui-icon-btn" title="Ver asientos" data-testid="tes-doc-ver" onClick={() => abrir(d)}><span className="material-symbols-outlined">visibility</span></button>
-                          {!d.anulado && d.tipo !== 'CG' && <button type="button" className="ui-icon-btn" title="Editar documento" data-testid="tes-doc-editar" onClick={() => api(`documentos/${d.id}`).then((completo) => setNuevo({ inicial: formularioDe(completo), editarId: d.id }))}><span className="material-symbols-outlined">edit_square</span></button>}
-                          {!d.anulado && <button type="button" className="ui-icon-btn" title="Editar fecha" data-testid="tes-doc-fecha" onClick={() => setFechaDe(d)}><span className="material-symbols-outlined">calendar_month</span></button>}
-                          <button type="button" className={`ui-icon-btn ${d.anulado ? '' : 'text-brand-alert'}`} title={d.anulado ? 'Reactivar' : 'Anular'} data-testid="tes-doc-anular" onClick={() => abrir(d)}><span className="material-symbols-outlined">{d.anulado ? 'undo' : 'delete'}</span></button>
+                          {!d.anulado && d.tipo !== 'CG' && <SiRegistra><button type="button" className="ui-icon-btn" title="Editar documento" data-testid="tes-doc-editar" onClick={() => api(`documentos/${d.id}`).then((completo) => setNuevo({ inicial: formularioDe(completo), editarId: d.id }))}><span className="material-symbols-outlined">edit_square</span></button></SiRegistra>}
+                          {!d.anulado && <SiRegistra><button type="button" className="ui-icon-btn" title="Editar fecha" data-testid="tes-doc-fecha" onClick={() => setFechaDe(d)}><span className="material-symbols-outlined">calendar_month</span></button></SiRegistra>}
+                          <SiAnula><button type="button" className={`ui-icon-btn ${d.anulado ? '' : 'text-brand-alert'}`} title={d.anulado ? 'Reactivar' : 'Anular'} data-testid="tes-doc-anular" onClick={() => abrir(d)}><span className="material-symbols-outlined">{d.anulado ? 'undo' : 'delete'}</span></button></SiAnula>
                         </div>
                       </td>
                     </tr>

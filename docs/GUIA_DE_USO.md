@@ -81,6 +81,18 @@ Aquí se anota a cada persona o empresa que pregunta por un evento, desde el pri
 - **Crear cotización.** Abre el constructor con el cliente y el nombre del evento ya puestos. Al guardar, la cotización queda enlazada y la oportunidad avanza sola: a «Cotización enviada» cuando se envía al portal, a «Aprobada» cuando el cliente la aprueba y a «Ganado» cuando queda confirmada.
 - **Archivar.** Saca la oportunidad del tablero sin borrarla. En Oportunidades, «Ver archivadas» las muestra y permite recuperarlas.
 
+## Tesorería
+
+Las cifras de Tesorería son confidenciales: solo las ve quien tenga marcada la casilla «Tesorería» en Equipo, y no aparecen en el inicio ni en pantallas de todo el equipo. Dentro hay tres niveles:
+
+- **Solo consultar**: con la casilla «Tesorería» sola, la persona ve órdenes, documentos, carteras, bancos, caja menor e informes, pero no encuentra botones para registrar ni anular. Un aviso arriba se lo recuerda.
+- **Registrar y editar**: la casilla «Registrar y editar en Tesorería» deja crear y corregir documentos, órdenes, terceros y cuentas, recaudar, pagar, cargar extractos y conciliar.
+- **Anular, cerrar y deshacer**: la casilla «Anular, cerrar y deshacer en Tesorería» deja anular o reactivar documentos y órdenes, cerrar o reabrir órdenes, deshacer conciliaciones y eliminar un mes cargado.
+
+El servidor aplica lo mismo: aunque alguien llegue a un botón que no le corresponde, la operación se rechaza. Un administrador puede todo.
+
+En el detalle de una cotización con orden, quien tiene Tesorería ve una tarjeta con lo facturado, lo que falta por cobrar, los costos y el resultado. Si además puede registrar y queda valor por facturar, la tarjeta ofrece «Registrar factura de venta» con los datos ya puestos.
+
 ## Equipo
 
 Solo para quien tiene el módulo Equipo. Aquí se crean las personas, se les asigna rol y se activan o desactivan.

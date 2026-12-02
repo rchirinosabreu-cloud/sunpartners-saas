@@ -3,6 +3,7 @@ import axios from 'axios';
 import Dialog from '../ui/Dialog';
 import StatusBadge from '../ui/StatusBadge';
 import { dinero, fechaCorta, formatoSS } from './formato';
+import { SiRegistra, SiAnula, usePermisosTesoreria } from './permisos';
 
 const ESTADOS = { CONTRATADO: 'Contratado', 'EN PRODUCCIÓN': 'En producción', CERRADO: 'Cerrado' };
 const dia = (valor) => (valor ? new Date(new Date(valor).getTime() - 5 * 3600000).toISOString().slice(0, 10) : '');
@@ -13,7 +14,7 @@ const Renglon = ({ nombre, valor, onAbrir, onNuevo, testid }) => (
     {onAbrir
       ? <button type="button" className="text-left text-xs font-semibold uppercase tracking-wide text-primary hover:underline" onClick={onAbrir} data-testid={testid}>{nombre}</button>
       : <span className="ui-label">{nombre}</span>}
-    {onNuevo && <button type="button" className="ui-icon-btn" title="Nuevo documento" onClick={onNuevo}><span className="material-symbols-outlined">add</span></button>}
+    {onNuevo && <SiRegistra><button type="button" className="ui-icon-btn" title="Nuevo documento" onClick={onNuevo}><span className="material-symbols-outlined">add</span></button></SiRegistra>}
     <span className={`ml-auto tabular-nums ${valor < 0 ? 'font-semibold text-brand-alert' : 'text-text-dark'}`}>{dinero(valor)}</span>
   </div>
 );
@@ -31,11 +32,12 @@ const Tabla = ({ cab, num = [], filas, vacio }) => (filas.length === 0 ? <p clas
 
 // Las ventanas que abre cada renglón, con los mismos títulos, columnas y avisos de Qoda.
 const Ventana = ({ clave, datos, ss, verAnulados, onClose, onNuevo, onVer, onEditar }) => {
+  const { registra } = usePermisosTesoreria();
   const e = datos.evento; const v = datos.ventanas;
   const acciones = (d, editar) => (
     <div className="flex justify-end gap-1">
-      {editar ? <Icono icono="edit" titulo="Editar" onClick={() => onEditar(d)} /> : <Icono icono="visibility" titulo="Ver asientos" onClick={() => onVer(d)} />}
-      {!d.anulado && <Icono icono="delete" titulo="Anular" peligro onClick={() => onVer(d)} />}
+      {editar && registra ? <Icono icono="edit" titulo="Editar" onClick={() => onEditar(d)} /> : <Icono icono="visibility" titulo="Ver asientos" onClick={() => onVer(d)} />}
+      {!d.anulado && <SiAnula><Icono icono="delete" titulo="Anular" peligro onClick={() => onVer(d)} /></SiAnula>}
     </div>
   );
   const deTipos = (tipos) => datos.documentos.filter((d) => tipos.includes(d.tipo) && (!d.anulado || verAnulados));
@@ -43,7 +45,7 @@ const Ventana = ({ clave, datos, ss, verAnulados, onClose, onNuevo, onVer, onEdi
     const tipos = clave === 'facturado' ? ['FV'] : ['FV', 'CI'];
     return (
       <Dialog onClose={onClose} title={`${clave === 'facturado' ? 'Facturación' : 'Cartera (FV / CI)'} — SS ${ss}`} size="lg">
-        <div className="mb-3 flex gap-2">{tipos.map((t) => <button key={t} type="button" className="ui-btn ui-btn-primary" onClick={() => onNuevo(t, t === 'CI' ? { terceroId: e.clienteId, total: datos.resumen.cartera > 0 ? String(datos.resumen.cartera) : '' } : { terceroId: e.clienteId })}><span className="material-symbols-outlined">add</span> Nuevo {t}</button>)}</div>
+        <div className="mb-3 flex gap-2">{registra && tipos.map((t) => <button key={t} type="button" className="ui-btn ui-btn-primary" onClick={() => onNuevo(t, t === 'CI' ? { terceroId: e.clienteId, total: datos.resumen.cartera > 0 ? String(datos.resumen.cartera) : '' } : { terceroId: e.clienteId })}><span className="material-symbols-outlined">add</span> Nuevo {t}</button>)}</div>
         <Tabla cab={['Tipo', 'Número', 'Fecha', 'Total', 'Estado', '']} vacio="Sin documentos registrados."
           filas={deTipos(tipos).map((d) => ({ id: d.id, celdas: [<StatusBadge key="t" tone="info">{d.tipo}</StatusBadge>, d.numeroExterno || '—', fechaCorta(d.fecha), dinero(d.total), <Estado key="e" d={d} />, acciones(d, true)] }))} />
       </Dialog>
@@ -80,7 +82,7 @@ const Ventana = ({ clave, datos, ss, verAnulados, onClose, onNuevo, onVer, onEdi
         <dl className="mb-3"><Campo nombre="SS">{ss}</Campo><Campo nombre="Depósito retenido actualmente" tono={retenido > 0.01 ? 'font-semibold text-brand-alert' : ''}>{dinero(retenido)}</Campo></dl>
         <Tabla cab={['Fecha', 'Tipo', 'Monto', 'Cuenta', 'Estado', 'Acciones']} vacio="No hay garantías registradas para esta orden."
           filas={v.garantias.map((d) => ({ id: d.id, celdas: [fechaCorta(d.fecha), d.devolucion ? 'Devolución' : 'Depósito recibido', `${d.devolucion ? '−' : ''}${dinero(d.total)}`, d.cuenta, <Estado key="e" d={d} />, acciones(d)] }))} />
-        {v.garantias.length > 0 && retenido > 0.01 && <button type="button" className="ui-btn ui-btn-secondary mt-3" onClick={() => onNuevo('GAR', { terceroId: e.clienteId })}>Registrar devolución</button>}
+        {v.garantias.length > 0 && retenido > 0.01 && <SiRegistra><button type="button" className="ui-btn ui-btn-secondary mt-3" onClick={() => onNuevo('GAR', { terceroId: e.clienteId })}>Registrar devolución</button></SiRegistra>}
       </Dialog>
     );
   }
@@ -186,7 +188,7 @@ const DetalleEvento = ({ eventoId, vendedores, onClose, onChanged, onDocumento, 
               <Campo nombre="Resultado después de inversión" tono={r.despuesDeInversion < 0 ? 'font-semibold text-brand-alert' : 'font-semibold text-primary'}>{dinero(r.despuesDeInversion)}</Campo>
             </dl>
           )}
-          {!e.anulada && <button type="button" className={`ui-btn mt-4 ${e.cerrado ? 'ui-btn-secondary' : 'ui-btn-primary'}`} data-testid="tes-orden-cierre" onClick={() => onCierre(e.id)}>{e.cerrado ? 'Reabrir orden' : 'Cerrar orden'}</button>}
+          {!e.anulada && <SiAnula><button type="button" className={`ui-btn mt-4 ${e.cerrado ? 'ui-btn-secondary' : 'ui-btn-primary'}`} data-testid="tes-orden-cierre" onClick={() => onCierre(e.id)}>{e.cerrado ? 'Reabrir orden' : 'Cerrar orden'}</button></SiAnula>}
           {seccion && <Ventana clave={seccion} datos={datos} ss={ss} verAnulados={verAnulados} onClose={() => setSeccion('')} onNuevo={nuevo} onVer={onAbrirDocumento} onEditar={onEditarDocumento} />}
         </>
       )}

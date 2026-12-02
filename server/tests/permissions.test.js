@@ -20,11 +20,13 @@ describe('permisos que trae cada rol', () => {
   it('quien no tiene nada guardado conserva exactamente lo que su rol permitía antes de este sistema', () => {
     expect(effectivePermissions({ role: 'EDITOR', modulePermissions: null })).toEqual({
       cotizaciones: true, tareas: true, inventario: true, comercial: true, clientes: true, crm: false, equipo: true, tesoreria: false,
-      'cotizaciones-todas': false, 'inventario-borrar': true, 'clientes-borrar': false, 'tareas-borrar': true
+      'cotizaciones-todas': false, 'inventario-borrar': true, 'clientes-borrar': false, 'tareas-borrar': true,
+      'tesoreria-registrar': false, 'tesoreria-anular': false
     });
     expect(effectivePermissions({ role: 'CONSULTOR', modulePermissions: null })).toEqual({
       cotizaciones: false, tareas: true, inventario: true, comercial: true, clientes: true, crm: false, equipo: false, tesoreria: false,
-      'cotizaciones-todas': false, 'inventario-borrar': false, 'clientes-borrar': false, 'tareas-borrar': false
+      'cotizaciones-todas': false, 'inventario-borrar': false, 'clientes-borrar': false, 'tareas-borrar': false,
+      'tesoreria-registrar': false, 'tesoreria-anular': false
     });
   });
 

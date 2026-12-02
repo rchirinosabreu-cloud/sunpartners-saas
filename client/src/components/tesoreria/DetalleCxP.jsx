@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import Dialog from '../ui/Dialog';
 import { dinero, fechaCorta, formatoSS, hoyColombia } from './formato';
+import { SiRegistra } from './permisos';
 
 const redondear = (n) => Math.round(n * 100) / 100;
 const Dato = ({ etiqueta, valor, tono = '' }) => (
@@ -122,7 +123,7 @@ const DetalleCxP = ({ terceroId, cuentas, onClose, onChanged, onDocumento }) => 
       footer={datos && grupos.length > 0 && (
         <>
           <span className="mr-auto text-sm font-semibold" data-testid="tes-cxp-seleccionado">Seleccionado: {dinero(suma)}</span>
-          <button type="button" className="ui-btn ui-btn-primary" disabled={!seleccion.length} onClick={pagar} data-testid="tes-cxp-pagar">Pagar seleccionadas</button>
+          <SiRegistra><button type="button" className="ui-btn ui-btn-primary" disabled={!seleccion.length} onClick={pagar} data-testid="tes-cxp-pagar">Pagar seleccionadas</button></SiRegistra>
         </>
       )}>
       {lote && <PagarLote tercero={datos.tercero} items={lote.items} detalle={lote.detalle} cuentas={cuentas} onClose={() => setLote(null)} onSaved={onChanged} />}

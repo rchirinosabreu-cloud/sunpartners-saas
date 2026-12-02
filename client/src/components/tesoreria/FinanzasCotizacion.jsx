@@ -4,6 +4,7 @@ import axios from 'axios';
 import StatusBadge from '../ui/StatusBadge';
 import { dinero } from './formato';
 import { finanzasDeLaCotizacion, facturaDesdeCotizacion } from './finanzasCotizacion';
+import { usePermisosTesoreria } from './permisos';
 
 // El formulario de documentos es grande: solo se descarga si alguien pulsa el botón.
 const NuevoDocumento = lazy(() => import('./NuevoDocumento'));
@@ -19,6 +20,7 @@ const Renglon = ({ nombre, valor, fuerte, alerta }) => (
 // Tarjeta de la cotización con su plata según Tesorería: lo facturado, lo que falta por cobrar, los costos
 // y el resultado. Solo la ve quien tiene el módulo de Tesorería; las cifras son las mismas de la orden allá.
 const FinanzasCotizacion = ({ quotationId, estado }) => {
+  const { registra } = usePermisosTesoreria();
   const [detalle, setDetalle] = useState(null);
   const [factura, setFactura] = useState(null); // { inicial, cuentas, terceros, ordenes }
   const [abriendo, setAbriendo] = useState(false);
@@ -55,7 +57,7 @@ const FinanzasCotizacion = ({ quotationId, estado }) => {
           <Renglon nombre="Resultado" valor={`${dinero(finanzas.resultado)}${finanzas.margen === null ? '' : ` · ${String(finanzas.margen).replace('.', ',')} %`}`} fuerte alerta={finanzas.resultado < 0} />
         </dl>
       )}
-      {inicial && (
+      {inicial && registra && (
         <button type="button" className="ui-btn ui-btn-secondary mt-4 w-full" onClick={facturar} disabled={abriendo} data-testid="cotizacion-facturar">
           <span className="material-symbols-outlined text-[18px]" aria-hidden="true">receipt</span>
           {abriendo ? 'Abriendo…' : 'Registrar factura de venta'}

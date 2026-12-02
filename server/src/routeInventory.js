@@ -13,7 +13,8 @@ const MOUNTS = Object.freeze({
   '/api/tasks': 'tasks',
   '/api/announcements': 'announcements',
   '/api/settings': 'settings',
-  '/api/crm': 'crm'
+  '/api/crm': 'crm',
+  '/api/tesoreria': 'tesoreria'
 });
 
 const routeInventory = () => {

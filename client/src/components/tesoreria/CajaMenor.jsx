@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import { confirmDialog } from '../ui/ConfirmDialog';
 import { dinero, fechaCorta } from './formato';
+import { SiRegistra, SiAnula } from './permisos';
 
 // Caja menor como la pestaña de Qoda: ciclo en curso, solicitud de reembolso e historial con hallazgos.
 const api = '/api/tesoreria/caja-menor';
@@ -114,7 +115,7 @@ const Ciclo = ({ a, irSolicitud, irHistorial }) => {
           <>
             <Sub>Egresos soportados que todavía no están en ninguna solicitud. La próxima solicitud los incluye <b>todos</b>: no se puede dejar uno por fuera ni pedirlo dos veces.</Sub>
             <Desglose grupo={a.pendientes} /><TablaEgresos egresos={a.pendientes.egresos} />
-            <button type="button" className="ui-btn ui-btn-primary mt-3" data-testid="cm-pedir" onClick={() => irSolicitud('borrador')}>Preparar solicitud de reembolso</button>
+            <SiRegistra><button type="button" className="ui-btn ui-btn-primary mt-3" data-testid="cm-pedir" onClick={() => irSolicitud('borrador')}>Preparar solicitud de reembolso</button></SiRegistra>
           </>
         )}
       </Tarjeta>
@@ -208,7 +209,7 @@ const Solicitud = ({ a, elegida, elegir, recargar }) => {
             </div>
             <div className="mt-3"><label className="ui-field-label" htmlFor="cm-obs">Observaciones{dif ? ` — obligatorias: hay diferencia de ${dinero(dif)}` : ''}</label><textarea id="cm-obs" className="ui-input" rows="2" style={{ height: 'auto', padding: 10 }} value={f.obs} onChange={(e) => setF({ ...f, obs: e.target.value })} /></div>
             {dif ? <p className="mt-3 rounded-lg border border-brand-alert bg-brand-alert/10 p-3 text-sm">El saldo declarado difiere del de libros en <b>{dinero(dif)}</b>. El numeral 9 pide explicarlo antes de cerrar el arqueo.</p> : null}
-            <div className="mt-3 flex flex-wrap gap-2"><button type="button" className="ui-btn ui-btn-primary" data-testid="cm-guardar-sol" onClick={guardar}>Guardar solicitud {doc.numero}</button><button type="button" className="ui-btn ui-btn-secondary" onClick={() => window.print()}>Imprimir / PDF</button>{mensaje}</div>
+            <div className="mt-3 flex flex-wrap gap-2"><SiRegistra><button type="button" className="ui-btn ui-btn-primary" data-testid="cm-guardar-sol" onClick={guardar}>Guardar solicitud {doc.numero}</button></SiRegistra><button type="button" className="ui-btn ui-btn-secondary" onClick={() => window.print()}>Imprimir / PDF</button>{mensaje}</div>
           </Tarjeta>
         </div>
         <Documento a={a} d={doc} />
@@ -222,7 +223,7 @@ const Solicitud = ({ a, elegida, elegir, recargar }) => {
   return (
     <div data-testid="cm-tab-solicitud">
       {chips}
-      <div className="mb-3 flex flex-wrap gap-2 print:hidden"><button type="button" className="ui-btn ui-btn-secondary" onClick={() => window.print()}>Imprimir / PDF</button>{s.estado === 'preparada' && <button type="button" className="ui-btn ui-btn-secondary" onClick={anular}>Anular solicitud</button>}{mensaje}</div>
+      <div className="mb-3 flex flex-wrap gap-2 print:hidden"><button type="button" className="ui-btn ui-btn-secondary" onClick={() => window.print()}>Imprimir / PDF</button>{s.estado === 'preparada' && <SiAnula><button type="button" className="ui-btn ui-btn-secondary" onClick={anular}>Anular solicitud</button></SiAnula>}{mensaje}</div>
       {s.estado === 'preparada' && (
         <div className="print:hidden">
           <Tarjeta titulo="Enlazar el traslado">
@@ -234,7 +235,7 @@ const Solicitud = ({ a, elegida, elegir, recargar }) => {
                   <tbody>{s.candidatos.map((c) => (
                     <tr key={c.docId}><td>{fechaCorta(c.fecha)}</td><td>{c.documento} · {c.concepto}</td><td className="ui-cell-num">{dinero(c.monto)}</td>
                       <td>{Math.abs(c.monto - s.valor) <= 0.01 ? <Pastilla tono="ok">igual a lo solicitado</Pastilla> : <Pastilla tono="warn">difiere en {dinero(c.monto - s.valor)}</Pastilla>}</td>
-                      <td><button type="button" className="ui-btn ui-btn-secondary" onClick={() => hacer(() => enviar(`/solicitudes/${s.id}/enlazar`, { trasladoId: c.docId }), 'Traslado enlazado')}>Enlazar</button></td></tr>
+                      <td><SiRegistra><button type="button" className="ui-btn ui-btn-secondary" onClick={() => hacer(() => enviar(`/solicitudes/${s.id}/enlazar`, { trasladoId: c.docId }), 'Traslado enlazado')}>Enlazar</button></SiRegistra></td></tr>
                   ))}</tbody>
                 </table></div>
               </>
@@ -268,7 +269,7 @@ const Hallazgo = ({ x, recargar }) => {
           <div className="max-w-xs"><label className="ui-field-label">Quién aclara</label><input className="ui-input" value={f.responsable} onChange={(e) => setF({ ...f, responsable: e.target.value })} /></div>
           <div className="flex flex-wrap gap-2"><button type="button" className="ui-btn ui-btn-primary" onClick={guardar}>Guardar aclaración</button><button type="button" className="ui-btn ui-btn-secondary" onClick={() => setAbierto(false)}>Cancelar</button>{error && <span role="alert" className="self-center text-sm font-semibold text-brand-alert">{error}</span>}</div>
         </div>
-      ) : <button type="button" className="ui-btn ui-btn-secondary mt-2" onClick={() => setAbierto(true)}>{x.aclarado ? 'Agregar aclaración' : 'Aclarar'}</button>}
+      ) : <SiRegistra><button type="button" className="ui-btn ui-btn-secondary mt-2" onClick={() => setAbierto(true)}>{x.aclarado ? 'Agregar aclaración' : 'Aclarar'}</button></SiRegistra>}
     </div>
   );
 };

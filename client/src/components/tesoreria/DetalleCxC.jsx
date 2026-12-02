@@ -4,6 +4,7 @@ import Dialog from '../ui/Dialog';
 import StatusBadge from '../ui/StatusBadge';
 import { AplicarBono, CruceCuentas } from './AccionesTercero';
 import { dinero, fechaCorta, formatoSS } from './formato';
+import { SiRegistra } from './permisos';
 
 const Dato = ({ etiqueta, valor, tono = '' }) => (
   <div className="flex items-baseline justify-between gap-4 border-b border-border-color py-2">
@@ -76,7 +77,7 @@ const DetalleCxC = ({ terceroId, onClose, onChanged, onDocumento }) => {
       footer={datos && grupos.length > 0 && (
         <>
           <span className="mr-auto text-sm font-semibold" data-testid="tes-cxc-seleccionado">Seleccionado: {dinero(suma)}</span>
-          <button type="button" className="ui-btn ui-btn-primary" disabled={!elegidas.length} onClick={recaudar} data-testid="tes-cxc-recaudar">Recaudar seleccionadas</button>
+          <SiRegistra><button type="button" className="ui-btn ui-btn-primary" disabled={!elegidas.length} onClick={recaudar} data-testid="tes-cxc-recaudar">Recaudar seleccionadas</button></SiRegistra>
         </>
       )}>
       {ventana === 'recaudos' && <Recaudos terceroId={terceroId} onClose={() => setVentana(null)} />}
@@ -93,9 +94,9 @@ const DetalleCxC = ({ terceroId, onClose, onChanged, onDocumento }) => {
             {datos.bono > 0.01 && <Dato etiqueta="Saldo a favor (bono)" valor={dinero(datos.bono)} tono="font-semibold text-primary" />}
           </div>
           <button type="button" className={boton} onClick={() => setVentana('recaudos')} data-testid="tes-cxc-recaudos">Ver recaudos registrados</button>
-          {datos.porPagar > 0.01 && <button type="button" className={boton} onClick={() => setVentana('cruce')} data-testid="tes-cxc-cruzar">Cruzar cuentas (CxP {dinero(datos.porPagar)})</button>}
-          {datos.bono > 0.01 && <button type="button" className={boton} onClick={() => setVentana('bono')}>Aplicar bono ({dinero(datos.bono)})</button>}
-          {datos.reembolsable > 0.01 && <button type="button" className={boton} onClick={() => onDocumento({ tipo: 'CI', imputacion: 'reembolsable', terceroId, total: String(Math.round(datos.reembolsable)), detalle: 'Cobro reembolsable' })}>Registrar cobro reembolsable ({dinero(datos.reembolsable)})</button>}
+          {datos.porPagar > 0.01 && <SiRegistra><button type="button" className={boton} onClick={() => setVentana('cruce')} data-testid="tes-cxc-cruzar">Cruzar cuentas (CxP {dinero(datos.porPagar)})</button></SiRegistra>}
+          {datos.bono > 0.01 && <SiRegistra><button type="button" className={boton} onClick={() => setVentana('bono')}>Aplicar bono ({dinero(datos.bono)})</button></SiRegistra>}
+          {datos.reembolsable > 0.01 && <SiRegistra><button type="button" className={boton} onClick={() => onDocumento({ tipo: 'CI', imputacion: 'reembolsable', terceroId, total: String(Math.round(datos.reembolsable)), detalle: 'Cobro reembolsable' })}>Registrar cobro reembolsable ({dinero(datos.reembolsable)})</button></SiRegistra>}
           {grupos.length === 0 && datos.reembolsable <= 0.01 && <p className="ui-table-empty">Sin cartera pendiente para este cliente.</p>}
           {grupos.length > 0 && (
             <>

@@ -3,6 +3,7 @@ import axios from 'axios';
 import Columna from './Columna';
 import { ordenarFilas, siguienteOrden } from './orden';
 import { dinero } from './formato';
+import { SiRegistra } from './permisos';
 
 const api = (url) => axios.get(`/api/tesoreria/${url}`, { withCredentials: true }).then((r) => r.data);
 
@@ -72,7 +73,7 @@ const Cartera = ({ lado, datos: todos, onAbrir, onExtracto, onDocumento, deposit
         <>
           <h3 className="ui-section-title mt-8 mb-1">Depósitos de terceros (custodia y garantías)</h3>
           <p className="mb-3 max-w-4xl text-sm text-text-muted">Dinero de terceros que la empresa tiene y debe devolver o pagar por mandato (no es operación del negocio). Registra aquí lo recibido y su devolución para que los bancos concilien.</p>
-          <button type="button" className="ui-btn ui-btn-secondary mb-3" data-testid="tes-deposito-nuevo" onClick={() => onDocumento({ tipo: 'CI', imputacion: 'custodia' })}>Registrar depósito recibido</button>
+          <SiRegistra><button type="button" className="ui-btn ui-btn-secondary mb-3" data-testid="tes-deposito-nuevo" onClick={() => onDocumento({ tipo: 'CI', imputacion: 'custodia' })}>Registrar depósito recibido</button></SiRegistra>
           {depositos.length === 0 && <p className="ui-table-empty">No hay depósitos de terceros en custodia ni garantías pendientes.</p>}
           {depositos.length > 0 && (
             <div className="ui-table-wrap">
@@ -83,7 +84,7 @@ const Cartera = ({ lado, datos: todos, onAbrir, onExtracto, onDocumento, deposit
                     <td className="ui-cell-strong">{d.nombre}</td><td className="ui-cell-num">{d.custodia > 0.01 ? dinero(d.custodia) : '—'}</td><td className="ui-cell-num">{d.garantias > 0.01 ? dinero(d.garantias) : '—'}</td><td className="ui-cell-num ui-cell-strong">{dinero(d.total)}</td>
                     <td className="ui-cell-num whitespace-nowrap">
                       {d.terceroId && <button type="button" className="ui-icon-btn" title="Ver movimientos" aria-label="Ver movimientos" onClick={() => onExtracto(d.terceroId)}><span className="material-symbols-outlined">receipt_long</span></button>}
-                      {d.terceroId && d.custodia > 0.01 && <button type="button" className="ui-icon-btn" title="Devolver / pagar por mandato" aria-label="Devolver / pagar por mandato" onClick={() => onDocumento({ tipo: 'CE', imputacion: 'custodia', terceroId: d.terceroId, total: String(d.custodia) })}><span className="material-symbols-outlined">undo</span></button>}
+                      {d.terceroId && d.custodia > 0.01 && <SiRegistra><button type="button" className="ui-icon-btn" title="Devolver / pagar por mandato" aria-label="Devolver / pagar por mandato" onClick={() => onDocumento({ tipo: 'CE', imputacion: 'custodia', terceroId: d.terceroId, total: String(d.custodia) })}><span className="material-symbols-outlined">undo</span></button></SiRegistra>}
                     </td>
                   </tr>
                 ))}</tbody>

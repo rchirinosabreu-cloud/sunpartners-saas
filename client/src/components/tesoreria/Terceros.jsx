@@ -5,6 +5,7 @@ import axios from 'axios';
 import Dialog, { useCierreConAviso } from '../ui/Dialog';
 import StatusBadge from '../ui/StatusBadge';
 import { matchesSearch } from '../../utils/formatters';
+import { SiRegistra } from './permisos';
 
 const PAPELES = [['esCliente', 'Cliente'], ['esProveedor', 'Proveedor'], ['esVendedor', 'Vendedor'], ['esComunidad', 'Comunidad']];
 const VACIO = { nit_id: '', razon_social: '', esCliente: true, esProveedor: false, esVendedor: false, esComunidad: false, comisionPct: '', telefono: '', email: '' };
@@ -107,7 +108,7 @@ const Terceros = ({ terceros, busqueda, onExtracto, onChanged }) => {
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="text-lg font-semibold text-text-dark">Terceros</h2>
         {aviso && <p className="ml-auto text-sm text-text-muted" role="status">{aviso}</p>}
-        <button type="button" className="ui-btn ui-btn-primary" data-testid="tes-tercero-nuevo" onClick={() => setFicha('nuevo')}>+ Nuevo Tercero</button>
+        <SiRegistra><button type="button" className="ui-btn ui-btn-primary" data-testid="tes-tercero-nuevo" onClick={() => setFicha('nuevo')}>+ Nuevo Tercero</button></SiRegistra>
       </div>
       <div className="ui-card mb-4 flex flex-wrap items-end gap-3 p-3">
         <div><label className="ui-field-label">Rol</label>
@@ -140,8 +141,8 @@ const Terceros = ({ terceros, busqueda, onExtracto, onChanged }) => {
                   <td>
                     <div className="flex gap-1">
                       <button type="button" className="ui-icon-btn" title="Extracto de cuenta" aria-label="Extracto de cuenta" onClick={() => onExtracto(t.id)}><span className="material-symbols-outlined">description</span></button>
-                      <button type="button" className="ui-icon-btn" title="Editar" aria-label="Editar" onClick={() => setFicha(t)}><span className="material-symbols-outlined">edit_square</span></button>
-                      <button type="button" className={`ui-icon-btn ${activo ? 'text-brand-alert' : ''}`} title={activo ? 'Desactivar' : 'Activar'} aria-label={activo ? 'Desactivar' : 'Activar'} onClick={() => alternar(t)}><span className="material-symbols-outlined">power_settings_new</span></button>
+                      <SiRegistra><button type="button" className="ui-icon-btn" title="Editar" aria-label="Editar" onClick={() => setFicha(t)}><span className="material-symbols-outlined">edit_square</span></button></SiRegistra>
+                      <SiRegistra><button type="button" className={`ui-icon-btn ${activo ? 'text-brand-alert' : ''}`} title={activo ? 'Desactivar' : 'Activar'} aria-label={activo ? 'Desactivar' : 'Activar'} onClick={() => alternar(t)}><span className="material-symbols-outlined">power_settings_new</span></button></SiRegistra>
                     </div>
                   </td>
                 </tr>

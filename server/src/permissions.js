@@ -26,7 +26,9 @@ const EXTRAS = Object.freeze([
   { key: 'cotizaciones-todas', label: 'Editar y archivar cotizaciones de cualquier persona', hint: 'Sin esta casilla solo edita las suyas.', requires: ['cotizaciones'], roles: [] },
   { key: 'inventario-borrar', label: 'Borrar productos de bodega y catálogo', requires: ['inventario', 'comercial'], roles: ['EDITOR'] },
   { key: 'clientes-borrar', label: 'Borrar clientes', requires: ['clientes'], roles: [] },
-  { key: 'tareas-borrar', label: 'Borrar tareas', requires: ['tareas'], roles: ['EDITOR'] }
+  { key: 'tareas-borrar', label: 'Borrar tareas', requires: ['tareas'], roles: ['EDITOR'] },
+  { key: 'tesoreria-registrar', label: 'Registrar y editar en Tesorería', hint: 'Sin esta casilla solo consulta.', requires: ['tesoreria'], roles: [] },
+  { key: 'tesoreria-anular', label: 'Anular, cerrar y deshacer en Tesorería', hint: 'Anular documentos y órdenes, cerrar o reabrir órdenes y deshacer conciliaciones.', requires: ['tesoreria'], roles: [] }
 ].map((item) => Object.freeze(item)));
 
 const PERMISSION_KEYS = Object.freeze([...MODULES, ...EXTRAS].map((item) => item.key));

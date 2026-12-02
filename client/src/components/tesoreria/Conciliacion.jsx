@@ -4,6 +4,7 @@ import Dialog from '../ui/Dialog';
 import { confirmDialog } from '../ui/ConfirmDialog';
 import { dinero, fechaCorta } from './formato';
 import { leerArchivoExtracto } from './extracto';
+import { SiRegistra, SiAnula } from './permisos';
 
 // Las ventanas de conciliación de Qoda, una por tarea: mismos títulos, textos y orden.
 const base = '/api/tesoreria';
@@ -66,7 +67,7 @@ const Conciliar = ({ cuentas, inicial, onClose, onChanged }) => {
     try { await enviarA(`conciliacion/${codigo}/conciliar`, { movimientos: [...movs], documentos: [...docs] }); setEstado({ aviso: `${movs.size} movimiento(s) conciliado(s)` }); await cargar(); onChanged?.(); } catch (fallo) { setEstado({ error: motivo(fallo) }); }
   };
   return (
-    <Dialog onClose={onClose} title={TITULOS.conciliar} size="xl" footer={<><Estado {...estado} /><button type="button" className="ui-btn ui-btn-secondary" onClick={onClose}>Cancelar</button><button type="button" className="ui-btn ui-btn-primary" disabled={!listo} onClick={conciliar} data-testid="conc-confirmar">{listo ? 'Conciliar' : 'Conciliar (los montos deben coincidir)'}</button></>}>
+    <Dialog onClose={onClose} title={TITULOS.conciliar} size="xl" footer={<><Estado {...estado} /><button type="button" className="ui-btn ui-btn-secondary" onClick={onClose}>Cancelar</button><SiRegistra><button type="button" className="ui-btn ui-btn-primary" disabled={!listo} onClick={conciliar} data-testid="conc-confirmar">{listo ? 'Conciliar' : 'Conciliar (los montos deben coincidir)'}</button></SiRegistra></>}>
       <div className="mb-3 flex flex-wrap items-end gap-3">
         <SelectorCuenta cuentas={cuentas} valor={codigo} onChange={setCodigo} />
         <div><label className="ui-field-label">Desde</label><input type="date" className="ui-input" value={rango.desde} onChange={(e) => setRango({ ...rango, desde: e.target.value })} /></div>
@@ -142,7 +143,7 @@ const Hechas = ({ onClose, onChanged }) => {
             <div key={g.id} className="flex items-center gap-3 border-b border-border-color px-3 py-2 text-sm last:border-b-0">
               <span className="flex-1">{fechaCorta(g.fecha)} · {g.movimientos} movimiento(s) ↔ {g.documentos} documento(s)</span>
               <span className="font-semibold tabular-nums">{dinero(g.valor)}</span>
-              <button type="button" className="ui-btn ui-btn-secondary" onClick={() => deshacer(g)}>Deshacer</button>
+              <SiAnula><button type="button" className="ui-btn ui-btn-secondary" onClick={() => deshacer(g)}>Deshacer</button></SiAnula>
             </div>
           ))}
         </div>
@@ -175,7 +176,7 @@ const ControlCargue = ({ onClose, onChanged }) => {
               <tr key={`${f.cuenta}|${f.mes}`}>
                 <td>{f.nombre}</td><td>{f.mes}</td><td className="ui-cell-num">{f.movimientos}</td><td className="ui-cell-num">{f.conciliados}</td><td className="ui-cell-num">{dinero(f.neto)}</td>
                 <td className="text-right text-xs">{f.archivos.join(', ')}{f.veces >= 2 && <span className="block font-semibold text-brand-alert">parece cargado {f.veces} veces</span>}</td>
-                <td className="ui-cell-num"><button type="button" className="ui-btn ui-btn-secondary" title={`Borra los ${f.movimientos} movimientos de este mes para volver a cargarlo`} onClick={() => eliminar(f)}>Eliminar mes</button></td>
+                <td className="ui-cell-num"><SiAnula><button type="button" className="ui-btn ui-btn-secondary" title={`Borra los ${f.movimientos} movimientos de este mes para volver a cargarlo`} onClick={() => eliminar(f)}>Eliminar mes</button></SiAnula></td>
               </tr>
             ))}</tbody>
           </table>
@@ -206,7 +207,7 @@ const CargarExtracto = ({ cuentas, inicial, onClose, onChanged }) => {
     } catch (fallo) { setEstado({ error: motivo(fallo) }); }
   };
   return (
-    <Dialog onClose={onClose} title={TITULOS.cargar} size="lg" footer={<><Estado {...estado} /><button type="button" className="ui-btn ui-btn-secondary" onClick={onClose}>Cancelar</button><button type="button" className="ui-btn ui-btn-primary" disabled={!valido} onClick={cargar} data-testid="conc-subir">Cargar</button></>}>
+    <Dialog onClose={onClose} title={TITULOS.cargar} size="lg" footer={<><Estado {...estado} /><button type="button" className="ui-btn ui-btn-secondary" onClick={onClose}>Cancelar</button><SiRegistra><button type="button" className="ui-btn ui-btn-primary" disabled={!valido} onClick={cargar} data-testid="conc-subir">Cargar</button></SiRegistra></>}>
       <div className="mb-3"><Nota>El archivo se copia literal: no se clasifica ni se empareja con documentos. Antes de escribir nada se comprueban las sumas de control del propio extracto; si alguna falla, el archivo se rechaza completo.</Nota></div>
       <div className="space-y-3">
         <SelectorCuenta titulo="Cuenta bancaria *" cuentas={cuentas} valor={codigo} onChange={setCodigo} conNumero />
@@ -245,7 +246,7 @@ const ImputarCargos = ({ cuentas, inicial, onClose, onChanged }) => {
     try { const r = await enviarA(`conciliacion/${codigo}/cargos`, { reglas: elegidos.map((c) => ({ descripcion: c.descripcion, cuenta: reglas[c.descripcion] })) }); setEstado({ aviso: `${r.movimientos} movimiento(s) imputados en ${r.comprobantes} comprobante(s) CG` }); await cargar(); onChanged?.(); } catch (fallo) { setEstado({ error: motivo(fallo) }); }
   };
   return (
-    <Dialog onClose={onClose} title={TITULOS.cargos} size="lg" footer={<><Estado {...estado} /><button type="button" className="ui-btn ui-btn-secondary" onClick={onClose}>Cancelar</button><button type="button" className="ui-btn ui-btn-primary" onClick={imputar} data-testid="conc-imputar">Imputar</button></>}>
+    <Dialog onClose={onClose} title={TITULOS.cargos} size="lg" footer={<><Estado {...estado} /><button type="button" className="ui-btn ui-btn-secondary" onClick={onClose}>Cancelar</button><SiRegistra><button type="button" className="ui-btn ui-btn-primary" onClick={imputar} data-testid="conc-imputar">Imputar</button></SiRegistra></>}>
       <SelectorCuenta titulo="Cuenta bancaria" cuentas={cuentas} valor={codigo} onChange={setCodigo} />
       <div className="my-3"><Nota>Cada concepto se imputa a la cuenta que elijas. No hay inferencia: es un mapeo literal, y el signo del movimiento decide si va al débito o al crédito. Deja la cuenta en blanco para no tocar ese concepto.</Nota></div>
       {!datos && <p className="ui-table-empty">Agrupando los conceptos del extracto…</p>}

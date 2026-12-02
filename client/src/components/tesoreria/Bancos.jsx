@@ -3,6 +3,7 @@ import axios from 'axios';
 import Conciliacion from './Conciliacion';
 import { CuentasNegativo } from './Herramientas';
 import { dinero, fechaCorta, formatoSS, hoyColombia } from './formato';
+import { SiRegistra } from './permisos';
 
 const api = (url) => axios.get(`/api/tesoreria/${url}`, { withCredentials: true }).then((r) => r.data);
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
@@ -99,7 +100,7 @@ const Bancos = ({ version, onNuevaCuenta, onChanged }) => {
           {cuenta && <TarjetaConciliacion key={cuenta.codigo} cuenta={cuenta} onAbrir={(v) => setConciliando({ cuenta, vista: v })} />}
           <div className="mt-2 flex items-center justify-between gap-3">
             <button type="button" className="text-left text-xs font-semibold text-text-muted underline" onClick={() => setNegativos(true)} data-testid="tes-ver-negativos">Ver cuentas en negativo</button>
-            <button type="button" className="ui-btn ui-btn-secondary" onClick={onNuevaCuenta}><span className="material-symbols-outlined text-[18px]">add</span>Nueva cuenta</button>
+            <SiRegistra><button type="button" className="ui-btn ui-btn-secondary" onClick={onNuevaCuenta}><span className="material-symbols-outlined text-[18px]">add</span>Nueva cuenta</button></SiRegistra>
           </div>
         </div>
       </div>
