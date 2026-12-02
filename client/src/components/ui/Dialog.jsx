@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { confirmDialog } from './ConfirmDialog';
 
 // Ventana única de la plataforma. Todas las ventanas emergentes pasan por aquí para que
 // se comporten igual: cierran con Esc, con clic afuera y con la X, y comparten ancho y cabecera.
@@ -45,9 +46,20 @@ export const useBackdropClose = (onClose) => {
   };
 };
 
+// Para formularios: si se escribió algo, cerrar sin guardar pide confirmación. Devuelve el cierre con aviso
+// y lo que la ventana necesita para enterarse de que se escribió (prop onEdit de Dialog).
+export const useCierreConAviso = (onClose) => {
+  const tocado = useRef(false);
+  const cerrar = async () => {
+    if (tocado.current && !(await confirmDialog({ title: 'Datos sin guardar', message: 'Hay datos sin guardar. ¿Cerrar de todas formas?', confirmLabel: 'Cerrar', danger: false }))) return;
+    onClose?.();
+  };
+  return { cerrar, alEditar: () => { tocado.current = true; } };
+};
+
 const SIZES = { sm: 'max-w-md', md: 'max-w-xl', lg: 'max-w-3xl', xl: 'max-w-5xl' };
 
-const Dialog = ({ isOpen = true, onClose, title, subtitle, icon, size = 'lg', zIndexClass = 'z-[110]', footer, children }) => {
+const Dialog = ({ isOpen = true, onClose, title, subtitle, icon, size = 'lg', zIndexClass = 'z-[110]', footer, onEdit, children }) => {
   useDialogDismiss(isOpen, onClose);
   const backdrop = useBackdropClose(onClose);
   if (!isOpen) return null;
@@ -75,7 +87,7 @@ const Dialog = ({ isOpen = true, onClose, title, subtitle, icon, size = 'lg', zI
             <span className="material-symbols-outlined">close</span>
           </button>
         </header>
-        <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
+        <div className="flex-1 overflow-y-auto px-6 py-5" onInput={onEdit} onChange={onEdit}>{children}</div>
         {footer && <footer className="flex items-center justify-end gap-2 border-t border-border-color bg-zinc-50 px-6 py-4 shrink-0">{footer}</footer>}
       </div>
     </div>,

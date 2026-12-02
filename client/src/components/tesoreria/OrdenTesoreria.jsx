@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import axios from 'axios';
-import Dialog from '../ui/Dialog';
+import Dialog, { useCierreConAviso } from '../ui/Dialog';
 import { formatoSS, hoyColombia } from './formato';
 
 // Una orden que nace en tesorería, para un evento que no pasó por una cotización.
-export const NuevaOrden = ({ terceros, onClose, onSaved }) => {
+export const NuevaOrden = ({ terceros, onClose: cerrarSinAviso, onSaved }) => {
+  const { cerrar: onClose, alEditar } = useCierreConAviso(cerrarSinAviso);
   const [form, setForm] = useState({ consecutivo: '', clienteId: '', vendedorId: '', evento: '', fechaEvento: '', fechaSolicitud: hoyColombia(), tipoCobro: 'F' });
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
@@ -26,6 +27,7 @@ export const NuevaOrden = ({ terceros, onClose, onSaved }) => {
   return (
     <Dialog
       onClose={onClose}
+      onEdit={alEditar}
       title="Nueva orden de servicio"
       subtitle="Para un evento que no viene de una cotización. Si ya hay cotización aprobada, la orden es esa misma."
       icon="event_available"

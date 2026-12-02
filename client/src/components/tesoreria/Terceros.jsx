@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import Columna from './Columna';
 import { ordenarFilas, siguienteOrden } from './orden';
 import axios from 'axios';
-import Dialog from '../ui/Dialog';
+import Dialog, { useCierreConAviso } from '../ui/Dialog';
 import StatusBadge from '../ui/StatusBadge';
 import { matchesSearch } from '../../utils/formatters';
 
@@ -26,7 +26,8 @@ const digitoVerificacion = (nit) => {
 };
 
 // El formulario de tercero de Qoda: el mismo para crear y para editar.
-export const FichaTercero = ({ tercero, onClose, onSaved, inicial = {} }) => {
+export const FichaTercero = ({ tercero, onClose: cerrarSinAviso, onSaved, inicial = {} }) => {
+  const { cerrar: onClose, alEditar } = useCierreConAviso(cerrarSinAviso);
   const [form, setForm] = useState(tercero
     ? { nit_id: tercero.nit_id || tercero.nitTesoreria || '', razon_social: (tercero.razon_social || '').toUpperCase(), esCliente: tercero.esCliente, esProveedor: tercero.esProveedor, esVendedor: tercero.esVendedor, esComunidad: tercero.esComunidad, comisionPct: tercero.comisionPct ?? '', telefono: tercero.telefono || '', email: tercero.email || '' }
     : { ...VACIO, ...inicial, razon_social: (inicial.razon_social || '').toUpperCase() });
@@ -48,7 +49,7 @@ export const FichaTercero = ({ tercero, onClose, onSaved, inicial = {} }) => {
     }
   };
   return (
-    <Dialog onClose={onClose} title={tercero ? 'Editar tercero' : 'Nuevo tercero'} icon="group" size="md"
+    <Dialog onClose={onClose} onEdit={alEditar} title={tercero ? 'Editar tercero' : 'Nuevo tercero'} icon="group" size="md"
       footer={(
         <>
           {error && <p className="mr-auto text-sm font-semibold text-brand-alert" role="alert">{error}</p>}

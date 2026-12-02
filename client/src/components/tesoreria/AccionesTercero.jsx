@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
-import Dialog from '../ui/Dialog';
+import Dialog, { useCierreConAviso } from '../ui/Dialog';
 import { dinero, hoyColombia, formatoSS } from './formato';
 
 const nombreEvento = (e) => (e.consecutivo ? `${formatoSS(e.consecutivo)} · ${e.evento}` : e.evento);
 
 // Usa el saldo a favor que el cliente tiene en un evento para bajar lo que debe en otro. No mueve dinero.
-export const AplicarBono = ({ terceroId, eventos, onClose, onSaved }) => {
+export const AplicarBono = ({ terceroId, eventos, onClose: cerrarSinAviso, onSaved }) => {
+  const { cerrar: onClose, alEditar } = useCierreConAviso(cerrarSinAviso);
   const bonos = eventos.filter((e) => e.saldo < 0 && e.quotationId);
   const deudas = eventos.filter((e) => e.saldo > 0 && e.quotationId);
   const [origen, setOrigen] = useState(bonos[0]?.quotationId || '');
@@ -26,7 +27,7 @@ export const AplicarBono = ({ terceroId, eventos, onClose, onSaved }) => {
     }
   };
   return (
-    <Dialog onClose={onClose} title="Aplicar bono" subtitle="Cruce entre eventos del mismo cliente. No mueve dinero." icon="redeem" size="md" zIndexClass="z-[115]" footer={(
+    <Dialog onClose={onClose} onEdit={alEditar} title="Aplicar bono" subtitle="Cruce entre eventos del mismo cliente. No mueve dinero." icon="redeem" size="md" zIndexClass="z-[115]" footer={(
       <>
         {error && <p className="mr-auto text-sm font-semibold text-brand-alert" role="alert">{error}</p>}
         <button type="button" className="ui-btn ui-btn-secondary" onClick={onClose}>Cancelar</button>
@@ -57,7 +58,8 @@ const Referencia = ({ titulo, filas, total, etiqueta }) => (
 );
 
 // "Cruce de cuentas" de Qoda: el cliente que también es proveedor compensa una orden que debe con una que se le debe.
-export const CruceCuentas = ({ terceroId, onClose, onSaved }) => {
+export const CruceCuentas = ({ terceroId, onClose: cerrarSinAviso, onSaved }) => {
+  const { cerrar: onClose, alEditar } = useCierreConAviso(cerrarSinAviso);
   const [datos, setDatos] = useState(null);
   const [f, setF] = useState({ ordenCxC: '', ordenCxP: '', fecha: hoyColombia(), monto: '', detalle: '' });
   const [error, setError] = useState('');
@@ -84,7 +86,7 @@ export const CruceCuentas = ({ terceroId, onClose, onSaved }) => {
   };
   const falta = datos && (!datos.cxc.length ? 'Este cliente no tiene cartera CxC para cruzar' : !datos.cxp.length ? 'No le debes nada a este tercero (sin CxP para cruzar)' : '');
   return (
-    <Dialog onClose={onClose} title={`Cruce de cuentas — ${datos?.tercero.nombre || 'Cargando…'}`} icon="swap_horiz" size="md" zIndexClass="z-[115]" footer={(
+    <Dialog onClose={onClose} onEdit={alEditar} title={`Cruce de cuentas — ${datos?.tercero.nombre || 'Cargando…'}`} icon="swap_horiz" size="md" zIndexClass="z-[115]" footer={(
       <>
         {error && <p className="mr-auto text-sm font-semibold text-brand-alert" role="alert">{error}</p>}
         <button type="button" className="ui-btn ui-btn-secondary" onClick={onClose}>Cancelar</button>

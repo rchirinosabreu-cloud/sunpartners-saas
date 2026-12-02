@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
-import Dialog from '../ui/Dialog';
+import Dialog, { useCierreConAviso } from '../ui/Dialog';
 import Buscador from './Buscador';
 import { FichaTercero } from './Terceros';
 import { dinero, hoyColombia, TIPOS_NUEVO, TITULOS_NUEVO, AYUDA_IMPUTACION, IMPUTACIONES, deducirFacturaPagada, formatoSS } from './formato';
@@ -21,7 +21,8 @@ const Campo = ({ label, children, ancho = '' }) => (
 
 const lineaVacia = () => ({ cuenta: '', debito: '', credito: '', descripcion: '' });
 
-const NuevoDocumento = ({ onClose, onSaved, cuentas, terceros: tercerosBase, ordenes, inicial = {}, editarId = null }) => {
+const NuevoDocumento = ({ onClose: cerrarSinAviso, onSaved, cuentas, terceros: tercerosBase, ordenes, inicial = {}, editarId = null }) => {
+  const { cerrar: onClose, alEditar } = useCierreConAviso(cerrarSinAviso);
   const [creados, setCreados] = useState([]);
   const [fichaNueva, setFichaNueva] = useState(null);
   const terceros = useMemo(() => [...creados, ...tercerosBase], [creados, tercerosBase]);
@@ -112,6 +113,7 @@ const NuevoDocumento = ({ onClose, onSaved, cuentas, terceros: tercerosBase, ord
     {fichaNueva && <FichaTercero inicial={{ razon_social: fichaNueva.nombre, esCliente: tipo === 'CI' || tipo === 'FV', esProveedor: !(tipo === 'CI' || tipo === 'FV') }} onClose={() => setFichaNueva(null)} onSaved={(nuevo) => { if (nuevo?.id) { setCreados((lista) => [nuevo, ...lista]); set({ [fichaNueva.campo]: nuevo.id }); } setFichaNueva(null); }} />}
     <Dialog
       onClose={onClose}
+      onEdit={alEditar}
       title={editarId ? `Editar ${tipo}` : TITULOS_NUEVO[tipo] || 'Nuevo documento'}
       subtitle={editarId ? 'Al guardar se rehace la contabilidad del documento. Revisa los pagos o recaudos que dependían de él.' : 'Al guardar, la contabilidad del documento se genera sola.'}
       icon={editarId ? 'edit_note' : 'post_add'}
