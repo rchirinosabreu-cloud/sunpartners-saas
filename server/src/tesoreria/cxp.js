@@ -82,7 +82,7 @@ const armarCxP = ({ lineas, documentos, ordenes }) => {
 const vigentes = { anulado: false, NOT: { quotation: { is: { tesoreriaAnulada: true } } } };
 
 const detalleCxP = async (terceroId) => {
-  const tercero = await prisma.client.findFirst({ where: { id: terceroId }, select: { id: true, razon_social: true, nit_id: true } });
+  const tercero = await prisma.client.findFirst({ where: { id: terceroId }, select: { id: true, razon_social: true, nit_id: true, nitTesoreria: true } });
   if (!tercero) throw new TesoreriaError('El tercero no existe.', 404);
   const [lineas, anticipos, propias] = await Promise.all([
     prisma.lineaAsiento.findMany({ where: { cuenta: '2335', terceroId, documento: vigentes }, orderBy: { orden: 'asc' }, select: { documentoId: true, quotationId: true, pagaDocumentoId: true, atribucionFactura: true, debito: true, credito: true } }),
@@ -98,7 +98,7 @@ const detalleCxP = async (terceroId) => {
   const { grupos, abonosSinAsignar } = armarCxP({ lineas, documentos, ordenes });
   const total = redondear(lineas.reduce((s, l) => s + l.credito - l.debito, 0));
   const anticipo = redondear((anticipos._sum.debito || 0) - (anticipos._sum.credito || 0));
-  return { tercero: { id: tercero.id, nombre: tercero.razon_social, nit: tercero.nit_id }, total, abonosSinAsignar, anticipo: anticipo > 0.01 ? anticipo : 0, netoSugerido: anticipo > 0.01 ? Math.max(0, redondear(total - anticipo)) : null, grupos };
+  return { tercero: { id: tercero.id, nombre: tercero.razon_social, nit: tercero.nit_id || tercero.nitTesoreria }, total, abonosSinAsignar, anticipo: anticipo > 0.01 ? anticipo : 0, netoSugerido: anticipo > 0.01 ? Math.max(0, redondear(total - anticipo)) : null, grupos };
 };
 
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;

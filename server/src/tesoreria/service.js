@@ -297,7 +297,7 @@ const cartera = async (lado, hoyDado = null, hasta = null, cobro = '') => {
     }
   }
   for (const t of porTercero.values()) t.cargos.sort((x, y) => x.fecha - y.fecha);
-  const terceros = await prisma.client.findMany({ where: { id: { in: [...porTercero.keys()] } }, select: { id: true, razon_social: true, nit_id: true } });
+  const terceros = await prisma.client.findMany({ where: { id: { in: [...porTercero.keys()] } }, select: { id: true, razon_social: true, nit_id: true, nitTesoreria: true } });
   const nombres = new Map(terceros.map((t) => [t.id, t]));
   const filas = [];
   const favor = [];
@@ -313,12 +313,21 @@ const cartera = async (lado, hoyDado = null, hasta = null, cobro = '') => {
       edades[dias <= 30 ? 'd30' : dias <= 60 ? 'd60' : 'mas'] += pendiente;
     }
     const total = redondear(edades.d30 + edades.d60 + edades.mas);
-    const base = { terceroId, nombre: nombres.get(terceroId)?.razon_social || 'Tercero sin ficha', nit: nombres.get(terceroId)?.nit_id || null };
+    const base = { terceroId, nombre: nombres.get(terceroId)?.razon_social || 'Tercero sin ficha', nit: nombres.get(terceroId)?.nit_id || nombres.get(terceroId)?.nitTesoreria || null };
     if (total > 0.005) filas.push({ ...base, d30: redondear(edades.d30), d60: redondear(edades.d60), mas: redondear(edades.mas), total });
     if (porAplicar > 0.005) favor.push({ ...base, saldo: redondear(porAplicar) });
   }
   filas.sort((a, b) => b.total - a.total);
   const suma = (campo) => redondear(filas.reduce((s, f) => s + f[campo], 0));
+  if (lado !== 'pagar') {
+    // Saldos a favor como en Qoda: el neto de clientes (1305) de cada tercero, cuando queda negativo.
+    const netos = await prisma.lineaAsiento.groupBy({ by: ['terceroId'], where: { cuenta: '1305', terceroId: { not: null }, documento: { anulado: false }, ...hastaFecha }, _sum: { debito: true, credito: true } });
+    const aFavor = netos.map((n) => ({ terceroId: n.terceroId, saldo: redondear((n._sum.credito || 0) - (n._sum.debito || 0)) })).filter((n) => n.saldo > 0.01);
+    const fichas = await prisma.client.findMany({ where: { id: { in: aFavor.map((n) => n.terceroId) } }, select: { id: true, razon_social: true, nit_id: true, nitTesoreria: true } });
+    const ficha = new Map(fichas.map((t) => [t.id, t]));
+    favor.length = 0;
+    favor.push(...aFavor.map((n) => ({ terceroId: n.terceroId, nombre: ficha.get(n.terceroId)?.razon_social || 'Tercero sin ficha', nit: ficha.get(n.terceroId)?.nit_id || ficha.get(n.terceroId)?.nitTesoreria || null, saldo: n.saldo })).sort((a, b) => b.saldo - a.saldo));
+  }
   return { filas, favor, totales: { terceros: filas.length, d30: suma('d30'), d60: suma('d60'), mas: suma('mas'), total: suma('total') } };
 };
 
@@ -343,7 +352,7 @@ const CUENTAS_TERCERO = { 1305: 'Nos debe', 2335: 'Le debemos', 1330: 'Anticipos
 
 // Todo lo que ha pasado con un tercero: sus saldos por concepto y los documentos que los explican.
 const extractoTercero = async (id) => {
-  const tercero = await prisma.client.findFirst({ where: { id }, select: { id: true, razon_social: true, nit_id: true, esCliente: true, esProveedor: true } });
+  const tercero = await prisma.client.findFirst({ where: { id }, select: { id: true, razon_social: true, nit_id: true, nitTesoreria: true, esCliente: true, esProveedor: true } });
   if (!tercero) throw new TesoreriaError('El tercero no existe.', 404);
   const lineas = await prisma.lineaAsiento.findMany({
     where: { terceroId: id, cuenta: { in: Object.keys(CUENTAS_TERCERO) }, documento: { anulado: false } },
@@ -499,7 +508,7 @@ const reabrirOrden = async (id) => {
 
 // Plata de terceros que está en las cuentas: depósitos en custodia y garantías por devolver.
 const depositos = async () => {
-  const filas = await prisma.lineaAsiento.groupBy({ by: ['terceroId', 'cuenta'], where: { cuenta: { in: ['2815', '2430'] }, documento: { anulado: false } }, _sum: { debito: true, credito: true } });
+  const filas = await prisma.lineaAsiento.groupBy({ by: ['terceroId', 'cuenta'], where: { cuenta: { in: ['2815', '2430'] }, terceroId: { not: null }, documento: { anulado: false } }, _sum: { debito: true, credito: true } });
   const terceros = await prisma.client.findMany({ where: { id: { in: filas.map((f) => f.terceroId).filter(Boolean) } }, select: { id: true, razon_social: true } });
   const nombre = new Map(terceros.map((t) => [t.id, t.razon_social]));
   const porTercero = new Map();
@@ -527,7 +536,7 @@ const listarTerceros = async () => {
   const [clientes, filas] = await Promise.all([
     prisma.client.findMany({
       orderBy: { razon_social: 'asc' },
-      select: { id: true, razon_social: true, nit_id: true, email: true, telefono: true, esCliente: true, esProveedor: true, esVendedor: true, esComunidad: true, comisionPct: true, activoTesoreria: true }
+      select: { id: true, razon_social: true, nit_id: true, nitTesoreria: true, email: true, telefono: true, esCliente: true, esProveedor: true, esVendedor: true, esComunidad: true, comisionPct: true, activoTesoreria: true }
     }),
     prisma.lineaAsiento.groupBy({
       by: ['terceroId', 'cuenta'],

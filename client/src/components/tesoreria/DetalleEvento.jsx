@@ -3,7 +3,6 @@ import axios from 'axios';
 import Dialog from '../ui/Dialog';
 import StatusBadge from '../ui/StatusBadge';
 import { dinero, fechaCorta, numeroDocumento } from './formato';
-import { toTitleCase } from '../../utils/formatters';
 
 const TONOS = { CONTRATADO: 'info', 'EN PRODUCCIÓN': 'warn', CERRADO: 'off' };
 const dia = (valor) => (valor ? new Date(new Date(valor).getTime() - 5 * 3600000).toISOString().slice(0, 10) : '');
@@ -29,7 +28,7 @@ const Documentos = ({ filas, onAbrirDocumento }) => (
           <tr key={d.id}>
             <td className="ui-cell-strong"><button type="button" className="hover:underline" onClick={() => onAbrirDocumento(d)}>{d.numeroExterno ? `${d.tipo} ${d.numeroExterno}` : numeroDocumento(d)}</button></td>
             <td className="whitespace-nowrap">{fechaCorta(d.fecha)}</td>
-            <td>{toTitleCase(d.tercero)}</td>
+            <td>{d.tercero}</td>
             <td className="ui-cell-muted">{d.detalle || d.imputacion || ''}</td>
             <td className="ui-cell-num">{dinero(d.subtotal)}</td>
             <td className="ui-cell-num">{dinero(d.total)}</td>
@@ -101,8 +100,8 @@ const DetalleEvento = ({ eventoId, vendedores, onClose, onChanged, onDocumento, 
       {!datos && <p className="ui-table-empty">Cargando…</p>}
       {datos && !editando && (
         <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm md:grid-cols-4">
-          <div className="col-span-2"><dt className="ui-label">Cliente</dt><dd className="mt-1">{toTitleCase(e.cliente)}</dd></div>
-          <div><dt className="ui-label">Vendedor</dt><dd className="mt-1">{e.vendedor ? `${toTitleCase(e.vendedor)}${e.comisionPct ? ` · ${e.comisionPct} %` : ''}` : '—'}</dd></div>
+          <div className="col-span-2"><dt className="ui-label">Cliente</dt><dd className="mt-1">{e.cliente}</dd></div>
+          <div><dt className="ui-label">Vendedor</dt><dd className="mt-1">{e.vendedor ? `${e.vendedor}${e.comisionPct ? ` · ${e.comisionPct} %` : ''}` : '—'}</dd></div>
           <div><dt className="ui-label">Estado</dt><dd className="mt-1"><StatusBadge tone={TONOS[e.estado]}>{e.estado}</StatusBadge></dd></div>
           <div><dt className="ui-label">Tipo de cobro</dt><dd className="mt-1">{e.tipoCobro === 'F' ? 'F · Factura + IVA' : 'R · Remisión'}</dd></div>
           <div><dt className="ui-label">Fecha del evento</dt><dd className="mt-1">{fechaCorta(e.fechaEvento)}</dd></div>
@@ -115,7 +114,7 @@ const DetalleEvento = ({ eventoId, vendedores, onClose, onChanged, onDocumento, 
           <div><label className="ui-field-label">Vendedor</label>
             <select className="ui-input" value={form.vendedorId} onChange={(ev) => setForm({ ...form, vendedorId: ev.target.value })}>
               <option value="">Sin vendedor</option>
-              {vendedores.map((v) => <option key={v.id} value={v.id}>{toTitleCase(v.razon_social)}</option>)}
+              {vendedores.map((v) => <option key={v.id} value={v.id}>{v.razon_social}</option>)}
             </select></div>
           <div><label className="ui-field-label">Tipo de cobro</label>
             <select className="ui-input" value={form.tipoCobro} onChange={(ev) => setForm({ ...form, tipoCobro: ev.target.value })}>

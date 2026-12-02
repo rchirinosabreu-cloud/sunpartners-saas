@@ -4,7 +4,7 @@ import Dialog from '../ui/Dialog';
 import { confirmDialog } from '../ui/ConfirmDialog';
 import { dinero, fechaCorta, hoyColombia } from './formato';
 import { leerArchivoExtracto } from './extracto';
-import { matchesSearch, toTitleCase } from '../../utils/formatters';
+import { matchesSearch } from '../../utils/formatters';
 
 const VISTAS = [['conciliar', 'Conciliar'], ['cargos', 'Cargos bancarios'], ['tablero', 'Tablero'], ['hechas', 'Conciliaciones hechas'], ['cargue', 'Control de cargue']];
 const firmado = (valor) => `${valor < 0 ? '−' : ''}${dinero(Math.abs(valor))}`;
@@ -194,7 +194,7 @@ const Conciliacion = ({ cuenta, onClose, onChanged }) => {
           {vista === 'conciliar' && (
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               <Columna titulo="Extracto sin conciliar" filas={datos.movimientos} marcados={movs} alternar={alternar(movs, setMovs)} texto={(m) => m.descripcion} vacio={datos.paso === 'cargar' ? 'Carga el extracto del banco para empezar.' : 'No queda nada pendiente del extracto.'} />
-              <Columna titulo="Documentos del sistema" filas={datos.documentos} marcados={docs} alternar={alternar(docs, setDocs)} texto={(d) => `${d.documento} · ${toTitleCase(d.tercero || '') || d.detalle || ''}`} vacio="Todos los documentos de esta cuenta están conciliados." />
+              <Columna titulo="Documentos del sistema" filas={datos.documentos} marcados={docs} alternar={alternar(docs, setDocs)} texto={(d) => `${d.documento} · ${(d.tercero || '') || d.detalle || ''}`} vacio="Todos los documentos de esta cuenta están conciliados." />
             </div>
           )}
 

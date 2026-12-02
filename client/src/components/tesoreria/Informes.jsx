@@ -4,7 +4,6 @@ import StatusBadge from '../ui/StatusBadge';
 import CierreMes from './CierreMes';
 import { informeSemanaCorreo } from './informeCorreo';
 import { dinero, fechaCorta, formatoSS } from './formato';
-import { toTitleCase } from '../../utils/formatters';
 
 const api = (url) => axios.get(`/api/tesoreria/${url}`, { withCredentials: true }).then((r) => r.data);
 const INFORMES = [['resultados', 'Estado de resultados'], ['salud', 'Salud contable'], ['rentabilidad', 'Rentabilidad por evento'], ['retiros', 'Retiros del dueño'], ['balance', 'Balance de prueba'], ['semana', 'Por pagar de la semana'], ['cierre', 'Cierre de mes']];
@@ -138,7 +137,7 @@ const Rentabilidad = ({ eventos }) => {
             {filas.length === 0 && <tr><td colSpan="8" className="ui-table-empty">Todavía no hay eventos con ingresos o costos registrados.</td></tr>}
             {filas.map((f) => (
               <tr key={f.id}>
-                <td className="ui-cell-strong">{formatoSS(f.consecutivo)}</td><td>{f.evento}</td><td>{toTitleCase(f.cliente)}</td><td className="ui-cell-muted">{toTitleCase(f.estado)}</td>
+                <td className="ui-cell-strong">{formatoSS(f.consecutivo)}</td><td>{f.evento}</td><td>{f.cliente}</td><td className="ui-cell-muted">{f.estado}</td>
                 <td className="ui-cell-num">{dinero(f.ingreso)}</td><td className="ui-cell-num">{dinero(f.costo)}</td><td className="ui-cell-num ui-cell-strong">{dinero(f.resultado)}</td>
                 <td className={`ui-cell-num ${f.margen === null || f.margen < 0 || f.margen >= 100 ? 'font-semibold text-brand-alert' : ''}`}>{f.margen === null ? 'Sin venta' : `${String(f.margen).replace('.', ',')} %`}</td>
               </tr>
@@ -166,7 +165,7 @@ const Retiros = () => {
             const llave = `${g.tipo}|${g.beneficiario}`;
             return [
               <tr key={llave} className="cursor-pointer" onClick={() => setAbierto(abierto === llave ? null : llave)}>
-                <td className="ui-cell-muted">{g.tipo}</td><td className="ui-cell-strong">{toTitleCase(g.beneficiario)}</td><td className="ui-cell-num">{g.movimientos.length}</td><td className="ui-cell-num ui-cell-strong">{dinero(g.total)}</td>
+                <td className="ui-cell-muted">{g.tipo}</td><td className="ui-cell-strong">{g.beneficiario}</td><td className="ui-cell-num">{g.movimientos.length}</td><td className="ui-cell-num ui-cell-strong">{dinero(g.total)}</td>
               </tr>,
               ...(abierto === llave ? g.movimientos.map((m, i) => (
                 <tr key={`${llave}-${i}`} className="bg-background-light">
@@ -255,7 +254,7 @@ const Semana = () => {
       {datos.bloques.map((b) => (
         <section key={b.terceroId} className="mb-5">
           <div className="mb-2 flex items-baseline justify-between">
-            <h4 className="font-semibold text-text-dark">{toTitleCase(b.nombre)}{b.arrastre > 0 && <span className="ml-2 text-xs font-normal text-text-muted">Arrastra {dinero(b.arrastre)} de semanas anteriores</span>}</h4>
+            <h4 className="font-semibold text-text-dark">{b.nombre}{b.arrastre > 0 && <span className="ml-2 text-xs font-normal text-text-muted">Arrastra {dinero(b.arrastre)} de semanas anteriores</span>}</h4>
             <span className="font-semibold tabular-nums">{dinero(b.saldo)}</span>
           </div>
           <div className="ui-table-wrap">

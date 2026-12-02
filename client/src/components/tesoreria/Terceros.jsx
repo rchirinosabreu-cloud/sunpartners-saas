@@ -5,7 +5,7 @@ import axios from 'axios';
 import Dialog from '../ui/Dialog';
 import StatusBadge from '../ui/StatusBadge';
 import { dinero } from './formato';
-import { matchesSearch, toTitleCase } from '../../utils/formatters';
+import { matchesSearch } from '../../utils/formatters';
 
 const PAPELES = [['esCliente', 'Cliente'], ['esProveedor', 'Proveedor'], ['esVendedor', 'Vendedor'], ['esComunidad', 'Comunidad']];
 const VACIO = { nit_id: '', razon_social: '', esCliente: false, esProveedor: true, esVendedor: false, esComunidad: false, comisionPct: '', telefono: '', email: '' };
@@ -31,7 +31,7 @@ export const FichaTercero = ({ tercero, onClose, onSaved, inicial = {} }) => {
     }
   };
   return (
-    <Dialog onClose={onClose} title={tercero ? toTitleCase(tercero.razon_social) : 'Nuevo tercero'} subtitle={tercero ? 'El nombre, el NIT y el contacto se corrigen en Clientes.' : 'Cliente, proveedor, vendedor o comunidad.'} icon="group" size="md"
+    <Dialog onClose={onClose} title={tercero ? tercero.razon_social : 'Nuevo tercero'} subtitle={tercero ? 'El nombre, el NIT y el contacto se corrigen en Clientes.' : 'Cliente, proveedor, vendedor o comunidad.'} icon="group" size="md"
       footer={(
         <>
           {error && <p className="mr-auto text-sm font-semibold text-brand-alert" role="alert">{error}</p>}
@@ -119,7 +119,7 @@ const Terceros = ({ terceros, busqueda, onExtracto, onChanged }) => {
             {filas.slice(0, 300).map((t) => (
               <tr key={t.id}>
                 <td className="ui-cell-muted">{t.nit_id || ''}</td>
-                <td className="ui-cell-strong"><button type="button" className="text-left hover:underline" onClick={() => onExtracto(t.id)}>{toTitleCase(t.razon_social)}</button></td>
+                <td className="ui-cell-strong"><button type="button" className="text-left hover:underline" onClick={() => onExtracto(t.id)}>{t.razon_social}</button></td>
                 <td>
                   <div className="flex flex-wrap gap-1.5">
                     {PAPELES.filter(([clave]) => t[clave]).map(([clave, etiqueta]) => <span key={clave} className="ui-badge ui-badge-info">{etiqueta}</span>)}

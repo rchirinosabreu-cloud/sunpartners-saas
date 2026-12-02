@@ -2,7 +2,6 @@ import { useState } from 'react';
 import axios from 'axios';
 import Dialog from '../ui/Dialog';
 import { hoyColombia } from './formato';
-import { toTitleCase } from '../../utils/formatters';
 
 // Una orden que nace en tesorería, para un evento que no pasó por una cotización.
 export const NuevaOrden = ({ terceros, onClose, onSaved }) => {
@@ -48,7 +47,7 @@ export const NuevaOrden = ({ terceros, onClose, onSaved }) => {
           <label className="ui-field-label">Cliente</label>
           <select className="ui-input" value={form.clienteId} onChange={(e) => set({ clienteId: e.target.value })} data-testid="tes-orden-cliente">
             <option value="">Elegir…</option>
-            {terceros.filter((t) => t.esCliente !== false).map((t) => <option key={t.id} value={t.id}>{toTitleCase(t.razon_social)}</option>)}
+            {terceros.filter((t) => t.esCliente !== false).map((t) => <option key={t.id} value={t.id}>{t.razon_social}</option>)}
           </select>
         </div>
         <div className="md:col-span-4">
@@ -59,7 +58,7 @@ export const NuevaOrden = ({ terceros, onClose, onSaved }) => {
           <label className="ui-field-label">Vendedor</label>
           <select className="ui-input" value={form.vendedorId} onChange={(e) => set({ vendedorId: e.target.value })}>
             <option value="">Sin vendedor</option>
-            {terceros.filter((t) => t.esVendedor).map((t) => <option key={t.id} value={t.id}>{toTitleCase(t.razon_social)}</option>)}
+            {terceros.filter((t) => t.esVendedor).map((t) => <option key={t.id} value={t.id}>{t.razon_social}</option>)}
           </select>
         </div>
         <div className="md:col-span-2">
@@ -102,7 +101,7 @@ export const AnularOrden = ({ orden, onClose, onDone }) => {
     <Dialog
       onClose={onClose}
       title={`${anular ? 'Anular' : 'Reactivar'} la orden ${orden.consecutivo}`}
-      subtitle={`${toTitleCase(orden.cliente)} · ${orden.evento}`}
+      subtitle={`${orden.cliente} · ${orden.evento}`}
       icon={anular ? 'block' : 'undo'}
       size="md"
       footer={(

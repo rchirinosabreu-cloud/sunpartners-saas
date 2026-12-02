@@ -1,6 +1,12 @@
 // Formatos compartidos por las pantallas de tesorería.
 const pesos = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 });
-export const dinero = (valor) => `$ ${pesos.format(Math.round(Number(valor) || 0))}`;
+const pesosConCentavos = new Intl.NumberFormat('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// Como formatCurrency de Qoda: los centavos solo se escriben cuando los hay, y el signo va antes del símbolo.
+export const dinero = (valor) => {
+  const n = Math.round((Number(valor) || 0) * 100) / 100;
+  const cifra = (Number.isInteger(n) ? pesos : pesosConCentavos).format(Math.abs(n));
+  return `${n < 0 ? '-' : ''}$ ${cifra}`;
+};
 export const fechaCorta = (valor) => {
   const [anio, mes, dia] = String(valor || '').slice(0, 10).split('-');
   return anio && mes && dia ? `${dia}/${mes}/${anio}` : '';

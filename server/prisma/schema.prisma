@@ -46,6 +46,10 @@ model Client {
   id                   String              @id @default(uuid())
   razon_social         String              @default("Sin Empresa")
   nit_id               String?             @unique
+  // Identificador del tercero en Qoda: cada tercero de allá es una ficha aquí, aunque repita nombre o NIT.
+  qodaId               String?             @unique
+  // NIT como lo tiene Qoda, cuando el NIT único ya lo ocupa otra ficha.
+  nitTesoreria         String?
   documentType         DocumentType        @default(NIT)
   isTaxExempt          Boolean             @default(false)
   responsable          String?

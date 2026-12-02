@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import axios from 'axios';
 import StatusBadge from '../ui/StatusBadge';
 import { dinero, fechaCorta, hoyColombia } from './formato';
-import { toTitleCase } from '../../utils/formatters';
 
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 const cifra = (valor) => (Math.abs(valor) < 0.5 ? '—' : new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 }).format(Math.round(valor)));
@@ -29,7 +28,7 @@ const Aging = ({ titulo, datos }) => (
         <thead><tr><th>Tercero</th><th className="ui-cell-num">0 a 30</th><th className="ui-cell-num">31 a 60</th><th className="ui-cell-num">Más de 60</th><th className="ui-cell-num">Total</th></tr></thead>
         <tbody>
           {datos.filas.length === 0 && <tr><td colSpan="5" className="ui-table-empty">Sin saldos al corte.</td></tr>}
-          {datos.filas.map((f) => <tr key={f.terceroId}><td>{toTitleCase(f.nombre)}</td><td className="ui-cell-num">{cifra(f.d30)}</td><td className="ui-cell-num">{cifra(f.d60)}</td><td className={`ui-cell-num ${f.mas > 0 ? 'text-brand-alert' : ''}`}>{cifra(f.mas)}</td><td className="ui-cell-num ui-cell-strong">{cifra(f.total)}</td></tr>)}
+          {datos.filas.map((f) => <tr key={f.terceroId}><td>{f.nombre}</td><td className="ui-cell-num">{cifra(f.d30)}</td><td className="ui-cell-num">{cifra(f.d60)}</td><td className={`ui-cell-num ${f.mas > 0 ? 'text-brand-alert' : ''}`}>{cifra(f.mas)}</td><td className="ui-cell-num ui-cell-strong">{cifra(f.total)}</td></tr>)}
           {datos.filas.length > 0 && <tr className="bg-background-light"><td className="ui-cell-strong">Total</td><td className="ui-cell-num ui-cell-strong">{cifra(datos.d30)}</td><td className="ui-cell-num ui-cell-strong">{cifra(datos.d60)}</td><td className="ui-cell-num ui-cell-strong">{cifra(datos.mas)}</td><td className="ui-cell-num ui-cell-strong">{cifra(datos.total)}</td></tr>}
         </tbody>
       </table>
@@ -129,7 +128,7 @@ const CierreMes = () => {
               </p>
               {d.autonomia.mesesIncompletos.length > 0 && (
                 <p className="mb-2 text-sm text-brand-alert">
-                  No entran al promedio por incompletos: {d.autonomia.mesesIncompletos.map((m) => `${nombreMes(m.mes)} (falta ${m.faltan.map((f) => toTitleCase(f.tercero || 'sin tercero')).join(', ')})`).join(' · ')}.
+                  No entran al promedio por incompletos: {d.autonomia.mesesIncompletos.map((m) => `${nombreMes(m.mes)} (falta ${m.faltan.map((f) => (f.tercero || 'sin tercero')).join(', ')})`).join(' · ')}.
                 </p>
               )}
               <div className="ui-table-wrap">
@@ -138,7 +137,7 @@ const CierreMes = () => {
                   <tbody>
                     {d.autonomia.fijos.map((f) => (
                       <tr key={`${f.tercero}-${f.cuenta}`}>
-                        <td className="ui-cell-strong">{toTitleCase(f.tercero || 'Sin tercero')}</td><td>{f.cuenta}</td>
+                        <td className="ui-cell-strong">{(f.tercero || 'Sin tercero')}</td><td>{f.cuenta}</td>
                         <td className="whitespace-nowrap">{nombreMes(f.desde)}{f.hasta ? ` a ${nombreMes(f.hasta)} (terminó)` : ''}</td>
                         <td>{f.presentes}</td><td className="ui-cell-muted">{f.faltantes.length ? f.faltantes.map(nombreMes).join(', ') : 'Ninguno'}</td>
                         <td className="ui-cell-num">{dinero(f.tipico)}</td>
@@ -180,7 +179,7 @@ const CierreMes = () => {
                   <thead><tr><th>Evento</th><th>Cliente</th><th className="ui-cell-num">Ingreso</th><th className="ui-cell-num">Costo</th><th className="ui-cell-num">Margen</th></tr></thead>
                   <tbody>
                     {d.eventos.length === 0 && <tr><td colSpan="5" className="ui-table-empty">Ningún evento con movimientos este mes.</td></tr>}
-                    {d.eventos.map((e) => <tr key={e.id}><td><span className="ui-cell-strong">{e.consecutivo}</span> {toTitleCase(e.evento)}{!e.cerrado && <span className="ml-2 text-xs text-brand-alert">sin cerrar</span>}</td><td className="ui-cell-muted">{toTitleCase(e.cliente)}</td><td className="ui-cell-num">{cifra(e.ingreso)}</td><td className="ui-cell-num">{cifra(e.costo)}</td><td className={`ui-cell-num ${e.margen !== null && e.margen < 0 ? 'text-brand-alert' : ''}`}>{pct(e.margen)}</td></tr>)}
+                    {d.eventos.map((e) => <tr key={e.id}><td><span className="ui-cell-strong">{e.consecutivo}</span> {e.evento}{!e.cerrado && <span className="ml-2 text-xs text-brand-alert">sin cerrar</span>}</td><td className="ui-cell-muted">{e.cliente}</td><td className="ui-cell-num">{cifra(e.ingreso)}</td><td className="ui-cell-num">{cifra(e.costo)}</td><td className={`ui-cell-num ${e.margen !== null && e.margen < 0 ? 'text-brand-alert' : ''}`}>{pct(e.margen)}</td></tr>)}
                   </tbody>
                 </table>
               </div>
@@ -192,7 +191,7 @@ const CierreMes = () => {
                   <thead><tr><th>Cliente</th><th className="ui-cell-num">Venta</th><th className="ui-cell-num">Parte</th></tr></thead>
                   <tbody>
                     {d.clientes.length === 0 && <tr><td colSpan="3" className="ui-table-empty">Sin ventas.</td></tr>}
-                    {d.clientes.map((c) => <tr key={c.cliente}><td>{toTitleCase(c.cliente)}</td><td className="ui-cell-num">{cifra(c.venta)}</td><td className="ui-cell-num">{pct(c.parte)}</td></tr>)}
+                    {d.clientes.map((c) => <tr key={c.cliente}><td>{c.cliente}</td><td className="ui-cell-num">{cifra(c.venta)}</td><td className="ui-cell-num">{pct(c.parte)}</td></tr>)}
                   </tbody>
                 </table>
               </div>

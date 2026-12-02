@@ -3,7 +3,6 @@ import axios from 'axios';
 import StatusBadge from '../ui/StatusBadge';
 import Dialog from '../ui/Dialog';
 import { dinero, fechaCorta } from './formato';
-import { toTitleCase } from '../../utils/formatters';
 
 const VISTAS = [['ciclo', 'Ciclo en curso'], ['solicitudes', 'Solicitudes de reembolso'], ['historial', 'Historial y hallazgos']];
 
@@ -121,7 +120,7 @@ const CajaMenor = ({ onDocumento, version }) => {
           )}
           {datos.porBeneficiario.length > 0 && (
             <div className="mb-4 flex flex-wrap gap-2">
-              {datos.porBeneficiario.map((b) => <span key={b.nombre} className="ui-badge ui-badge-off">{toTitleCase(b.nombre)} · {dinero(b.valor)}</span>)}
+              {datos.porBeneficiario.map((b) => <span key={b.nombre} className="ui-badge ui-badge-off">{b.nombre} · {dinero(b.valor)}</span>)}
             </div>
           )}
           <div className="ui-table-wrap">
@@ -131,7 +130,7 @@ const CajaMenor = ({ onDocumento, version }) => {
                 {datos.ciclo.length === 0 && <tr><td colSpan="5" className="ui-table-empty">No hay gastos nuevos desde el último corte.</td></tr>}
                 {datos.ciclo.map((m) => (
                   <tr key={m.docId}>
-                    <td className="whitespace-nowrap">{fechaCorta(m.fecha)}</td><td className="ui-cell-strong">{m.documento}</td><td>{toTitleCase(m.tercero || '')}</td><td className="ui-cell-muted">{m.detalle}</td>
+                    <td className="whitespace-nowrap">{fechaCorta(m.fecha)}</td><td className="ui-cell-strong">{m.documento}</td><td>{(m.tercero || '')}</td><td className="ui-cell-muted">{m.detalle}</td>
                     <td className={`ui-cell-num ${m.tipo === 'CE' && m.valor > datos.politica.topeGastoIndividual ? 'font-semibold text-brand-alert' : ''}`}>{dinero(m.valor)}</td>
                   </tr>
                 ))}
@@ -162,7 +161,7 @@ const CajaMenor = ({ onDocumento, version }) => {
               <div className="ui-table-wrap">
                 <table className="ui-table ui-table-dense">
                   <thead><tr><th>Fecha</th><th>Documento</th><th>Beneficiario</th><th>Detalle</th><th className="ui-cell-num">Valor</th></tr></thead>
-                  <tbody>{(s.gastos || []).map((g) => <tr key={g.docId}><td>{fechaCorta(g.fecha)}</td><td className="ui-cell-strong">{g.documento}</td><td>{toTitleCase(g.tercero || '')}</td><td className="ui-cell-muted">{g.detalle}</td><td className="ui-cell-num">{dinero(g.valor)}</td></tr>)}</tbody>
+                  <tbody>{(s.gastos || []).map((g) => <tr key={g.docId}><td>{fechaCorta(g.fecha)}</td><td className="ui-cell-strong">{g.documento}</td><td>{(g.tercero || '')}</td><td className="ui-cell-muted">{g.detalle}</td><td className="ui-cell-num">{dinero(g.valor)}</td></tr>)}</tbody>
                 </table>
               </div>
             </section>
@@ -213,7 +212,7 @@ const CajaMenor = ({ onDocumento, version }) => {
               <thead><tr><th>Fecha</th><th>Documento</th><th>Tercero / detalle</th><th className="ui-cell-num">Entra</th><th className="ui-cell-num">Sale</th></tr></thead>
               <tbody>
                 {datos.movimientos.length === 0 && <tr><td colSpan="5" className="ui-table-empty">El fondo no tiene movimientos desde su constitución.</td></tr>}
-                {datos.movimientos.map((m) => <tr key={m.docId}><td>{fechaCorta(m.fecha)}</td><td className="ui-cell-strong">{m.documento}</td><td>{toTitleCase(m.tercero || '') || m.detalle}</td><td className="ui-cell-num">{m.neto > 0 ? dinero(m.neto) : ''}</td><td className="ui-cell-num">{m.neto < 0 ? dinero(-m.neto) : ''}</td></tr>)}
+                {datos.movimientos.map((m) => <tr key={m.docId}><td>{fechaCorta(m.fecha)}</td><td className="ui-cell-strong">{m.documento}</td><td>{(m.tercero || '') || m.detalle}</td><td className="ui-cell-num">{m.neto > 0 ? dinero(m.neto) : ''}</td><td className="ui-cell-num">{m.neto < 0 ? dinero(-m.neto) : ''}</td></tr>)}
               </tbody>
             </table>
           </div>
