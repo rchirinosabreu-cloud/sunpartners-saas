@@ -710,6 +710,8 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     const doc = (cuerpo) => como(adminCookie, 'post', '/api/tesoreria/documentos').send({ fecha: '2026-04-01', terceroId: ambos.id, ...cuerpo });
     expect((await doc({ tipo: 'FV', quotationId: a.id, subtotal: 500, tipoCobro: 'R' })).status).toBe(201);
     expect((await doc({ tipo: 'FC', tipoImputacion: 'proyecto', quotationId: b.id, subtotal: 300, total: 300, detalle: 'Alquiler' })).status).toBe(201);
+    // Cada factura de compra toma su consecutivo propio, como en Qoda.
+    expect((await prisma.documentoContable.findFirst({ where: { tipo: 'FC', terceroId: ambos.id } })).consecutivoExterno).toMatch(/^FC-\d{5}$/);
     const ruta = `/api/tesoreria/cxc/${ambos.id}/cruce`;
     const antes = (await como(adminCookie, 'get', ruta)).body;
     expect(antes).toMatchObject({ totalCxC: 500, totalCxP: 300, cxc: [{ id: a.id, saldo: 500 }], cxp: [{ id: b.id, saldo: 300 }] });

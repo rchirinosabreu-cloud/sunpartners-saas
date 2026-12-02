@@ -226,7 +226,7 @@ const importarQoda = async (entrada, userId) => {
         anticipoRef: ref ? (doc.TipoImputacion === 'reembolsable' ? tercero.get(ref) : idNuevo.get(ref)) || null : null,
         cuentaCaja, cuentaDestino: doc.Tipo === 'TR' && entra.length === 1 ? entra[0] : null,
         anulado: doc.Estado === 'anulado' || porOrdenAnulada, motivoAnulacion: texto(doc.MotivoAnulacion, 300) || (porOrdenAnulada ? 'Orden anulada en Qoda' : null),
-        numeroExterno: texto(doc.Numero, 60), origen: ORIGEN, origenId: String(doc.ID), createdById: userId || null
+        numeroExterno: texto(doc.Numero, 60), consecutivoExterno: texto(doc.Consecutivo, 20), origen: ORIGEN, origenId: String(doc.ID), createdById: userId || null
       });
       for (const l of propias) {
         const cuenta = String(l.CuentaPUC);

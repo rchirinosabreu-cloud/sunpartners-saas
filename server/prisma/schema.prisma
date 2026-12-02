@@ -463,6 +463,8 @@ model DocumentoContable {
   motivoAnulacion String?
   // Número con que el documento figura en el papel o en la tesorería anterior.
   numeroExterno   String?
+  // Consecutivo de las facturas de compra (FC-00001…): se muestra cuando el documento no trae número.
+  consecutivoExterno String?
   // De dónde se trajo el documento y con qué identificador, para poder repetir la carga sin duplicar.
   origen          String?
   origenId        String?

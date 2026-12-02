@@ -32,20 +32,22 @@ const Cartera = ({ lado, datos: todos, onAbrir, onExtracto, onDocumento, deposit
   const cobrar = lado === 'cobrar';
   return (
     <>
-      {cobrar && (
-        <div className="mb-4 max-w-xs"><label className="ui-field-label">Tipo de cobro</label>
-          <select className="ui-input" data-testid="tes-cartera-cobro" value={cobro} onChange={(e) => { setFiltrados(null); setCobro(e.target.value); }}>
-            <option value="">Todos (factura + remisión)</option>
-            <option value="F">Facturado (F)</option>
-            <option value="R">Remisionado (R)</option>
-          </select></div>
-      )}
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Tarjeta titulo={cobrar ? 'Clientes con saldo' : 'Terceros con saldo'} valor={totales.terceros} />
         <Tarjeta titulo={cobrar ? 'Cartera 0–30 días' : 'CxP 0–30 días'} valor={dinero(totales.d30)} />
         <Tarjeta titulo={cobrar ? 'Cartera 31–60 días' : 'CxP 31–60 días'} valor={dinero(totales.d60)} />
         <Tarjeta titulo={cobrar ? 'Cartera 60+ días' : 'CxP 60+ días'} valor={dinero(totales.mas)} alerta={totales.mas > 0} />
         <Tarjeta titulo={cobrar ? 'Total cartera' : 'Total CxP'} valor={dinero(totales.total)} />
+      </div>
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h3 className="ui-section-title">{cobrar ? 'Cartera por Cobrar' : 'Cuentas por Pagar'}</h3>
+        {cobrar && (
+          <select className="ui-input max-w-xs" aria-label="Tipo de cobro" data-testid="tes-cartera-cobro" value={cobro} onChange={(e) => { setFiltrados(null); setCobro(e.target.value); }}>
+            <option value="">Todos (factura + remisión)</option>
+            <option value="F">Facturado (F)</option>
+            <option value="R">Remisionado (R)</option>
+          </select>
+        )}
       </div>
       <div className="ui-table-wrap">
         <table className="ui-table">

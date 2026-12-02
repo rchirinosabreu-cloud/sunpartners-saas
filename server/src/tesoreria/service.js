@@ -178,11 +178,14 @@ const crearDocumento = async (input, userId) => {
     try {
       return await prisma.$transaction(async (tx) => {
         const ultimo = await tx.documentoContable.aggregate({ where: { tipo }, _max: { numero: true } });
+        // Cada factura de compra toma el siguiente consecutivo FC-00001, como en Qoda.
+        const [fc] = tipo === 'FC' ? await tx.$queryRaw`SELECT COALESCE(MAX(SUBSTRING("consecutivoExterno" FROM 4)::int), 0) AS n FROM "DocumentoContable" WHERE "consecutivoExterno" ~ '^FC-[0-9]+$'` : [null];
         return tx.documentoContable.create({
           data: {
             ...documento,
             fecha: aFecha(documento.fecha),
             numero: (ultimo._max.numero || 0) + 1,
+            consecutivoExterno: fc ? `FC-${String(Number(fc.n) + 1).padStart(5, '0')}` : null,
             quotationId: quotation?.id || null,
             ordenRef,
             createdById: userId || null,

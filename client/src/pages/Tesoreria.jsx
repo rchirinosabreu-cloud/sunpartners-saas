@@ -227,7 +227,7 @@ const TIPOS_FILTRO = {
 
 // Columnas de documentos cuyo valor no es un campo directo.
 const DOC_ORDEN = {
-  numero: (d) => d.numeroExterno || numeroDocumento(d),
+  numero: (d) => d.numeroExterno || d.consecutivoExterno || '',
   evento: (d) => Number(d.quotation?.consecutivo) || 0,
   tercero: (d) => d.tercero?.razon_social || '',
   fecha: (d) => String(d.fecha || ''),
@@ -360,7 +360,7 @@ const Eventos = ({ datos, busqueda, verAnulados, onDetalle, onNueva, onAnular })
                 <td className="whitespace-nowrap">{fechaCorta(f.fechaEvento)}</td>
                 <td className="whitespace-nowrap ui-cell-muted">{fechaCorta(f.fechaSolicitud)}</td>
                 <td>{f.tipoCobro}</td>
-                <td className="ui-cell-muted">{f.vendedor}</td>
+                <td className="ui-cell-muted">{f.vendedor || '—'}</td>
                 <td className="ui-cell-num">
                   <div className="flex justify-end gap-1">
                     <button type="button" className="ui-icon-btn" title="Ver la orden" data-testid="tes-orden-ver" onClick={() => onDetalle(f.id)}><span className="material-symbols-outlined">visibility</span></button>
@@ -452,7 +452,7 @@ const Tesoreria = () => {
       && (filtros.estado ? (filtros.estado === 'anulado') === Boolean(d.anulado) : verAnulados || !d.anulado)
       && (!filtros.anio || String(d.fecha).slice(0, 4) === filtros.anio)
       && (!filtros.mes || String(d.fecha).slice(5, 7) === filtros.mes)
-      && (!busqueda || matchesSearch(`${numeroDocumento(d)} ${d.numeroExterno || ''} ${d.tercero?.razon_social || ''} ${d.detalle || ''} ${d.quotation?.nombre_evento || ''} ${d.quotation?.consecutivo || ''}`, busqueda))),
+      && (!busqueda || matchesSearch(`${numeroDocumento(d)} ${d.numeroExterno || ''} ${d.consecutivoExterno || ''} ${d.tercero?.razon_social || ''} ${d.detalle || ''} ${d.quotation?.nombre_evento || ''} ${d.quotation?.consecutivo || ''}`, busqueda))),
   [datos.documentos, datos.tipos, filtros, busqueda, verAnulados]);
   const anios = useMemo(() => [...new Set(datos.documentos.map((d) => String(d.fecha).slice(0, 4)))].sort().reverse(), [datos.documentos]);
   const paginas = Math.max(1, Math.ceil(documentos.length / POR_PAGINA));
@@ -514,7 +514,13 @@ const Tesoreria = () => {
               <div><label className="ui-field-label">Tipo</label>
                 <select className="ui-input min-w-44" value={filtros.tipo} onChange={(e) => setFiltros({ ...filtros, tipo: e.target.value })}>
                   <option value="">Todos los tipos</option>
-                  {Object.keys(datos.tipos).map((clave) => <option key={clave} value={clave}>{TIPOS_FILTRO[clave] || `${clave} — ${datos.tipos[clave]}`}</option>)}
+                  {[...Object.keys(TIPOS_FILTRO).filter((c) => datos.tipos[c]), ...Object.keys(datos.tipos).filter((c) => !TIPOS_FILTRO[c])].map((clave) => <option key={clave} value={clave}>{TIPOS_FILTRO[clave] || `${clave} — ${datos.tipos[clave]}`}</option>)}
+                </select></div>
+              <div><label className="ui-field-label">Estado</label>
+                <select className="ui-input" value={filtros.estado} onChange={(e) => setFiltros({ ...filtros, estado: e.target.value })} data-testid="tes-doc-estado">
+                  <option value="">Todos</option>
+                  <option value="vigente">Vigente</option>
+                  <option value="anulado">Anulado</option>
                 </select></div>
               <div><label className="ui-field-label">Año</label>
                 <select className="ui-input" value={filtros.anio} onChange={(e) => setFiltros({ ...filtros, anio: e.target.value })}>
@@ -526,12 +532,6 @@ const Tesoreria = () => {
                   <option value="">Todos los meses</option>
                   {MESES.map((m, i) => <option key={m} value={String(i + 1).padStart(2, '0')}>{m}</option>)}
                 </select></div>
-              <div><label className="ui-field-label">Estado</label>
-                <select className="ui-input" value={filtros.estado} onChange={(e) => setFiltros({ ...filtros, estado: e.target.value })} data-testid="tes-doc-estado">
-                  <option value="">Todos</option>
-                  <option value="vigente">Vigente</option>
-                  <option value="anulado">Anulado</option>
-                </select></div>
             </div>
             <div className="ui-table-wrap">
               <table className="ui-table">
@@ -542,7 +542,7 @@ const Tesoreria = () => {
                   {visibles.map((d) => (
                     <tr key={d.id} className="cursor-pointer" onClick={() => abrir(d)}>
                       <td><span className="ui-badge ui-badge-info" title={d.nombreTipo}>{d.tipo === 'FV' && d.iva === 0 && d.quotation ? 'R' : d.tipo}</span></td>
-                      <td className="ui-cell-strong whitespace-nowrap">{d.numeroExterno || numeroDocumento(d)}{d.numeroExterno && <span className="block text-xs font-normal text-text-muted">{numeroDocumento(d)}</span>}</td>
+                      <td className="ui-cell-strong whitespace-nowrap">{d.numeroExterno || d.consecutivoExterno || '—'}</td>
                       <td>{formatoSS(d.quotation ? d.quotation.consecutivo : d.ordenRef)}</td>
                       <td>{(d.tercero?.razon_social || '')}</td>
                       <td className="whitespace-nowrap">{fechaCorta(d.fecha)}</td>
