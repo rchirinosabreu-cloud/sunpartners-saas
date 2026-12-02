@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import jsPDF from 'jspdf';
-import { generateQuotationPDF, generatePlannerPDF } from '../src/utils/pdfGenerator';
+import { generateQuotationPDF, generatePlannerPDF, LOGO_PROPORCION } from '../src/utils/pdfGenerator';
 import { pdfQuotation } from './fixtures/pdfQuotation';
 
 const captured = vi.hoisted(() => ({ documents: [] }));
@@ -49,6 +49,12 @@ describe('PDF download size with the real corporate logo', () => {
       writeFileSync(resolve(process.env.PDF_EVIDENCE_DIR, `${name}.pdf`), output);
     }
     expect(addImage).toHaveBeenCalledTimes(1);
+    // El logo se dibuja con la proporción real del archivo: ancho y alto del PNG leídos de su cabecera.
+    const vista = new DataView(logo.buffer, logo.byteOffset);
+    const real = vista.getUint32(16) / vista.getUint32(20);
+    const [, , , ancho, alto] = addImage.mock.calls[0].slice(1);
+    expect(LOGO_PROPORCION).toBeCloseTo(real, 2);
+    expect(ancho / alto).toBeCloseTo(real, 2);
     expect(Object.keys(doc.internal.collections.addImage_images)).toHaveLength(1);
     expect(doc.save).toHaveBeenCalledOnce();
     expect(output.subarray(0, 5).toString()).toBe('%PDF-');
