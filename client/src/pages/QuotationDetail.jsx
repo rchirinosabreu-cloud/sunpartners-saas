@@ -19,6 +19,7 @@ import { can } from '../lib/permissions';
 import { generateQuotationPDF } from '../utils/pdfGenerator';
 import { calculateLineTotal, calculateTotals } from '../utils/quotationUtils';
 import Modal from '../components/ui/Modal';
+import FinanzasCotizacion from '../components/tesoreria/FinanzasCotizacion';
 
 const QuotationDetail = () => {
   const { user } = useAuth();
@@ -503,6 +504,8 @@ const QuotationDetail = () => {
                   </div>
                 </div>
               </div>
+
+              {can(user, 'tesoreria') && <FinanzasCotizacion quotationId={quotation.id} />}
 
               <div className="bg-white border border-zinc-200 rounded p-6">
                 <h3 className="text-xs font-semibold  tracking-widest text-zinc-500 mb-6 flex items-center gap-2">
