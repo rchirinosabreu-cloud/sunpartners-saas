@@ -100,7 +100,10 @@ const CierreMes = () => {
                   </tbody>
                 </table>
               </div>
-              <p className="mt-2 text-xs text-text-muted">Dentro del disponible hay impuesto registrado que no ha salido de estas cuentas: IVA {dinero(d.disponible.impuestos.iva)} y retención {dinero(d.disponible.impuestos.retencion)}. Apartarlo o no es decisión de gerencia.</p>
+              <p className="mt-2 text-xs text-text-muted">
+                Dentro del disponible hay impuesto recaudado que no ha salido de estas cuentas: IVA {dinero(d.disponible.impuestos.iva)} y retención {dinero(d.disponible.impuestos.retencion)}.
+                {i.autonomiaSiApartaImpuesto !== null && ` Si se aparta, la autonomía queda en ${enMeses(i.autonomiaSiApartaImpuesto)} meses.`} Apartarlo o no es decisión de gerencia.
+              </p>
             </div>
             <div>
               <h3 className="mb-2 font-semibold text-text-dark">Conciliación bancaria al corte</h3>

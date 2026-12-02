@@ -8,7 +8,7 @@ const { TesoreriaError } = require('./errores');
 const { cartera } = require('./service');
 const { estadoResultados, cuentasEnNegativo, salud } = require('./informes');
 const cajaMenor = require('./cajaMenor');
-const { autonomia } = require('./autonomia');
+const { autonomia, impuestoRecaudadoAl } = require('./autonomia');
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const ESTADOS_VIVOS = ['APROBADA', 'EJECUCION', 'CONFIRMED', 'ACCEPTED_PENDING_OC'];
@@ -88,7 +88,7 @@ const cierreMes = async (mesTexto) => {
   ]);
   const disponible = redondear(cajaNegocio + custodia + garantias + porPagar);
   // Salida fija aprendida de la historia y autonomía de caja al corte.
-  const aut = await autonomia({ corte: dia(corte), disponible });
+  const [aut, impuesto] = await Promise.all([autonomia({ corte: dia(corte), disponible }), impuestoRecaudadoAl(dia(corte), codigosNegocio)]);
   const salidaFija = aut.salidaFija;
 
   // ── Eventos del mes ──
@@ -132,9 +132,9 @@ const cierreMes = async (mesTexto) => {
       utilidadBruta: fila('= Utilidad bruta')[0], margenBruto: fila('Margen bruto')[0],
       resultado: fila('= Resultado del ejercicio')[0], resultadoFiscal: fila('= Resultado del ejercicio')[1],
       porCobrar, porPagar: redondear(-porPagar),
-      disponible, salidaFija, autonomia: aut.autonomia, autonomiaRequerida: aut.requerida, diasCartera: aut.diasCartera
+      disponible, salidaFija, autonomia: aut.autonomia, autonomiaSiApartaImpuesto: salidaFija ? Math.round(((disponible - impuesto.total) / salidaFija) * 10) / 10 : null, autonomiaRequerida: aut.requerida, diasCartera: aut.diasCartera
     },
-    disponible: { caja: cajaNegocio, custodia: redondear(-custodia), garantias: redondear(-garantias), porPagar: redondear(-porPagar), disponible, impuestos: { iva: redondear(-ivaPorPagar), retencion: redondear(-retencion) } },
+    disponible: { caja: cajaNegocio, custodia: redondear(-custodia), garantias: redondear(-garantias), porPagar: redondear(-porPagar), disponible, impuestos: { iva: impuesto.iva, retencion: impuesto.retenciones, total: impuesto.total, ivaFacturado: redondear(-ivaPorPagar) } },
     autonomia: aut,
     resultados: { periodos: resultados.periodos, filas: resultados.filas },
     cobrar: resumenAging(cobrar), pagar: resumenAging(pagar),

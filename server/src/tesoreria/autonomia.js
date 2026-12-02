@@ -95,6 +95,55 @@ const salidaFijaMensual = (aprendido) => {
   };
 };
 
+// Impuesto recaudado que no ha salido de las cuentas del negocio. No es el saldo de la cuenta de IVA: ese incluye
+// IVA facturado y todavía sin cobrar, que no está en ninguna cuenta.
+// documentos: { tipo, orden, iva, total } · lineas: { tipo (del documento), orden, cuenta, debito, credito }
+const impuestoRecaudado = (documentos, lineas, cuentasNegocio) => {
+  const negocio = new Set(cuentasNegocio);
+  const porOrden = new Map();
+  for (const d of documentos) {
+    if (!d.orden || (d.tipo !== 'FV' && d.tipo !== 'NC')) continue;
+    const o = porOrden.get(d.orden) || { iva: 0, total: 0, cobrado: 0 };
+    const signo = d.tipo === 'NC' ? -1 : 1;
+    o.iva += signo * (d.iva || 0); o.total += signo * (d.total || 0);
+    porOrden.set(d.orden, o);
+  }
+  let pagosIva = 0; let retenciones = 0;
+  for (const l of lineas) {
+    const neto = (l.debito || 0) - (l.credito || 0);
+    if (l.tipo === 'CI' && negocio.has(l.cuenta) && l.orden && porOrden.has(l.orden)) porOrden.get(l.orden).cobrado += neto;
+    if (l.tipo === 'OT' && l.cuenta === '2408') pagosIva += neto;
+    if (l.cuenta === '2365') retenciones -= neto;
+  }
+  let ivaRecaudado = 0;
+  for (const o of porOrden.values()) {
+    if (o.iva <= 0.01 || o.total <= 0.01 || o.cobrado <= 0.01) continue;
+    ivaRecaudado += o.iva * Math.min(1, o.cobrado / o.total);
+  }
+  const iva = Math.max(0, redondear(ivaRecaudado - pagosIva));
+  const retenido = redondear(Math.max(0, retenciones));
+  return { iva, ivaRecaudado: redondear(ivaRecaudado), pagosIva: redondear(pagosIva), retenciones: retenido, total: redondear(iva + retenido) };
+};
+
+// Lo mismo, leyendo de la base hasta una fecha de corte.
+const impuestoRecaudadoAl = async (corte, cuentasNegocio) => {
+  const prisma = require('../db');
+  const hasta = new Date(`${corte}T00:00:00Z`);
+  const orden = (x) => x.quotationId || x.ordenRef || null;
+  const [documentos, lineas] = await Promise.all([
+    prisma.documentoContable.findMany({ where: { anulado: false, tipo: { in: ['FV', 'NC'] }, fecha: { lte: hasta } }, select: { tipo: true, quotationId: true, ordenRef: true, iva: true, total: true } }),
+    prisma.lineaAsiento.findMany({
+      where: { fecha: { lte: hasta }, documento: { anulado: false }, OR: [{ cuenta: { in: ['2408', '2365'] } }, { cuenta: { in: cuentasNegocio }, documento: { anulado: false, tipo: 'CI' } }] },
+      select: { cuenta: true, debito: true, credito: true, documento: { select: { tipo: true, quotationId: true, ordenRef: true } } }
+    })
+  ]);
+  return impuestoRecaudado(
+    documentos.map((d) => ({ tipo: d.tipo, orden: orden(d), iva: d.iva, total: d.total })),
+    lineas.map((l) => ({ tipo: l.documento.tipo, orden: orden(l.documento), cuenta: l.cuenta, debito: l.debito, credito: l.credito })),
+    cuentasNegocio
+  );
+};
+
 const hoyColombia = () => new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10);
 
 // Lee los asientos y arma la autonomía a una fecha de corte (por defecto, hoy).
@@ -153,4 +202,4 @@ const autonomia = async ({ corte = null, disponible = null, hoy = hoyColombia() 
   };
 };
 
-module.exports = { aprenderGastosFijos, salidaFijaMensual, autonomia };
+module.exports = { aprenderGastosFijos, salidaFijaMensual, autonomia, impuestoRecaudado, impuestoRecaudadoAl };
