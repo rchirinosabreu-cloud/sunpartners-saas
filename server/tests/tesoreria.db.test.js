@@ -734,7 +734,11 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
 
   it('cuentas por pagar de un proveedor: paga dos órdenes con un solo egreso ligado a cada factura', async () => {
     const proveedor = await prisma.client.create({ data: { razon_social: `Proveedor CxP ${stamp}`, esProveedor: true } });
-    const ordenes = await prisma.quotation.findMany({ where: { consecutivo: { not: null } }, take: 2, select: { id: true } });
+    // Órdenes propias de esta corrida y vigentes: otras pruebas crean y anulan órdenes al mismo tiempo en la misma base.
+    const ordenes = await prisma.quotation.findMany({
+      where: { consecutivo: { not: null }, tesoreriaAnulada: false, tesoreriaCerrada: false, nombre_evento: { contains: stamp } },
+      orderBy: { consecutivo: 'asc' }, take: 2, select: { id: true }
+    });
     expect(ordenes).toHaveLength(2);
     const facturas = [];
     for (const [i, o] of ordenes.entries()) {
