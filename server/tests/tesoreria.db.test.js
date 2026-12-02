@@ -200,7 +200,16 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
 
     const salud = (await como(adminCookie, 'get', '/api/tesoreria/informes/salud')).body;
     expect(salud.cuadra).toBe(true);
-    expect(salud.hallazgos.filter((h) => h.gravedad === 'alta')).toEqual([]);
+    expect(salud.hallazgos.filter((h) => h.gravedad === 'alta' && h.control !== 'negativo')).toEqual([]);
+    // Catorce controles con su semáforo, como en la tesorería anterior.
+    expect(salud.controles).toHaveLength(14);
+    expect(salud.controles.find((c) => c.id === 'cuadre')).toMatchObject({ color: 'verde', casos: 0 });
+    // Pagarle a un proveedor sin factura deja su cuenta por pagar al revés.
+    const alReves = await prisma.client.create({ data: { razon_social: `Al revés ${stamp}` } });
+    await como(adminCookie, 'post', '/api/tesoreria/documentos').send({ tipo: 'CE', fecha: '2026-12-05', terceroId: alReves.id, total: 5000, cuentaCaja: banco, tipoImputacion: 'proveedor' });
+    const despues = (await como(adminCookie, 'get', '/api/tesoreria/informes/salud')).body;
+    expect(despues.controles.find((c) => c.id === 'naturaleza')).toMatchObject({ color: 'ambar' });
+    expect(despues.hallazgos.find((h) => h.control === 'naturaleza' && h.detalle.includes(`Al revés ${stamp}`)).detalle).toMatch(/cuenta por pagar en débito/);
   });
 
   it('caja menor: fondo, gastos del ciclo, tope, solicitud de reembolso y reposición', async () => {

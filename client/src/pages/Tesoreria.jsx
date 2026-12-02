@@ -526,7 +526,7 @@ const Tesoreria = () => {
   const [pestana, setPestana] = useState('eventos');
   const [datos, setDatos] = useState({ documentos: [], cuentas: [], terceros: [], ordenes: [], tipos: {}, resumen: null, cobrar: null, pagar: null, eventos: null, depositos: [] });
   const [cargando, setCargando] = useState(true);
-  const [filtros, setFiltros] = useState({ tipo: '', anio: '', mes: '', anulados: false });
+  const [filtros, setFiltros] = useState({ tipo: '', anio: '', mes: '', estado: '' });
   const [busqueda, setBusqueda] = useState('');
   const [pagina, setPagina] = useState(1);
   const [nuevo, setNuevo] = useState(null);
@@ -542,11 +542,11 @@ const Tesoreria = () => {
 
   const cargar = useCallback(async () => {
     const [documentos, cuentas, terceros, ordenes, tipos, resumen, cobrar, pagar, eventos, depositos] = await Promise.all([
-      api(`documentos?anulados=${filtros.anulados ? 'si' : 'no'}`), api('cuentas'), api('terceros'), api('ordenes'), api('tipos'), api('resumen'), api('cartera/cobrar'), api('cartera/pagar'), api('eventos'), api('depositos')
+      api('documentos?anulados=si'), api('cuentas'), api('terceros'), api('ordenes'), api('tipos'), api('resumen'), api('cartera/cobrar'), api('cartera/pagar'), api('eventos'), api('depositos')
     ]);
     setDatos({ documentos, cuentas, terceros, ordenes, tipos: tipos.tipos, resumen, cobrar, pagar, eventos, depositos });
     setCargando(false);
-  }, [filtros.anulados]);
+  }, []);
   useEffect(() => { cargar().catch(() => setCargando(false)); }, [cargar]);
 
   // La lista viene sin asientos para que cargue rápido; se piden al abrir el documento.
@@ -555,6 +555,7 @@ const Tesoreria = () => {
   const documentos = useMemo(() => datos.documentos
     .map((d) => ({ ...d, nombreTipo: datos.tipos[d.tipo] || d.tipo }))
     .filter((d) => (!filtros.tipo || d.tipo === filtros.tipo)
+      && (!filtros.estado || (filtros.estado === 'anulado') === Boolean(d.anulado))
       && (!filtros.anio || String(d.fecha).slice(0, 4) === filtros.anio)
       && (!filtros.mes || String(d.fecha).slice(5, 7) === filtros.mes)
       && (!busqueda || matchesSearch(`${numeroDocumento(d)} ${d.numeroExterno || ''} ${d.tercero?.razon_social || ''} ${d.detalle || ''} ${d.quotation?.nombre_evento || ''} ${d.quotation?.consecutivo || ''}`, busqueda))),
@@ -625,10 +626,12 @@ const Tesoreria = () => {
                   <option value="">Todos</option>
                   {MESES.map((m, i) => <option key={m} value={String(i + 1).padStart(2, '0')}>{m}</option>)}
                 </select></div>
-              <label className="ml-auto flex h-10 items-center gap-2 text-sm text-text-muted">
-                <input type="checkbox" checked={filtros.anulados} onChange={(e) => setFiltros({ ...filtros, anulados: e.target.checked })} />
-                Ver anulados
-              </label>
+              <div><label className="ui-field-label">Estado</label>
+                <select className="ui-input" value={filtros.estado} onChange={(e) => setFiltros({ ...filtros, estado: e.target.value })} data-testid="tes-doc-estado">
+                  <option value="">Todos</option>
+                  <option value="vigente">Vigente</option>
+                  <option value="anulado">Anulado</option>
+                </select></div>
             </div>
             <div className="ui-table-wrap">
               <table className="ui-table">

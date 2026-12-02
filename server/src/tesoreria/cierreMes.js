@@ -109,7 +109,7 @@ const cierreMes = async (mesTexto) => {
 
   // ── Condiciones de cierre ──
   const negativosAlCorte = negativos.tramos.filter((t) => t.desde <= dia(corte) && (t.abierto || t.hasta >= dia(inicio)));
-  const graves = auditoria.hallazgos.filter((h) => h.gravedad === 'alta').length;
+  const graves = auditoria.hallazgos.filter((h) => h.gravedad === 'alta' && h.control !== 'negativo').length;
   const bancosPendientes = conciliacion.filter((b) => !b.alDia);
   const condicion = (clave2, titulo, ok, detalle, destino) => ({ clave: clave2, titulo, ok, detalle, destino });
   const condiciones = [

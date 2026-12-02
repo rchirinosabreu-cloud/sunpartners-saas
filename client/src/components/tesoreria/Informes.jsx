@@ -53,25 +53,60 @@ const Resultados = () => {
   );
 };
 
+const TONO_CONTROL = { verde: 'ok', ambar: 'warn', rojo: 'bad' };
+
 const Salud = () => {
   const [datos, setDatos] = useState(null);
+  const [control, setControl] = useState('');
   useEffect(() => { api('informes/salud').then(setDatos); }, []);
   if (!datos) return <p className="ui-table-empty">Revisando los asientos…</p>;
+  const controles = datos.controles || [];
+  const rojos = controles.filter((c) => c.color === 'rojo');
+  const ambar = controles.filter((c) => c.color === 'ambar');
+  const titulo = rojos.length ? `Hay ${rojos.length} control(es) en rojo: alguna cifra puede estar mal.`
+    : ambar.length ? `Las cifras son confiables, pero hay ${ambar.length} control(es) en ámbar que ensucian la base o anuncian un error.`
+      : 'Todos los controles están en verde: la contabilidad está limpia.';
+  const hallazgos = datos.hallazgos.filter((h) => !control || h.control === control);
   return (
     <>
-      <div className={`ui-card mb-4 flex items-center gap-3 p-4 ${datos.cuadra ? '' : 'border-brand-alert'}`}>
-        <span className={`material-symbols-outlined ${datos.cuadra ? 'text-primary' : 'text-brand-alert'}`}>{datos.cuadra ? 'verified' : 'error'}</span>
+      <div className={`ui-card mb-4 flex items-center gap-3 p-4 ${rojos.length ? 'border-brand-alert' : ''}`}>
+        <span className={`material-symbols-outlined ${rojos.length ? 'text-brand-alert' : 'text-primary'}`}>{rojos.length ? 'error' : ambar.length ? 'info' : 'verified'}</span>
         <div>
-          <p className="font-semibold text-text-dark">{datos.cuadra ? 'La contabilidad cuadra' : 'La contabilidad no cuadra'}</p>
-          <p className="text-sm text-text-muted">{datos.documentos} documentos · débitos {dinero(datos.debitos)} · créditos {dinero(datos.creditos)}</p>
+          <p className="font-semibold text-text-dark">{titulo}</p>
+          <p className="text-sm text-text-muted">{controles.length} controles sobre {datos.documentos} documentos vigentes · débitos {dinero(datos.debitos)} · créditos {dinero(datos.creditos)}. Revísalo a diario: un error de hoy se corrige fácil; uno de hace tres meses, no.</p>
         </div>
       </div>
+      <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3" data-testid="tes-salud-controles">
+        {controles.map((c) => (
+          <button key={c.id} type="button" title={c.motivo} onClick={() => setControl(control === c.id ? '' : c.id)}
+            className={`ui-card flex items-start gap-3 p-3 text-left ${control === c.id ? 'border-primary' : ''}`}>
+            <StatusBadge tone={TONO_CONTROL[c.color]}>{c.color === 'verde' ? 'OK' : c.casos}</StatusBadge>
+            <span>
+              <span className="block text-sm font-semibold text-text-dark">{c.nombre}</span>
+              <span className="block text-xs text-text-muted">{c.casos ? `${c.casos} caso(s) · gravedad ${c.gravedad}` : c.impedido ? 'La plataforma lo impide' : 'Sin casos'}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+      {[...rojos, ...ambar].length > 0 && (
+        <div className="ui-card mb-4 p-4">
+          <h3 className="mb-2 font-semibold text-text-dark">Acciones urgentes</h3>
+          <ul className="space-y-2">
+            {[...rojos, ...ambar].map((c) => (
+              <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 text-sm">
+                <span className="min-w-0 flex-1"><b className="text-text-dark">{c.nombre}: {c.casos} caso(s).</b> <span className="text-text-muted">{c.motivo}</span></span>
+                <button type="button" className="ui-btn ui-btn-secondary" onClick={() => setControl(c.id)}>Ver {c.casos === 1 ? 'el caso' : `los ${c.casos}`}</button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="ui-table-wrap">
         <table className="ui-table">
           <thead><tr><th>Gravedad</th><th>Hallazgo</th><th>Documento</th><th>Fecha</th><th>Detalle</th></tr></thead>
           <tbody>
-            {datos.hallazgos.length === 0 && <tr><td colSpan="5" className="ui-table-empty">Sin hallazgos estructurales. Es el estado normal: no falta nada por hacer.</td></tr>}
-            {datos.hallazgos.map((h, i) => (
+            {hallazgos.length === 0 && <tr><td colSpan="5" className="ui-table-empty">{control ? 'Este control no tiene casos.' : 'Sin hallazgos estructurales. Es el estado normal: no falta nada por hacer.'}</td></tr>}
+            {hallazgos.map((h, i) => (
               <tr key={i}>
                 <td><StatusBadge tone={GRAVEDAD[h.gravedad]}>{h.gravedad.toUpperCase()}</StatusBadge></td>
                 <td className="ui-cell-strong">{h.tipo}</td><td>{h.documento}</td><td>{fechaCorta(h.fecha)}</td><td className="ui-cell-muted">{h.detalle}</td>
