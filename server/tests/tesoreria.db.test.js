@@ -283,18 +283,43 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     expect(a.hallazgos.map((h) => h.clave)).toEqual([`tope:${grande.id}`]);
     expect(a.avisos.join(' ')).toMatch(/75 %/);
 
-    expect((await como(adminCookie, 'post', '/api/tesoreria/caja-menor/aclaraciones').send({ clave: `tope:${grande.id}`, texto: 'Compra urgente autorizada' })).status).toBe(201);
-    expect((await como(adminCookie, 'post', '/api/tesoreria/caja-menor/aclaraciones').send({ clave: 'inventada', texto: 'x' })).status).toBe(404);
-    const solicitud = await como(adminCookie, 'post', '/api/tesoreria/caja-menor/solicitudes');
-    expect(solicitud.status).toBe(201);
-    expect(solicitud.body.total).toBe(750);
-    expect((await como(adminCookie, 'post', '/api/tesoreria/caja-menor/solicitudes')).status).toBe(400);
+    // Aclarar pide la nota y quién aclara; un hallazgo puede tener varias aclaraciones.
+    const aclarar = (cuerpo) => como(adminCookie, 'post', '/api/tesoreria/caja-menor/aclaraciones').send(cuerpo);
+    expect((await aclarar({ clave: `tope:${grande.id}`, nota: 'Compra urgente autorizada' })).status).toBe(400);
+    expect((await aclarar({ clave: `tope:${grande.id}`, nota: 'Compra urgente autorizada', responsable: 'Tesorería' })).status).toBe(201);
+    expect((await aclarar({ clave: 'inventada', nota: 'x', responsable: 'y' })).status).toBe(404);
 
-    const hoy = new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10);
-    await post({ tipo: 'TR', fecha: hoy > '2026-12-11' ? hoy : '2026-12-11', total: 750, cuentaCaja: banco, cuentaDestino: fondo });
+    // La solicitud lleva el arqueo: saldo declarado, responsable y, si hay diferencia, la explicación.
+    const pedir = (cuerpo) => como(adminCookie, 'post', '/api/tesoreria/caja-menor/solicitudes').send(cuerpo);
+    expect((await pedir({})).body.error).toMatch(/saldo que muestra Nequi/);
+    expect((await pedir({ saldoDeclarado: 250 })).body.error).toMatch(/quién responde/);
+    expect((await pedir({ saldoDeclarado: 200, responsable: 'Tesorería' })).body.error).toMatch(/numeral 9/);
+    const anulada = await pedir({ saldoDeclarado: 250, responsable: 'Tesorería' });
+    expect(anulada.status).toBe(201);
+    expect((await pedir({ saldoDeclarado: 250, responsable: 'Tesorería' })).status).toBe(400);
+    // Anularla devuelve los egresos a pendientes.
+    expect((await como(adminCookie, 'post', `/api/tesoreria/caja-menor/solicitudes/${anulada.body.id}/anular`)).status).toBe(201);
+    const solicitud = await pedir({ saldoDeclarado: 250, responsable: 'Tesorería' });
+    expect(solicitud.body.total).toBe(750);
+
     a = (await como(adminCookie, 'get', '/api/tesoreria/caja-menor')).body;
-    expect(a).toMatchObject({ billetera: 1000, pendienteReembolso: 0, sinAclarar: 0 });
-    expect(a.solicitudes[0]).toMatchObject({ estado: 'REEMBOLSADA', total: 750 });
+    expect(a).toMatchObject({ pendienteValor: 0, enSolicitudValor: 750, sinAclarar: 0, siguienteNumero: `CM-${String(solicitud.body.numero + 1).padStart(3, '0')}` });
+    expect(a.hallazgos[0]).toMatchObject({ n: 1, aclarado: true, aclaraciones: [{ nota: 'Compra urgente autorizada', responsable: 'Tesorería' }] });
+    expect(a.hallazgos[0].texto).toMatch(/numeral 6/);
+
+    // El traslado no se empareja solo: hay que enlazarlo a la solicitud.
+    const hoy = new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10);
+    const traslado = (await post({ tipo: 'TR', fecha: hoy > '2026-12-11' ? hoy : '2026-12-11', total: 750, cuentaCaja: banco, cuentaDestino: fondo })).body;
+    a = (await como(adminCookie, 'get', '/api/tesoreria/caja-menor')).body;
+    const pendiente = a.solicitudes.find((x) => x.id === solicitud.body.id);
+    expect(pendiente).toMatchObject({ estado: 'preparada', valor: 750, nEgresos: 2 });
+    expect(pendiente.candidatos.map((c) => c.docId)).toEqual([traslado.id]);
+    expect((await como(adminCookie, 'post', `/api/tesoreria/caja-menor/solicitudes/${solicitud.body.id}/enlazar`).send({ trasladoId: 'otro' })).status).toBe(400);
+    expect((await como(adminCookie, 'post', `/api/tesoreria/caja-menor/solicitudes/${solicitud.body.id}/enlazar`).send({ trasladoId: traslado.id })).status).toBe(201);
+    a = (await como(adminCookie, 'get', '/api/tesoreria/caja-menor')).body;
+    expect(a).toMatchObject({ billetera: 1000, pendienteReembolso: 0, diferencia: 0 });
+    expect(a.solicitudes.find((x) => x.id === solicitud.body.id)).toMatchObject({ estado: 'trasladada', traslado: { monto: 750 } });
+    expect(a.reembolsos[0]).toMatchObject({ origen: 'solicitud', cubierto: 750, diferencia: 0 });
   });
 
   it('un bono de un evento se redime en otro, y un pago en lote crea un egreso por evento', async () => {

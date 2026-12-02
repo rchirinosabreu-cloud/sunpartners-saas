@@ -229,8 +229,7 @@ const importarQoda = async (entrada, userId) => {
       const nota = texto(h.Nota, 2000);
       if (!nota || !idNuevo.has(String(docQoda))) continue;
       const clave = `${regla}:${idNuevo.get(String(docQoda))}`;
-      const constancia = texto(h.Responsable, 120) ? `${nota} (${texto(h.Responsable, 120)})` : nota;
-      await tx.aclaracionCajaMenor.upsert({ where: { clave }, create: { clave, texto: constancia, createdById: userId || null }, update: { texto: constancia } });
+      await tx.aclaracionCajaMenor.create({ data: { clave, texto: nota, responsable: texto(h.Responsable, 120) || null, fecha: diaDe(h.Fecha), createdById: userId || null } });
       aclaraciones += 1;
     }
 

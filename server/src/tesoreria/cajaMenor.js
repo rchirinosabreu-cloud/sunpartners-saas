@@ -29,7 +29,7 @@ const movimientosDelFondo = async (cuenta) => {
   const lineas = await prisma.lineaAsiento.findMany({
     where: { cuenta: cuenta.codigo, documento: { anulado: false, fecha: { gte: new Date(`${p.fechaConstitucion}T00:00:00Z`) } } },
     orderBy: { orden: 'asc' },
-    select: { debito: true, credito: true, documento: { select: { id: true, tipo: true, numero: true, numeroExterno: true, fecha: true, detalle: true, total: true, tipoCajaMenor: true, tercero: { select: { id: true, razon_social: true } } } } }
+    select: { debito: true, credito: true, documento: { select: { id: true, tipo: true, numero: true, numeroExterno: true, fecha: true, detalle: true, total: true, tipoCajaMenor: true, tercero: { select: { id: true, razon_social: true } }, quotation: { select: { consecutivo: true, nombre_evento: true } } } } }
   });
   const porDocumento = new Map();
   for (const l of lineas) {
@@ -40,7 +40,7 @@ const movimientosDelFondo = async (cuenta) => {
   const anticipos = [...porDocumento.values()].filter((m) => m.documento.tipo === 'ADV').map((m) => m.documento.id);
   const legalizados = new Set(anticipos.length ? (await prisma.documentoContable.findMany({ where: { tipo: 'FC', anulado: false, anticipoRef: { in: anticipos } }, select: { anticipoRef: true } })).map((d) => d.anticipoRef) : []);
   const todos = [...porDocumento.values()]
-    .map((m) => ({ docId: m.documento.id, documento: m.documento.numeroExterno ? `${m.documento.tipo} ${m.documento.numeroExterno}` : etiqueta(m.documento), tipo: m.documento.tipo, fecha: iso(m.documento.fecha), detalle: m.documento.detalle, tercero: m.documento.tercero?.razon_social || null, terceroId: m.documento.tercero?.id || null, tipoCajaMenor: m.documento.tipoCajaMenor || null, neto: redondear(m.neto), legalizado: legalizados.has(m.documento.id) }));
+    .map((m) => ({ docId: m.documento.id, documento: m.documento.numeroExterno ? `${m.documento.tipo} ${m.documento.numeroExterno}` : etiqueta(m.documento), tipo: m.documento.tipo, fecha: iso(m.documento.fecha), detalle: m.documento.detalle, tercero: m.documento.tercero?.razon_social || null, terceroId: m.documento.tercero?.id || null, tipoCajaMenor: m.documento.tipoCajaMenor || null, evento: m.documento.quotation ? `${String(m.documento.quotation.consecutivo ?? '').padStart(6, '0')} · ${m.documento.quotation.nombre_evento || ''}` : '', neto: redondear(m.neto), legalizado: legalizados.has(m.documento.id) }));
   // El orden es el de Qoda: por fecha, y dentro del día como se escribieron.
   const porFecha = (x, y) => (x.fecha < y.fecha ? -1 : x.fecha > y.fecha ? 1 : 0);
   return { fondo: todos.filter((m) => Math.abs(m.neto) > 0.01).sort(porFecha), reimputados: todos.filter((m) => Math.abs(m.neto) <= 0.01).sort(porFecha) };
@@ -64,22 +64,51 @@ const vencimiento = (desde, egresos, p) => {
   return { vence: limite, motivo: `${p.reposicionDias} días` };
 };
 
+// Como formatCurrency de Qoda: centavos solo cuando los hay.
+const plata = (valor) => { const n = redondear(valor); return `${n < 0 ? '-' : ''}$ ${new Intl.NumberFormat('es-CO', Number.isInteger(n) ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.abs(n))}`; };
+const numeroSolicitud = (n) => `CM-${String(n).padStart(3, '0')}`;
+const sobreTope = (egresos, p) => {
+  const t = egresos.filter((f) => -f.neto > p.topeGastoIndividual && f.tipoCajaMenor !== 'viatico' && f.tipoCajaMenor !== 'anticipo');
+  return t.length ? ` Incluye ${t.map((f) => `el ${f.documento} por ${plata(-f.neto)}`).join(' y ')}, sobre el tope.` : '';
+};
+// Resumen de unos egresos: por tipo de la política y, los que no lo traen, por beneficiario.
+const desglose = (egresos) => {
+  const tipos = new Map(); const beneficiarios = new Map();
+  for (const f of egresos) {
+    const v = redondear(-f.neto);
+    if (f.tipoCajaMenor) tipos.set(TIPOS_GASTO[f.tipoCajaMenor] || f.tipoCajaMenor, redondear((tipos.get(TIPOS_GASTO[f.tipoCajaMenor] || f.tipoCajaMenor) || 0) + v));
+    else { const k = f.terceroId ? f.tercero || '—' : 'Sin beneficiario'; beneficiarios.set(k, redondear((beneficiarios.get(k) || 0) + v)); }
+  }
+  const lista = (m) => [...m].map(([nombre, valor]) => ({ nombre, valor })).sort((x, y) => y.valor - x.valor);
+  return { porTipo: lista(tipos), porBeneficiario: lista(beneficiarios) };
+};
+const egreso = (f) => ({ docId: f.docId, terceroId: f.terceroId, fecha: f.fecha, tercero: f.terceroId ? f.tercero || '—' : '—', concepto: String(f.detalle || '').replace(/\s+/g, ' ').trim().slice(0, 90), evento: f.evento || '', tipoGasto: f.tipoCajaMenor ? TIPOS_GASTO[f.tipoCajaMenor] || f.tipoCajaMenor : '', documento: f.documento, valor: redondear(-f.neto) });
+const conDesglose = (egresos) => ({ egresos: egresos.map(egreso), ...desglose(egresos) });
+
+// El fondo de punta a punta, con las mismas reglas y textos de Qoda (cajaMenorAnalisis).
 const analisis = async (hoy = hoyColombia()) => {
   const cuenta = await cuentaFondo();
   if (!cuenta) return { configurada: false };
   const p = cuenta.cajaMenor;
-  const [mov, solicitudes, aclaraciones] = await Promise.all([
+  const [mov, guardadas, aclaraciones] = await Promise.all([
     movimientosDelFondo(cuenta),
     prisma.solicitudCajaMenor.findMany({ where: { cuenta: cuenta.codigo }, orderBy: { numero: 'asc' } }),
-    prisma.aclaracionCajaMenor.findMany()
+    prisma.aclaracionCajaMenor.findMany({ orderBy: [{ fecha: 'asc' }, { createdAt: 'asc' }] })
   ]);
-  const aclarado = new Map(aclaraciones.map((a) => [a.clave, a.texto]));
+  const aclarado = new Map();
+  for (const a of aclaraciones) aclarado.set(a.clave, [...(aclarado.get(a.clave) || []), { fecha: a.fecha ? iso(a.fecha) : iso(new Date(a.createdAt.getTime() - 5 * 3600000)), nota: a.texto, responsable: a.responsable || '' }]);
   const hallazgos = [];
-  const hall = (h) => hallazgos.push({ ...h, aclaracion: aclarado.get(h.clave) || null });
+  const hall = (h) => { const lista = aclarado.get(h.clave) || []; hallazgos.push({ ...h, aclaraciones: lista, aclarado: lista.length > 0 }); };
   const filaPorId = new Map(mov.fondo.map((f) => [f.docId, f]));
-  const estadoSolicitudes = solicitudes.map((s) => ({ id: s.id, numero: s.numero, desde: iso(s.desde), hasta: iso(s.hasta), total: s.total, gastos: s.gastos, creada: iso(s.createdAt), estado: 'PENDIENTE', reposicion: null }));
-  const enSolicitud = new Set(estadoSolicitudes.flatMap((s) => (Array.isArray(s.gastos) ? s.gastos.map((g) => g.docId) : [])));
-  const primeraSolicitud = estadoSolicitudes[0]?.creada || null;
+  const solicitudes = guardadas.map((s) => ({
+    id: s.id, numero: numeroSolicitud(s.numero), fecha: iso(s.fecha || new Date(s.createdAt.getTime() - 5 * 3600000)), desde: iso(s.desde), hasta: iso(s.hasta),
+    egresos: (Array.isArray(s.gastos) ? s.gastos : []).map((g) => g.docId), valor: s.total, saldoLibros: s.saldoLibros, saldoDeclarado: s.saldoDeclarado,
+    responsable: s.responsable || '', observacion: s.observacion || '', estado: s.estado || 'preparada', trasladoId: s.trasladoId || ''
+  })).sort((x, y) => (x.fecha < y.fecha ? -1 : x.fecha > y.fecha ? 1 : x.numero.localeCompare(y.numero, 'es', { numeric: true })));
+  const vivas = solicitudes.filter((x) => x.estado !== 'anulada');
+  const solDeEgreso = new Map(); const solDeTR = new Map();
+  for (const x of vivas) { for (const id of x.egresos) solDeEgreso.set(id, x); if (x.trasladoId) solDeTR.set(x.trasladoId, x); }
+  const primeraSolicitud = vivas[0]?.fecha || null;
 
   let billetera = 0; let constitucion = null; let bolsa = []; let desdeLegado = null; let ultimoIngreso = null;
   const reembolsos = []; const anticipos = []; const sinEnlazar = [];
@@ -91,29 +120,27 @@ const analisis = async (hoy = hoyColombia()) => {
         if (!constitucion) {
           constitucion = f;
           const dif = redondear(f.neto - p.fondoAutorizado);
-          if (Math.abs(dif) > 0.01) hall({ clave: `const-monto:${f.docId}`, tipo: 'Constitución', monto: dif, fecha: f.fecha, documento: f.documento, detalle: `La constitución trasladó ${dineroTexto(f.neto)} y el fondo autorizado es ${dineroTexto(p.fondoAutorizado)}. ¿El monto del traslado es el correcto?` });
+          if (Math.abs(dif) > 0.01) hall({ clave: `const-monto:${f.docId}`, tipo: 'Constitución', monto: dif, fecha: f.fecha, documento: f.documento, texto: `La constitución trasladó ${plata(f.neto)} y el fondo autorizado es ${plata(p.fondoAutorizado)}.`, pregunta: '¿El monto del traslado es el correcto?' });
         } else {
-          hall({ clave: `const-extra:${f.docId}`, tipo: 'Constitución', monto: f.neto, fecha: f.fecha, documento: f.documento, detalle: `El fondo recibió otro traslado de ${dineroTexto(f.neto)} con la fecha de la constitución (${fechaTexto(f.fecha)}). Un fondo se constituye una sola vez. ¿Se registró dos veces, o es un reembolso que quedó con la fecha de la apertura?` });
+          hall({ clave: `const-extra:${f.docId}`, tipo: 'Constitución', monto: redondear(f.neto), fecha: f.fecha, documento: f.documento, texto: `El fondo recibió otro traslado de ${plata(f.neto)} con la fecha de la constitución (${fechaTexto(f.fecha)}). Un fondo se constituye una sola vez.`, pregunta: '¿La constitución se registró dos veces, o es un reembolso que quedó con la fecha de la apertura?' });
         }
         ultimoIngreso = f.fecha; desdeLegado = f.fecha;
         continue;
       }
-      // Cada reposición paga la solicitud pendiente más antigua.
-      const sol = estadoSolicitudes.find((x) => x.estado === 'PENDIENTE' && x.creada <= f.fecha);
+      // Un traslado repone la solicitud a la que alguien lo enlazó; nada se empareja solo.
+      const sol = solDeTR.get(f.docId);
       if (sol) {
-        sol.estado = 'REEMBOLSADA';
-        sol.reposicion = { documento: f.documento, fecha: f.fecha, valor: f.neto };
-        const egresos = (Array.isArray(sol.gastos) ? sol.gastos : []).map((g) => filaPorId.get(g.docId)).filter(Boolean);
+        const egresos = sol.egresos.map((id) => filaPorId.get(id)).filter(Boolean);
         const cubierto = redondear(egresos.reduce((t, x) => t - x.neto, 0));
         const v = vencimiento(sol.desde || ultimoIngreso, egresos, p);
-        reembolsos.push({ fila: f, fecha: f.fecha, monto: f.neto, origen: 'solicitud', solicitud: sol.numero, egresos, cubierto, diferencia: redondear(f.neto - cubierto), venc: v, tramitado: sol.creada, diasTarde: v ? diasEntre(v.vence, sol.creada) : null });
+        reembolsos.push({ fila: f, fecha: f.fecha, monto: redondear(f.neto), origen: 'solicitud', solicitud: sol.numero, egresos, cubierto, diferencia: redondear(f.neto - cubierto), desde: sol.desde, venc: v, tramitado: sol.fecha, diasTarde: v ? diasEntre(v.vence, sol.fecha) : null });
       } else if (!primeraSolicitud || f.fecha < primeraSolicitud) {
         // Reembolso anterior a las solicitudes: no se sabe qué egresos cubrió, porque se registraron
         // después contra la lista en papel. Los del periodo quedan solo de referencia.
         const egresos = bolsa; bolsa = [];
         const desde = desdeLegado || ultimoIngreso;
         const vence = desde ? sumarDias(desde, p.reposicionDias) : null;
-        reembolsos.push({ fila: f, fecha: f.fecha, monto: f.neto, origen: 'fecha', solicitud: null, egresos, cubierto: null, diferencia: null, desde, venc: vence ? { vence, motivo: `${p.reposicionDias} días` } : null, tramitado: f.fecha, diasTarde: vence ? diasEntre(vence, f.fecha) : null });
+        reembolsos.push({ fila: f, fecha: f.fecha, monto: redondear(f.neto), origen: 'fecha', solicitud: null, egresos, referencia: redondear(egresos.reduce((t, x) => t - x.neto, 0)), cubierto: null, diferencia: null, desde, venc: vence ? { vence, motivo: `${p.reposicionDias} días` } : null, tramitado: f.fecha, diasTarde: vence ? diasEntre(vence, f.fecha) : null });
       } else {
         sinEnlazar.push(f);
         ultimoIngreso = f.fecha;
@@ -123,30 +150,30 @@ const analisis = async (hoy = hoyColombia()) => {
       continue;
     }
     if (f.neto > 0) {
-      hall({ clave: `ingreso:${f.docId}`, tipo: 'Ingreso no autorizado', monto: f.neto, fecha: f.fecha, documento: f.documento, detalle: `Entraron ${dineroTexto(f.neto)} al fondo con un ${f.documento}. Al fondo solo entra plata por traslado de constitución o de reembolso. ¿De dónde salió esa plata?` });
+      hall({ clave: `ingreso:${f.docId}`, tipo: 'Ingreso no autorizado', monto: redondear(f.neto), fecha: f.fecha, documento: f.documento, texto: `Entraron ${plata(f.neto)} al fondo con un ${f.documento}. Al fondo sólo entra plata por traslado de constitución o de reembolso.`, pregunta: '¿De dónde salió esa plata y por qué entró a la caja menor?' });
       continue;
     }
     // ── Salidas del fondo ──
     if (f.tipo === 'ADV' && !f.legalizado) { anticipos.push(f); continue; }
     if (f.tipo === 'TR') {
-      hall({ clave: `salida:${f.docId}`, tipo: 'Salida sin soporte', monto: f.neto, fecha: f.fecha, documento: f.documento, detalle: `Salieron ${dineroTexto(-f.neto)} del fondo con un ${f.documento} que no es un gasto soportado. ¿A dónde fue esa plata?` });
+      hall({ clave: `salida:${f.docId}`, tipo: 'Salida sin soporte', monto: redondear(f.neto), fecha: f.fecha, documento: f.documento, texto: `Salieron ${plata(-f.neto)} del fondo con un ${f.documento} que no es un gasto soportado.`, pregunta: '¿A dónde fue esa plata?' });
       continue;
     }
     if (-f.neto > p.topeGastoIndividual + 0.01 && f.tipoCajaMenor !== 'viatico' && f.tipoCajaMenor !== 'anticipo') {
-      hall({ clave: `tope:${f.docId}`, tipo: 'Gasto sobre el tope', monto: null, fecha: f.fecha, documento: f.documento, detalle: `El ${f.documento} del ${fechaTexto(f.fecha)} por ${dineroTexto(-f.neto)} supera el tope de ${dineroTexto(p.topeGastoIndividual)} por gasto. ¿Este pago salió de verdad de la caja menor? Si fue de otra cuenta, hay que corregir el documento.` });
+      hall({ clave: `tope:${f.docId}`, tipo: 'Gasto sobre el tope', monto: null, fecha: f.fecha, documento: f.documento, texto: `El ${f.documento} del ${fechaTexto(f.fecha)} por ${plata(-f.neto)} supera el tope de ${plata(p.topeGastoIndividual)} por gasto (numeral 6) y no es viático ni anticipo.`, pregunta: '¿Este pago salió de verdad de la caja menor? Si fue de otra cuenta, hay que corregir el documento.' });
     }
-    if (enSolicitud.has(f.docId)) continue;
+    if (solDeEgreso.has(f.docId)) continue;
     bolsa.push(f);
   }
   billetera = redondear(billetera);
 
   reembolsos.forEach((r, i) => {
-    const n = i + 1;
+    r.n = i + 1;
     if (r.origen === 'solicitud' && Math.abs(r.diferencia) > 0.01) {
-      hall({ clave: `reemb-desc:${r.fila.docId}`, tipo: 'Reembolso descuadrado', monto: r.diferencia, fecha: r.fecha, documento: r.fila.documento, detalle: `El reembolso ${n} (solicitud ${r.solicitud}) del ${fechaTexto(r.fecha)} trasladó ${dineroTexto(r.monto)} y los ${r.egresos.length} egresos que cubre suman ${dineroTexto(r.cubierto)}${r.diferencia > 0 ? `: entró ${dineroTexto(r.diferencia)} de más.` : `: faltaron ${dineroTexto(-r.diferencia)}.`}` });
+      hall({ clave: `reemb-desc:${r.fila.docId}`, tipo: 'Reembolso descuadrado', monto: r.diferencia, fecha: r.fecha, documento: r.fila.documento, texto: `El reembolso ${r.n} (solicitud ${r.solicitud}) del ${fechaTexto(r.fecha)} trasladó ${plata(r.monto)} y los ${r.egresos.length} egresos que cubre suman ${plata(r.cubierto)}${r.diferencia > 0 ? `: entró ${plata(r.diferencia)} de más.` : `: faltaron ${plata(-r.diferencia)}.`}${sobreTope(r.egresos, p)}`, pregunta: r.diferencia > 0 ? '¿Qué cubrió el excedente?' : '¿Qué egresos de este periodo no salieron de verdad del fondo, o qué faltó reponer?' });
     }
     if (r.diasTarde !== null && r.diasTarde > 0) {
-      hall({ clave: `tarde:${r.fila.docId}`, tipo: 'Reembolso tardío', monto: null, fecha: r.fecha, documento: r.fila.documento, detalle: `El reembolso ${n} se tramitó el ${fechaTexto(r.tramitado)} y la política lo exigía el ${fechaTexto(r.venc.vence)} (por ${r.venc.motivo}): ${r.diasTarde} ${r.diasTarde === 1 ? 'día' : 'días'} tarde. ¿Qué demoró la solicitud?` });
+      hall({ clave: `tarde:${r.fila.docId}`, tipo: 'Reembolso tardío', monto: null, fecha: r.fecha, documento: r.fila.documento, texto: `El reembolso ${r.n} se tramitó el ${fechaTexto(r.tramitado)} y la política lo exigía el ${fechaTexto(r.venc.vence)} (por ${r.venc.motivo}): ${r.diasTarde} ${r.diasTarde === 1 ? 'día' : 'días'} tarde.`, pregunta: '¿Qué demoró la solicitud?' });
     }
   });
   // Lo anterior a las solicitudes va en un solo hallazgo: lo repuesto contra lo gastado en todo el periodo.
@@ -158,95 +185,124 @@ const analisis = async (hoy = hoyColombia()) => {
     const dif = redondear(repuesto - gastado);
     const ultimo = legado[legado.length - 1];
     if (Math.abs(dif) > 0.01) {
-      hall({ clave: `legado:${legado[0].fila.docId}`, tipo: 'Reembolsos sin solicitud', monto: dif, fecha: ultimo.fecha, documento: ultimo.fila.documento, detalle: `Del ${fechaTexto(constitucion ? constitucion.fecha : legado[0].desde)} al ${fechaTexto(ultimo.fecha)} hubo ${legado.length} reembolso(s) sin solicitud por ${dineroTexto(repuesto)}, y los ${egresos.length} egresos fechados en ese periodo suman ${dineroTexto(gastado)}${dif < 0 ? `: faltó reponer ${dineroTexto(-dif)}.` : `: se repuso ${dineroTexto(dif)} de más.`} No se sabe qué egresos cubrió cada traslado.` });
+      hall({ clave: `legado:${legado[0].fila.docId}`, tipo: 'Reembolsos sin solicitud', monto: dif, fecha: ultimo.fecha, documento: ultimo.fila.documento, texto: `Del ${fechaTexto(constitucion ? constitucion.fecha : legado[0].desde)} al ${fechaTexto(ultimo.fecha)} hubo ${legado.length} reembolso(s) sin solicitud por ${plata(repuesto)}, y los ${egresos.length} egresos fechados en ese periodo suman ${plata(gastado)}${dif < 0 ? `: faltó reponer ${plata(-dif)}.` : `: se repuso ${plata(dif)} de más.`} No se sabe qué egresos cubrió cada traslado: se registraron después, contra la lista en papel.${sobreTope(egresos, p)}`, pregunta: '¿Cuál es el saldo que muestra Nequi hoy? Con él se sabe si la diferencia es plata que falta o egresos que no salieron del fondo.' });
     }
   }
   for (const f of mov.reimputados) {
-    hall({ clave: `reimp:${f.docId}`, tipo: 'Gasto movido a otra cuenta', monto: null, fecha: f.fecha, documento: f.documento, detalle: `El ${f.documento} del ${fechaTexto(f.fecha)} se registró contra la caja menor y después se editó a otra cuenta. Si salió de verdad del fondo, la billetera está sobrestimada.` });
+    hall({ clave: `reimp:${f.docId}`, tipo: 'Gasto movido a otra cuenta', monto: null, fecha: f.fecha, documento: f.documento, texto: `El ${f.documento} del ${fechaTexto(f.fecha)} se registró contra la caja menor y después se editó a otra cuenta.`, pregunta: '¿Fue una corrección? Si salió de verdad del fondo, la billetera está sobrestimada.' });
   }
 
-  const ciclo = bolsa.map((m) => ({ ...m, valor: -m.neto }));
-  const gastadoCiclo = redondear(ciclo.reduce((t, m) => t + m.valor, 0));
-  const pendientes = estadoSolicitudes.filter((x) => x.estado === 'PENDIENTE');
-  const solicitado = redondear(pendientes.reduce((t, x) => t + (Array.isArray(x.gastos) ? x.gastos : []).reduce((u, g) => u + (filaPorId.has(g.docId) ? -filaPorId.get(g.docId).neto : 0), 0), 0));
+  const enSolicitud = vivas.filter((x) => !x.trasladoId);
+  const enSolicitudValor = redondear(enSolicitud.reduce((t, x) => t + x.egresos.reduce((u, id) => u + (filaPorId.has(id) ? -filaPorId.get(id).neto : 0), 0), 0));
+  const pendienteValor = redondear(bolsa.reduce((t, x) => t - x.neto, 0));
   const anticiposValor = redondear(anticipos.reduce((t, x) => t - x.neto, 0));
   const sinEnlazarValor = redondear(sinEnlazar.reduce((t, x) => t + x.neto, 0));
-  const totalControlado = redondear(billetera + gastadoCiclo + solicitado + anticiposValor);
+  const totalControlado = redondear(billetera + pendienteValor + enSolicitudValor + anticiposValor);
   const diferencia = redondear(totalControlado - p.fondoAutorizado);
 
-  // Los que mueven plata primero, de mayor a menor; después el resto por fecha.
+  // Los que mueven plata primero, de mayor a menor; después el resto por fecha. De ahí sale su número.
   hallazgos.sort((x, y) => {
     const xm = x.monto !== null; const ym = y.monto !== null;
     if (xm !== ym) return xm ? -1 : 1;
     if (xm) return Math.abs(y.monto) - Math.abs(x.monto);
     return x.fecha < y.fecha ? -1 : x.fecha > y.fecha ? 1 : 0;
   });
+  hallazgos.forEach((h, i) => { h.n = i + 1; });
   // La diferencia del fondo, explicada por los hallazgos que mueven plata.
-  const componentes = hallazgos.filter((h) => h.monto !== null).map((h) => ({ nombre: h.tipo, monto: h.monto, clave: h.clave }));
+  const componentes = hallazgos.filter((h) => h.monto !== null).map((h) => ({ nombre: h.tipo, monto: h.monto, clave: h.clave, n: h.n, aclarado: h.aclarado }));
   if (Math.abs(sinEnlazarValor) > 0.01) componentes.push({ nombre: 'Traslados sin enlazar a su solicitud', monto: sinEnlazarValor, clave: null });
   const explicado = redondear(componentes.reduce((t, c) => t + c.monto, 0));
   if (Math.abs(diferencia - explicado) > 0.01) componentes.push({ nombre: 'Diferencia sin explicar', monto: redondear(diferencia - explicado), clave: null });
 
   // Reloj del ciclo: corre desde el último ingreso al fondo o la última solicitud, lo más reciente.
-  const ultimaSolicitud = estadoSolicitudes[estadoSolicitudes.length - 1]?.creada || null;
-  const inicioCiclo = [ultimoIngreso, ultimaSolicitud].filter(Boolean).sort().pop() || p.fechaConstitucion;
+  const inicioCiclo = [ultimoIngreso, vivas[vivas.length - 1]?.fecha || null].filter(Boolean).sort().pop() || null;
   const avisos = [];
   let reloj = null;
-  if (bolsa.length) {
+  if (bolsa.length && inicioCiclo) {
     const v = vencimiento(inicioCiclo, bolsa, p);
-    const pct = p.fondoAutorizado ? (gastadoCiclo + anticiposValor) / p.fondoAutorizado : 0;
-    reloj = { desde: inicioCiclo, vence: v.vence, motivo: v.motivo, pct, dias: diasEntre(v.vence, hoy), diasCorridos: diasEntre(inicioCiclo, hoy) };
+    const pct = p.fondoAutorizado ? (pendienteValor + anticiposValor) / p.fondoAutorizado : 0;
+    reloj = { desde: inicioCiclo, vence: v.vence, motivo: v.motivo, pct, dias: diasEntre(v.vence, hoy), diasCorridos: diasEntre(inicioCiclo, hoy), margen: Math.ceil(p.reposicionDias * (1 - 0.8)) };
     if (pct >= p.reposicionPctEjecutado) avisos.push(`Ya se ejecutó el ${Math.round(pct * 100)} % del fondo: toca pedir el reembolso.`);
     if (reloj.dias > 0) avisos.push(`El plazo para pedir el reembolso venció el ${fechaTexto(v.vence)} (por ${v.motivo}): van ${reloj.dias} días.`);
   }
-  const vencidas = pendientes.filter((x) => diasEntre(x.creada, hoy) > p.reposicionDias);
-  if (vencidas.length) avisos.push(`${vencidas.length} solicitud de reembolso lleva más de ${p.reposicionDias} días sin reponerse.`);
-  const porBeneficiario = [...ciclo.reduce((mapa, m) => mapa.set(m.tercero || 'Sin tercero', redondear((mapa.get(m.tercero || 'Sin tercero') || 0) + m.valor)), new Map())]
-    .map(([nombre, valor]) => ({ nombre, valor })).sort((x, y) => y.valor - x.valor);
-
-  // Qué se reembolsa: por el tipo de gasto cuando el documento lo trae.
-  const porTipo = [...ciclo.reduce((mapa, m) => mapa.set(m.tipoCajaMenor || '', redondear((mapa.get(m.tipoCajaMenor || '') || 0) + m.valor)), new Map())]
-    .map(([tipo, valor]) => ({ tipo, nombre: TIPOS_GASTO[tipo] || 'Sin tipo', valor })).sort((x, y) => y.valor - x.valor);
+  const usados = new Set(vivas.filter((x) => x.trasladoId).map((x) => x.trasladoId));
+  const traslados = mov.fondo.filter((f) => f.tipo === 'TR' && f.neto > 0 && f.fecha !== p.fechaConstitucion && !usados.has(f.docId));
+  const maximo = guardadas.reduce((m, x) => Math.max(m, x.numero), 0);
 
   return {
-    configurada: true,
+    configurada: true, hoy,
     cuenta: { codigo: cuenta.codigo, nombre: cuenta.nombre },
     politica: p,
-    fondoAutorizado: p.fondoAutorizado, billetera, pendienteReembolso: redondear(gastadoCiclo + solicitado), gastadoCiclo, solicitado,
-    anticipos: anticipos.map((m) => ({ ...m, valor: -m.neto })), anticiposValor, totalControlado, diferencia, componentes,
-    inicioCiclo, reloj, avisos, ciclo, porBeneficiario, porTipo,
-    reembolsos: reembolsos.map((r, i) => ({ numero: i + 1, documento: r.fila.documento, fecha: r.fecha, monto: r.monto, origen: r.origen, solicitud: r.solicitud, egresos: r.egresos.length, cubierto: r.cubierto ?? redondear(r.egresos.reduce((t, x) => t - x.neto, 0)), diferencia: r.diferencia, vence: r.venc?.vence || null, diasTarde: r.diasTarde })).reverse(),
-    sinEnlazar,
-    solicitudes: estadoSolicitudes.reverse(),
+    fondoAutorizado: p.fondoAutorizado, billetera, pendienteReembolso: redondear(pendienteValor + enSolicitudValor), pendienteValor, gastadoCiclo: pendienteValor, enSolicitudValor, solicitado: enSolicitudValor,
+    anticipos: conDesglose(anticipos).egresos, anticiposValor, totalControlado, diferencia, componentes,
+    inicioCiclo, reloj, avisos,
+    pendientes: conDesglose(bolsa), ciclo: bolsa.map((m) => ({ ...m, valor: -m.neto })),
+    enSolicitud: enSolicitud.map((x) => ({ id: x.id, numero: x.numero, fecha: x.fecha, valor: x.valor })),
+    siguienteNumero: numeroSolicitud(maximo + 1),
+    reembolsos: reembolsos.map((r) => ({ n: r.n, documento: r.fila.documento, fecha: r.fecha, monto: r.monto, origen: r.origen, solicitud: r.solicitud, cubierto: r.cubierto, referencia: r.referencia ?? null, diferencia: r.diferencia, desde: r.desde || null, vence: r.venc?.vence || null, motivo: r.venc?.motivo || null, diasTarde: r.diasTarde, ...conDesglose(r.egresos) })).reverse(),
+    sinEnlazar: sinEnlazar.map((f) => ({ docId: f.docId, fecha: f.fecha, valor: f.neto })),
+    solicitudes: solicitudes.slice().reverse().map((x) => {
+      const filas = x.egresos.map((id) => filaPorId.get(id)).filter(Boolean);
+      const tr = x.trasladoId ? reembolsos.find((r) => r.fila.docId === x.trasladoId) : null;
+      return { ...x, ...conDesglose(filas), nEgresos: x.egresos.length, faltantes: x.egresos.length - filas.length, traslado: tr ? { fecha: tr.fecha, monto: tr.monto } : null,
+        candidatos: x.estado === 'preparada' ? traslados.filter((f) => f.fecha >= x.fecha).map((f) => ({ docId: f.docId, fecha: f.fecha, documento: f.documento, concepto: String(f.detalle || '').replace(/\s+/g, ' ').trim().slice(0, 50), monto: f.neto })) : [] };
+    }),
     hallazgos,
-    sinAclarar: hallazgos.filter((h) => !h.aclaracion).length,
-    movimientos: mov.fondo.slice().reverse()
+    sinAclarar: hallazgos.filter((h) => !h.aclarado).length
   };
 };
 
-// Congela los gastos del ciclo en una solicitud numerada. La reposición se registra después como traslado (TR).
-const crearSolicitud = async (userId) => {
+// Amarra los egresos pendientes a una solicitud numerada, con el arqueo de quien responde por el fondo.
+const crearSolicitud = async (input = {}, userId) => {
   const a = await analisis();
   if (!a.configurada) throw new TesoreriaError('No hay una cuenta configurada como caja menor.');
-  if (!a.ciclo.length) throw new TesoreriaError('No hay gastos nuevos por reembolsar.');
-  return prisma.solicitudCajaMenor.create({
+  const declarado = input.saldoDeclarado === '' || input.saldoDeclarado === null || input.saldoDeclarado === undefined || !Number.isFinite(Number(input.saldoDeclarado)) ? null : redondear(Number(input.saldoDeclarado));
+  const responsable = String(input.responsable || '').trim().slice(0, 120);
+  const observacion = String(input.observacion || '').trim().slice(0, 1000);
+  if (declarado === null) throw new TesoreriaError('Digita el saldo que muestra Nequi hoy');
+  if (!responsable) throw new TesoreriaError('Indica quién responde por el fondo');
+  const dif = redondear(declarado - a.billetera);
+  if (dif !== 0 && !observacion) throw new TesoreriaError(`Hay una diferencia de ${plata(dif)} entre Nequi y libros. El numeral 9 exige explicarla en Observaciones.`);
+  if (!a.ciclo.length) throw new TesoreriaError('No hay egresos pendientes para solicitar');
+  const maximo = (await prisma.solicitudCajaMenor.aggregate({ _max: { numero: true } }))._max.numero || 0;
+  const creada = await prisma.solicitudCajaMenor.create({
     data: {
-      cuenta: a.cuenta.codigo,
-      desde: new Date(`${a.ciclo[0].fecha}T00:00:00Z`),
-      hasta: new Date(`${a.ciclo[a.ciclo.length - 1].fecha}T00:00:00Z`),
-      total: a.gastadoCiclo,
+      numero: maximo + 1, cuenta: a.cuenta.codigo, fecha: new Date(`${a.hoy}T00:00:00Z`),
+      desde: new Date(`${a.reloj ? a.reloj.desde : a.ciclo.map((m) => m.fecha).sort()[0]}T00:00:00Z`),
+      hasta: new Date(`${a.hoy}T00:00:00Z`),
+      total: a.pendienteValor,
       gastos: a.ciclo.map((m) => ({ docId: m.docId, documento: m.documento, fecha: m.fecha, tercero: m.tercero, detalle: m.detalle, valor: m.valor })),
+      saldoLibros: a.billetera, saldoDeclarado: declarado, responsable, observacion, estado: 'preparada',
       createdById: userId || null
     }
   });
+  return { ...creada, numeroTexto: numeroSolicitud(creada.numero) };
 };
 
-const aclarar = async (clave, texto, userId) => {
-  const nota = typeof texto === 'string' ? texto.trim().slice(0, 600) : '';
-  if (!nota) throw new TesoreriaError('Escribe la aclaración.');
+const anularSolicitud = async (id) => {
+  const s = await prisma.solicitudCajaMenor.findUnique({ where: { id: String(id) } });
+  if (!s) throw new TesoreriaError('Esa solicitud no existe.', 404);
+  if (s.estado !== 'preparada') throw new TesoreriaError('Solo se anula una solicitud preparada, sin traslado enlazado.');
+  return prisma.solicitudCajaMenor.update({ where: { id: s.id }, data: { estado: 'anulada' } });
+};
+
+// Enlaza el traslado que repuso la solicitud. Si el monto no coincide se guarda igual y queda como hallazgo.
+const enlazarTraslado = async (id, trasladoId) => {
+  const a = await analisis();
+  const s = a.configurada ? a.solicitudes.find((x) => x.id === String(id)) : null;
+  if (!s) throw new TesoreriaError('Esa solicitud no existe.', 404);
+  if (!s.candidatos.some((c) => c.docId === String(trasladoId))) throw new TesoreriaError('Ese traslado no sirve para esta solicitud: debe ser un traslado al fondo, posterior a ella y sin enlazar.');
+  return prisma.solicitudCajaMenor.update({ where: { id: s.id }, data: { trasladoId: String(trasladoId), estado: 'trasladada' } });
+};
+
+const aclarar = async (clave, input = {}, userId) => {
+  const nota = typeof input.nota === 'string' ? input.nota.trim().slice(0, 2000) : '';
+  const responsable = typeof input.responsable === 'string' ? input.responsable.trim().slice(0, 120) : '';
+  if (!nota) throw new TesoreriaError('Falta escribir la aclaración.');
+  if (!responsable) throw new TesoreriaError('Falta indicar quién aclara.');
   const a = await analisis();
   if (!a.configurada || !a.hallazgos.some((h) => h.clave === clave)) throw new TesoreriaError('Ese hallazgo ya no existe.', 404);
-  return prisma.aclaracionCajaMenor.upsert({ where: { clave }, create: { clave, texto: nota, createdById: userId || null }, update: { texto: nota, createdById: userId || null } });
+  return prisma.aclaracionCajaMenor.create({ data: { clave, texto: nota, responsable, fecha: new Date(`${a.hoy}T00:00:00Z`), createdById: userId || null } });
 };
 
 // Revisa un documento contra la política antes de guardarlo. Solo opina cuando la plata sale de la caja menor.
@@ -291,4 +347,4 @@ const evaluar = async (datos = {}, hoy = hoyColombia()) => {
   return res;
 };
 
-module.exports = { analisis, crearSolicitud, aclarar, evaluar, TIPOS_GASTO };
+module.exports = { analisis, crearSolicitud, anularSolicitud, enlazarTraslado, aclarar, evaluar, TIPOS_GASTO };

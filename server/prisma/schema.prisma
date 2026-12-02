@@ -505,23 +505,39 @@ model LineaAsiento {
 
 // Solicitud de reembolso de caja menor: los gastos de un ciclo que se piden reponer al fondo.
 model SolicitudCajaMenor {
-  id          String   @id @default(uuid())
-  numero      Int      @unique @default(autoincrement())
-  cuenta      String
-  desde       DateTime @db.Date
-  hasta       DateTime @db.Date
-  total       Float
-  gastos      Json
-  createdById String?
-  createdAt   DateTime @default(now())
+  id             String    @id @default(uuid())
+  numero         Int       @unique @default(autoincrement())
+  cuenta         String
+  // Día en que se preparó.
+  fecha          DateTime? @db.Date
+  desde          DateTime  @db.Date
+  hasta          DateTime  @db.Date
+  total          Float
+  gastos         Json
+  // Arqueo: saldo en libros al prepararla y el que la persona leyó en la aplicación de Nequi.
+  saldoLibros    Float?
+  saldoDeclarado Float?
+  responsable    String?
+  observacion    String?
+  // preparada, trasladada o anulada.
+  estado         String    @default("preparada")
+  // Traslado (TR) que la repuso, enlazado a mano.
+  trasladoId     String?
+  createdById    String?
+  createdAt      DateTime  @default(now())
 }
 
-// Constancia escrita sobre un hallazgo de caja menor. Aclarar no corrige el dato.
+// Constancia escrita sobre un hallazgo de caja menor. Aclarar no corrige el dato. Puede haber varias.
 model AclaracionCajaMenor {
-  clave       String   @id
+  id          String    @id @default(uuid())
+  clave       String
   texto       String
+  responsable String?
+  fecha       DateTime? @db.Date
   createdById String?
-  createdAt   DateTime @default(now())
+  createdAt   DateTime  @default(now())
+
+  @@index([clave])
 }
 
 // Movimiento leído del extracto de un banco. La huella evita cargar dos veces el mismo renglón.
