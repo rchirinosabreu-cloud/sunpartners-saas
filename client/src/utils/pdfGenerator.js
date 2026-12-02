@@ -3,6 +3,10 @@ import autoTable from 'jspdf-autotable';
 import { calculateLineTotal, calculateTotals } from './quotationUtils';
 import { BRAND } from '../lib/brand';
 
+// Proporción real del logo (ancho / alto de public/logo_sp.png): el alto sale del ancho para que nunca se deforme.
+export const LOGO_PROPORCION = 900 / 235;
+const LOGO_ANCHO = 50;
+
 export const generateQuotationPDF = (quotation) => {
   // Compress PDF streams, including the full-resolution corporate PNG logo.
   const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4', compress: true });
@@ -24,7 +28,7 @@ export const generateQuotationPDF = (quotation) => {
     const logoUrl = '/logo_sp.png';
     try {
       // Logo on the top left
-      doc.addImage(logoUrl, 'PNG', 15, 15, 58, 10);
+      doc.addImage(logoUrl, 'PNG', 15, 13, LOGO_ANCHO, LOGO_ANCHO / LOGO_PROPORCION);
     } catch (e) {
       console.warn('Logo could not be loaded for PDF', e);
     }
@@ -362,7 +366,7 @@ export const generatePlannerPDF = (quotation, type = 'ROUTER', overrides = {}) =
   // 1. Header
   const logoUrl = '/logo_sp.png';
   try {
-    doc.addImage(logoUrl, 'PNG', 15, 14, 52, 9, undefined, 'FAST');
+    doc.addImage(logoUrl, 'PNG', 15, 12, 46, 46 / LOGO_PROPORCION, undefined, 'FAST');
   } catch {
     // Sin logo el PDF se genera igual.
   }

@@ -155,7 +155,7 @@ const PublicQuotation = () => {
            <div>
               <div className="flex items-center gap-6 mb-6 min-h-[60px]">
                  {quotation.client?.documentType !== 'CC' ? (
-                   <img src="/logo_sp.png" alt="Sun Partners" className="w-[240px] h-auto object-contain" />
+                   <img src="/logo_sp.png" alt="Sun Partners" className="w-[200px] h-auto object-contain" />
                  ) : (
                    <div className="flex flex-col">
                       <h3 className="text-2xl font-semibold text-zinc-900 uppercase tracking-widest leading-none">Evelyn Pérez</h3>
