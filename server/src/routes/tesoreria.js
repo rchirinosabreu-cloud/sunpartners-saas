@@ -26,6 +26,7 @@ const ruta = (fn) => async (req, res) => {
 
 router.get('/tipos', authMiddleware, puede, ruta(async () => ({ tipos: NOMBRES_TIPO, imputaciones: IMPUTACIONES })));
 router.get('/resumen', authMiddleware, puede, ruta((req) => tesoreria.resumen(req.query.mes)));
+router.get('/resumen-financiero', authMiddleware, puede, ruta(() => require('../tesoreria/resumenFinanciero').resumenFinanciero()));
 router.get('/cuentas', authMiddleware, puede, ruta(() => tesoreria.listarCuentas()));
 router.post('/cuentas', authMiddleware, puede, ruta((req) => tesoreria.crearCuentaBanco(req.body || {})));
 router.get('/documentos', authMiddleware, puede, ruta((req) => tesoreria.listarDocumentos(req.query)));

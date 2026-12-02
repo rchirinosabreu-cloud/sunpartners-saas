@@ -27,6 +27,7 @@ const importarQoda = async (entrada, userId) => {
   if (propios) throw new TesoreriaError(`Ya hay ${propios} documento(s) registrados directamente en EventSuite. La carga reemplaza toda la tesorería, así que no se hace para no perderlos.`);
 
   const avisos = [];
+  const deOrdenAnulada = new Set();
   const resumen = await prisma.$transaction(async (tx) => {
     // ── Limpia la carga anterior ──
     await tx.conciliacion.deleteMany({});
@@ -157,8 +158,8 @@ const importarQoda = async (entrada, userId) => {
     }
     if (otroMes.length) avisos.push(`${otroMes.length} evento(s) tienen en EventSuite otro mes: en tesorería cuentan en el mes de Qoda (${otroMes.slice(0, 40).join(', ')}).`);
     if (otroCobro.length) avisos.push(`${otroCobro.length} evento(s) tienen en su cotización otro tipo de cobro: en tesorería queda el de Qoda (${otroCobro.slice(0, 40).join(', ')}).`);
-    // Un documento vigente de una orden anulada queda sin evento y con el número de la orden como
-    // referencia: así no entra a los resultados, igual que en la tesorería anterior.
+    // En Qoda un documento de una orden anulada no cuenta en ningún saldo (_docsAnuladosSet), aunque
+    // siga marcado como vigente. Aquí queda anulado, sin evento y con el número de la orden como referencia.
     const ssDeOrden = new Map(ordenes.map((o) => [String(o.ID), String(Number(o.SS))]));
     const cotizacionDe = (ordenId) => (ordenId === '' || ordenId === null || ordenId === undefined ? null : cotizacionDeOrden.get(String(ordenId)) || null);
 
@@ -183,7 +184,8 @@ const importarQoda = async (entrada, userId) => {
       consecutivo[doc.Tipo] = (consecutivo[doc.Tipo] || 0) + 1;
       const quotationId = cotizacionDe(doc.OrdenServicioID);
       const huerfano = !quotationId && doc.OrdenServicioID !== '';
-      if (huerfano && doc.Estado !== 'anulado') avisos.push(`${doc.Tipo} ${doc.Numero || ''} por $ ${new Intl.NumberFormat("es-CO").format(numero(doc.Total))} sigue vigente pero su orden ${ssDeOrden.get(String(doc.OrdenServicioID)) || ''} está anulada: no entra a los resultados.`);
+      const porOrdenAnulada = huerfano && doc.Estado !== 'anulado';
+      if (porOrdenAnulada) { deOrdenAnulada.add(String(doc.ID)); avisos.push(`${doc.Tipo} ${doc.Numero || ''} por $ ${new Intl.NumberFormat("es-CO").format(numero(doc.Total))} figura vigente en Qoda pero su orden ${ssDeOrden.get(String(doc.OrdenServicioID)) || ''} está anulada: queda anulado, como lo cuenta Qoda.`); }
       documentos.push({
         id, tipo: doc.Tipo, numero: consecutivo[doc.Tipo], fecha: diaDe(doc.Fecha),
         terceroId: tercero.get(String(doc.TerceroID)) || null, quotationId,
@@ -192,7 +194,7 @@ const importarQoda = async (entrada, userId) => {
         detalle: texto(doc.Detalle), tipoImputacion: texto(doc.TipoImputacion, 40), tipoCajaMenor: texto(doc.TipoCajaMenor, 20),
         anticipoRef: ref ? (doc.TipoImputacion === 'reembolsable' ? tercero.get(ref) : idNuevo.get(ref)) || null : null,
         cuentaCaja, cuentaDestino: doc.Tipo === 'TR' && entra.length === 1 ? entra[0] : null,
-        anulado: doc.Estado === 'anulado', motivoAnulacion: texto(doc.MotivoAnulacion, 300),
+        anulado: doc.Estado === 'anulado' || porOrdenAnulada, motivoAnulacion: texto(doc.MotivoAnulacion, 300) || (porOrdenAnulada ? 'Orden anulada en Qoda' : null),
         numeroExterno: texto(doc.Numero, 60), origen: ORIGEN, origenId: String(doc.ID), createdById: userId || null
       });
       for (const l of propias) {
@@ -258,7 +260,7 @@ const importarQoda = async (entrada, userId) => {
   }, { timeout: 180000, maxWait: 20000 });
 
   // ── Comprobación contra el propio archivo ──
-  const vigentes = new Set(d.documentos.filter((x) => x.Estado !== 'anulado').map((x) => String(x.ID)));
+  const vigentes = new Set(d.documentos.filter((x) => x.Estado !== 'anulado' && !deOrdenAnulada.has(String(x.ID))).map((x) => String(x.ID)));
   const esperado = d.lineasAsiento.filter((l) => vigentes.has(String(l.DocumentoID))).reduce((s, l) => ({ debito: s.debito + numero(l.Debito), credito: s.credito + numero(l.Credito) }), { debito: 0, credito: 0 });
   const real = await prisma.lineaAsiento.aggregate({ where: { documento: { anulado: false, origen: ORIGEN } }, _sum: { debito: true, credito: true } });
   const comprobacion = { debitosArchivo: redondear(esperado.debito), debitosCargados: redondear(real._sum.debito || 0), creditosArchivo: redondear(esperado.credito), creditosCargados: redondear(real._sum.credito || 0) };

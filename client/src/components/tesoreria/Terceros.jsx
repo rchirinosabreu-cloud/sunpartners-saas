@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import Columna from './Columna';
+import { ordenarFilas, siguienteOrden } from './orden';
 import axios from 'axios';
 import Dialog from '../ui/Dialog';
 import StatusBadge from '../ui/StatusBadge';
@@ -13,16 +15,17 @@ const Tarjeta = ({ titulo, valor }) => (
 );
 
 // Crear un tercero desde tesorería, o corregirle la comisión y si sigue activo.
-const FichaTercero = ({ tercero, onClose, onSaved }) => {
-  const [form, setForm] = useState(tercero ? { esCliente: tercero.esCliente, esProveedor: tercero.esProveedor, esVendedor: tercero.esVendedor, esComunidad: tercero.esComunidad, comisionPct: tercero.comisionPct ?? '', activo: tercero.activoTesoreria !== false } : VACIO);
+export const FichaTercero = ({ tercero, onClose, onSaved, inicial = {} }) => {
+  const [form, setForm] = useState(tercero ? { esCliente: tercero.esCliente, esProveedor: tercero.esProveedor, esVendedor: tercero.esVendedor, esComunidad: tercero.esComunidad, comisionPct: tercero.comisionPct ?? '', activo: tercero.activoTesoreria !== false } : { ...VACIO, ...inicial });
   const [error, setError] = useState('');
   const campo = (clave) => ({ value: form[clave], onChange: (e) => setForm({ ...form, [clave]: e.target.value }) });
   const guardar = async () => {
     setError('');
     try {
-      if (tercero) await axios.put(`/api/tesoreria/terceros/${tercero.id}`, form, { withCredentials: true });
-      else await axios.post('/api/tesoreria/terceros', form, { withCredentials: true });
-      onSaved();
+      const { data } = tercero
+        ? await axios.put(`/api/tesoreria/terceros/${tercero.id}`, form, { withCredentials: true })
+        : await axios.post('/api/tesoreria/terceros', form, { withCredentials: true });
+      onSaved(data);
     } catch (fallo) {
       setError(fallo.response?.data?.error || 'No se pudo guardar.');
     }
@@ -66,13 +69,23 @@ const FichaTercero = ({ tercero, onClose, onSaved }) => {
   );
 };
 
+const ORDEN_TERCEROS = {
+  comisionPct: (t) => Number(t.comisionPct) || 0,
+  activo: (t) => t.activoTesoreria !== false,
+  porCobrar: (t) => Number(t.porCobrar) || 0,
+  porPagar: (t) => Number(t.porPagar) || 0,
+};
+
 const Terceros = ({ terceros, busqueda, onExtracto, onChanged }) => {
   const [rol, setRol] = useState('');
   const [estado, setEstado] = useState('');
   const [ficha, setFicha] = useState(null);
-  const filas = useMemo(() => terceros.filter((t) => (!rol || t[rol])
+  const [orden, setOrden] = useState({ campo: null, asc: true });
+  const col = { orden, onOrdenar: (campo) => setOrden(siguienteOrden(orden, campo)) };
+  const filtrados = useMemo(() => terceros.filter((t) => (!rol || t[rol])
     && (!estado || (estado === 'activos') === (t.activoTesoreria !== false))
     && (!busqueda || matchesSearch(`${t.razon_social} ${t.nit_id || ''} ${t.email || ''}`, busqueda))), [terceros, rol, estado, busqueda]);
+  const filas = ordenarFilas(filtrados, orden, ORDEN_TERCEROS);
   const cuantos = (clave) => terceros.filter((t) => t[clave]).length;
   return (
     <>
@@ -100,7 +113,7 @@ const Terceros = ({ terceros, busqueda, onExtracto, onChanged }) => {
       </div>
       <div className="ui-table-wrap">
         <table className="ui-table">
-          <thead><tr><th>NIT / CC</th><th>Razón social</th><th>Papeles</th><th className="ui-cell-num">Comisión</th><th>Contacto</th><th>Estado</th><th className="ui-cell-num">Nos debe</th><th className="ui-cell-num">Le debemos</th><th></th></tr></thead>
+          <thead><tr><Columna {...col} campo="nit_id">NIT / CC</Columna><Columna {...col} campo="razon_social">Razón social</Columna><th>Papeles</th><Columna {...col} campo="comisionPct" num>Comisión</Columna><th>Contacto</th><Columna {...col} campo="activo">Estado</Columna><Columna {...col} campo="porCobrar" num>Nos debe</Columna><Columna {...col} campo="porPagar" num>Le debemos</Columna><th></th></tr></thead>
           <tbody>
             {filas.length === 0 && <tr><td colSpan="9" className="ui-table-empty">No hay terceros con ese filtro.</td></tr>}
             {filas.slice(0, 300).map((t) => (

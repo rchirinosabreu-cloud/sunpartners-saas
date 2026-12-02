@@ -147,6 +147,7 @@ const prepararDocumento = async (input) => {
     retencion,
     total: total || totalManual || redondear(subtotal + iva),
     detalle: texto(input.detalle, 500),
+    numeroExterno: texto(input.numeroExterno, 60) || null,
     tipoImputacion: imputacion,
     anticipoRef: texto(input.anticipoRef, 60),
     cuentaCaja,

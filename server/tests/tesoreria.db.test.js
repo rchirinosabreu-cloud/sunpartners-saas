@@ -143,6 +143,16 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     expect((await como(adminCookie, 'put', `/api/tesoreria/documentos/${factura.id}`).send({ fecha: '2026-12-07', subtotal: 1, total: 1 })).status).toBe(400);
   });
 
+  it('guarda el número que trae el documento de afuera y deja corregirlo', async () => {
+    const creada = await como(adminCookie, 'post', '/api/tesoreria/documentos').send({ tipo: 'FC', fecha: '2026-03-10', terceroId: cliente.id, subtotal: 50000, iva: 0, tipoImputacion: 'proyecto', numeroExterno: '  FE-9981  ' });
+    expect(creada.status).toBe(201);
+    expect(creada.body.numeroExterno).toBe('FE-9981');
+    const editada = await como(adminCookie, 'put', `/api/tesoreria/documentos/${creada.body.id}`).send({ fecha: '2026-03-10', terceroId: cliente.id, subtotal: 50000, iva: 0, tipoImputacion: 'proyecto', numeroExterno: 'FE-9982' });
+    expect(editada.body.numeroExterno).toBe('FE-9982');
+    const sinNumero = await como(adminCookie, 'post', '/api/tesoreria/documentos').send({ tipo: 'FC', fecha: '2026-03-10', terceroId: cliente.id, subtotal: 1000, iva: 0, tipoImputacion: 'proyecto' });
+    expect(sinNumero.body.numeroExterno).toBeNull();
+  });
+
   it('el resultado de un evento sale de sus documentos', async () => {
     const tercero = await prisma.client.create({ data: { razon_social: `Evento ${stamp}` } });
     const dia = new Date('2026-12-08T15:00:00.000Z');
@@ -445,7 +455,7 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     await prisma.documentoContable.deleteMany({});
     const primera = await como(adminCookie, 'post', url).send(archivo);
     expect(primera.status).toBe(201);
-    expect(primera.body).toMatchObject({ terceros: 3, tercerosNuevos: 3, ordenes: 1, ordenesEnlazadas: 0, ordenesHistoricas: 1, documentos: 4, anulados: 1, lineas: 9, movimientosBanco: 2, conciliaciones: 1, comprobacion: { coincide: true, debitosCargados: 2840 } });
+    expect(primera.body).toMatchObject({ terceros: 3, tercerosNuevos: 3, ordenes: 1, ordenesEnlazadas: 0, ordenesHistoricas: 1, documentos: 4, anulados: 2, lineas: 9, movimientosBanco: 2, conciliaciones: 1, comprobacion: { coincide: true, debitosCargados: 2380 } });
     expect(primera.body.avisos.join(' ')).toMatch(/orden .* está anulada/);
     expect(primera.body.avisos.join(' ')).toMatch(/lo tenía una ficha borrada/);
 
@@ -455,9 +465,10 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     expect(evento.evento_inicio.toISOString()).toBe('2026-05-20T05:00:00.000Z');
     const docs = await prisma.documentoContable.findMany({ where: { origen: 'qoda' }, orderBy: { origenId: 'asc' }, include: { lineas: true } });
     expect(docs.map((d) => [d.tipo, d.numeroExterno, d.fecha.toISOString().slice(0, 10), d.anulado, d.quotationId === evento.id, d.cuentaCaja])).toEqual([
-      ['FV', '1516', '2026-05-21', false, true, null], ['CI', null, '2026-05-25', false, true, '111003'], ['FC', 'FC-00768', '2026-05-22', true, true, null], ['FV', '1517', '2026-05-21', false, false, null]
+      ['FV', '1516', '2026-05-21', false, true, null], ['CI', null, '2026-05-25', false, true, '111003'], ['FC', 'FC-00768', '2026-05-22', true, true, null], ['FV', '1517', '2026-05-21', true, false, null]
     ]);
-    expect(docs[3]).toMatchObject({ ordenRef: String(ss), quotationId: null });
+    // En Qoda el documento de una orden anulada no cuenta en ningún saldo: aquí queda anulado.
+    expect(docs[3]).toMatchObject({ ordenRef: String(ss), quotationId: null, anulado: true, motivoAnulacion: 'Orden anulada en Qoda' });
     expect(docs[3].lineas.every((l) => l.quotationId === null)).toBe(true);
     // La venta de la orden anulada no entra al evento ni a los resultados.
     const fila = (await como(adminCookie, 'get', '/api/tesoreria/eventos')).body.filas.find((x) => x.consecutivo === ss);

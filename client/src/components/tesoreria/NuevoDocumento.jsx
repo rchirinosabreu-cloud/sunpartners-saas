@@ -1,12 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
 import Dialog from '../ui/Dialog';
-import { dinero, hoyColombia, TIPOS_NUEVO, IMPUTACIONES } from './formato';
+import Buscador from './Buscador';
+import { FichaTercero } from './Terceros';
+import { dinero, hoyColombia, TIPOS_NUEVO, TITULOS_NUEVO, AYUDA_IMPUTACION, IMPUTACIONES } from './formato';
 
 const IVA = 0.19;
 const CON_CUENTA = ['CI', 'CE', 'OT', 'GAR', 'ADV', 'DIV', 'TR'];
-const ETIQUETA_CUENTA = { CI: 'Cuenta de depósito', CE: 'Cuenta de pago', OT: 'Cuenta de pago', GAR: 'Cuenta', ADV: 'Cuenta de pago', DIV: 'Cuenta de pago', TR: 'Cuenta de origen' };
-const ETIQUETA_TOTAL = { CI: 'Total recibido', CE: 'Total a pagar', OT: 'Monto', GAR: 'Monto', ADV: 'Monto del anticipo', DIV: 'Monto del retiro', TR: 'Monto', CC: 'Monto a cruzar' };
+const ETIQUETA_CUENTA = { CI: 'Cuenta de depósito *', CE: 'Cuenta de pago *', OT: 'Cuenta de pago *', GAR: 'Cuenta *', ADV: 'Cuenta de pago *', DIV: 'Cuenta de pago *', TR: 'Cuenta origen *' };
+const ETIQUETA_TOTAL = { CI: 'Total recibido *', CE: 'Total a pagar *', OT: 'Monto *', GAR: 'Monto *', ADV: 'Monto del anticipo *', DIV: 'Monto del retiro *', TR: 'Monto *', CC: 'Monto a cruzar *' };
+const ETIQUETA_NUMERO = { CE: 'Número *', CI: 'Número (consecutivo)', FV: 'Número (opcional)' };
+const CREA_TERCERO = ['FC', 'CE', 'CI'];
 
 const Campo = ({ label, children, ancho = '' }) => (
   <div className={ancho}>
@@ -17,9 +21,12 @@ const Campo = ({ label, children, ancho = '' }) => (
 
 const lineaVacia = () => ({ cuenta: '', debito: '', credito: '', descripcion: '' });
 
-const NuevoDocumento = ({ onClose, onSaved, cuentas, terceros, ordenes, inicial = {}, editarId = null }) => {
+const NuevoDocumento = ({ onClose, onSaved, cuentas, terceros: tercerosBase, ordenes, inicial = {}, editarId = null }) => {
+  const [creados, setCreados] = useState([]);
+  const [fichaNueva, setFichaNueva] = useState(null);
+  const terceros = useMemo(() => [...creados, ...tercerosBase], [creados, tercerosBase]);
   const [form, setForm] = useState({
-    tipo: 'FC', fecha: hoyColombia(), quotationId: '', terceroId: '', detalle: '', subtotal: '', iva: '', total: '', retencion: '',
+    tipo: 'FC', numeroExterno: '', fecha: hoyColombia(), quotationId: '', terceroId: '', detalle: '', subtotal: '', iva: '', total: '', retencion: '',
     tipoCobro: 'F', imputacion: '', cuentaCaja: '', cuentaDestino: '', concepto: 'IVA', subtipo: 'recepcion', legalizacion: false, anticipoRef: '', proveedorId: '', tipoCajaMenor: '', ...inicial
   });
   const [lineas, setLineas] = useState(inicial.lineas || [lineaVacia(), lineaVacia()]);
@@ -66,8 +73,8 @@ const NuevoDocumento = ({ onClose, onSaved, cuentas, terceros, ordenes, inicial 
   };
   const cambiarLinea = (indice, cambios) => setLineas((actuales) => actuales.map((l, i) => (i === indice ? { ...l, ...cambios } : l)));
 
-  const guardar = async (event) => {
-    event.preventDefault();
+  const guardar = async (event, pagar = false) => {
+    event?.preventDefault();
     setError('');
     if (tipo !== 'TR' && tipo !== 'CG' && !form.terceroId) return setError('Elige el tercero.');
     if (necesitaCuenta && !form.cuentaCaja) return setError('Elige la cuenta de caja o banco.');
@@ -76,7 +83,7 @@ const NuevoDocumento = ({ onClose, onSaved, cuentas, terceros, ordenes, inicial 
       ? [form.concepto === 'IVA' ? 'IVA' : 'ReteFuente', form.detalle].filter(Boolean).join('. ')
       : tipo === 'GAR' && form.subtipo === 'devolucion' ? ['Devolución de garantía', form.detalle].filter(Boolean).join('. ') : form.detalle;
     const cuerpo = {
-      tipo, fecha: form.fecha, terceroId: form.terceroId || null, quotationId: form.quotationId || null, detalle,
+      tipo, numeroExterno: form.numeroExterno || null, fecha: form.fecha, terceroId: form.terceroId || null, quotationId: form.quotationId || null, detalle,
       subtotal: usaSubtotal ? subtotal : 0, iva: usaSubtotal ? iva : 0, total, retencion: conRetencion ? Number(form.retencion) || 0 : 0,
       tipoCobro, tipoImputacion: opciones ? imputacion : null, cuentaCaja: necesitaCuenta ? form.cuentaCaja : null,
       tipoCajaMenor: cajaMenor ? form.tipoCajaMenor || null : null,
@@ -89,7 +96,7 @@ const NuevoDocumento = ({ onClose, onSaved, cuentas, terceros, ordenes, inicial 
       const { data } = editarId
         ? await axios.put(`/api/tesoreria/documentos/${editarId}`, cuerpo, { withCredentials: true })
         : await axios.post('/api/tesoreria/documentos', cuerpo, { withCredentials: true });
-      onSaved(data);
+      onSaved(data, { pagar });
     } catch (fallo) {
       setError(fallo.response?.data?.error || 'No se pudo guardar el documento.');
     } finally {
@@ -98,9 +105,11 @@ const NuevoDocumento = ({ onClose, onSaved, cuentas, terceros, ordenes, inicial 
   };
 
   return (
+    <>
+    {fichaNueva && <FichaTercero inicial={{ razon_social: fichaNueva.nombre, esCliente: tipo === 'CI' || tipo === 'FV', esProveedor: !(tipo === 'CI' || tipo === 'FV') }} onClose={() => setFichaNueva(null)} onSaved={(nuevo) => { if (nuevo?.id) { setCreados((lista) => [nuevo, ...lista]); set({ [fichaNueva.campo]: nuevo.id }); } setFichaNueva(null); }} />}
     <Dialog
       onClose={onClose}
-      title={editarId ? 'Editar documento' : 'Nuevo documento'}
+      title={editarId ? `Editar ${tipo}` : TITULOS_NUEVO[tipo] || 'Nuevo documento'}
       subtitle={editarId ? 'Al guardar se rehace la contabilidad del documento. Revisa los pagos o recaudos que dependían de él.' : 'Al guardar, la contabilidad del documento se genera sola.'}
       icon={editarId ? 'edit_note' : 'post_add'}
       size={tipo === 'CG' ? 'xl' : 'lg'}
@@ -108,50 +117,58 @@ const NuevoDocumento = ({ onClose, onSaved, cuentas, terceros, ordenes, inicial 
         <>
           {error && <p className="mr-auto text-sm font-semibold text-brand-alert" role="alert">{error}</p>}
           <button type="button" onClick={onClose} className="ui-btn ui-btn-secondary">Cancelar</button>
-          <button type="submit" form="form-documento" disabled={guardando} className="ui-btn ui-btn-primary" data-testid="tes-guardar">{guardando ? 'Guardando…' : 'Guardar'}</button>
+          <button type="submit" form="form-documento" disabled={guardando} className="ui-btn ui-btn-primary" data-testid="tes-guardar">{guardando ? 'Guardando…' : editarId ? 'Guardar cambios' : 'Guardar'}</button>
+          {tipo === 'FC' && !editarId && <button type="button" disabled={guardando} className="ui-btn ui-btn-primary" onClick={() => { if (document.getElementById('form-documento').reportValidity()) guardar(null, true); }} data-testid="tes-guardar-pagar">Guardar y pagar</button>}
         </>
       )}
     >
       <form id="form-documento" onSubmit={guardar} className="grid grid-cols-1 gap-4 md:grid-cols-6">
-        <Campo label="Tipo de movimiento" ancho="md:col-span-4">
+        <Campo label="Tipo de movimiento *" ancho="md:col-span-4">
           <select className="ui-input" value={tipo} disabled={Boolean(editarId)} onChange={(e) => set({ tipo: e.target.value, imputacion: '' })} data-testid="tes-tipo">
             {TIPOS_NUEVO.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
           </select>
         </Campo>
-        <Campo label="Fecha" ancho="md:col-span-2">
-          <input type="date" required className="ui-input" value={form.fecha} onChange={(e) => set({ fecha: e.target.value })} />
-        </Campo>
+        {tipo !== 'TR' && tipo !== 'CG' ? (
+          <Campo label={ETIQUETA_NUMERO[tipo] || 'Número'} ancho="md:col-span-2">
+            <input className="ui-input" required={tipo === 'CE'} maxLength={60} value={form.numeroExterno} onChange={(e) => set({ numeroExterno: e.target.value })} data-testid="tes-numero" />
+          </Campo>
+        ) : (
+          <Campo label="Fecha *" ancho="md:col-span-2">
+            <input type="date" required className="ui-input" value={form.fecha} onChange={(e) => set({ fecha: e.target.value })} />
+          </Campo>
+        )}
 
         {tipo !== 'TR' && tipo !== 'CG' && (
           <>
-            <Campo label="Cotización o evento (opcional)" ancho="md:col-span-3">
-              <select className="ui-input" value={form.quotationId} onChange={(e) => elegirOrden(e.target.value)}>
-                <option value="">Sin evento</option>
-                {ordenes.map((o) => <option key={o.id} value={o.id}>{`${o.consecutivo} · ${o.evento} · ${o.cliente}`}</option>)}
-              </select>
+            <Campo label={`Orden de servicio${tipo === 'FV' || (tipo === 'CI' && imputacion === 'recaudo') ? ' *' : ''}`} ancho="md:col-span-3">
+              <Buscador opciones={ordenes} valor={form.quotationId} onElegir={elegirOrden} etiqueta={(o) => `${o.consecutivo} — ${o.evento}`} placeholder="Buscar por SS o evento..." testid="tes-orden" />
             </Campo>
-            <Campo label={tipo === 'FC' && imputacion === 'reembolsable' ? 'Tercero que reembolsa' : 'Tercero'} ancho="md:col-span-3">
-              <select className="ui-input" value={form.terceroId} onChange={(e) => set({ terceroId: e.target.value })} data-testid="tes-tercero">
-                <option value="">Elegir…</option>
-                {terceros.map((t) => <option key={t.id} value={t.id}>{t.razon_social}</option>)}
-              </select>
+            <Campo label={`${tipo === 'FC' && imputacion === 'reembolsable' ? 'Tercero (quien reembolsa)' : 'Tercero'}${tipo !== 'OT' && tipo !== 'DIV' ? ' *' : ''}`} ancho="md:col-span-3">
+              <div className="flex gap-2">
+                <div className="flex-1">
+                  <Buscador opciones={terceros} valor={form.terceroId} onElegir={(id) => set({ terceroId: id })} etiqueta={(t) => t.razon_social} placeholder="Buscar tercero..." testid="tes-tercero"
+                    onCrear={CREA_TERCERO.includes(tipo) ? (nombre) => setFichaNueva({ campo: 'terceroId', nombre }) : undefined} />
+                </div>
+                {CREA_TERCERO.includes(tipo) && <button type="button" className="ui-btn ui-btn-secondary px-3" title="Crear nuevo tercero" aria-label="Crear nuevo tercero" onClick={() => setFichaNueva({ campo: 'terceroId', nombre: '' })} data-testid="tes-tercero-nuevo"><span className="material-symbols-outlined text-[18px]">add</span></button>}
+              </div>
+            </Campo>
+            <Campo label="Fecha" ancho="md:col-span-2">
+              <input type="date" required className="ui-input" value={form.fecha} onChange={(e) => set({ fecha: e.target.value })} />
             </Campo>
           </>
         )}
 
         {opciones && (
-          <Campo label={tipo === 'NC' ? 'Tipo de nota crédito' : 'Imputación'} ancho="md:col-span-3">
-            <select className="ui-input" value={imputacion} onChange={(e) => set({ imputacion: e.target.value })}>
+          <Campo label={tipo === 'NC' ? 'Tipo de nota crédito *' : 'Imputación'} ancho="md:col-span-4">
+            <select className="ui-input" value={imputacion} onChange={(e) => set({ imputacion: e.target.value })} data-testid="tes-imputacion">
               {opciones.map(([valor, etiqueta]) => <option key={valor} value={valor}>{etiqueta}</option>)}
             </select>
+            {AYUDA_IMPUTACION[tipo]?.[imputacion] && <p className="mt-1 text-xs text-text-muted">{AYUDA_IMPUTACION[tipo][imputacion]}</p>}
           </Campo>
         )}
         {tipo === 'FC' && imputacion === 'reembolsable' && (
-          <Campo label="Proveedor a quien se paga" ancho="md:col-span-3">
-            <select className="ui-input" value={form.proveedorId} onChange={(e) => set({ proveedorId: e.target.value })}>
-              <option value="">Elegir…</option>
-              {terceros.map((t) => <option key={t.id} value={t.id}>{t.razon_social}</option>)}
-            </select>
+          <Campo label="Proveedor a quien se paga *" ancho="md:col-span-3">
+            <Buscador opciones={terceros} valor={form.proveedorId} onElegir={(id) => set({ proveedorId: id })} etiqueta={(t) => t.razon_social} placeholder="Buscar proveedor..." onCrear={(nombre) => setFichaNueva({ campo: 'proveedorId', nombre })} />
           </Campo>
         )}
         {tipo === 'OT' && (
@@ -171,7 +188,7 @@ const NuevoDocumento = ({ onClose, onSaved, cuentas, terceros, ordenes, inicial 
           </Campo>
         )}
         {necesitaCuenta && (
-          <Campo label={tipo === 'NC' ? 'Cuenta de salida (devolución)' : ETIQUETA_CUENTA[tipo]} ancho="md:col-span-3">
+          <Campo label={tipo === 'NC' ? 'Cuenta de salida (devolución) *' : ETIQUETA_CUENTA[tipo]} ancho="md:col-span-3">
             <select className="ui-input" value={form.cuentaCaja} onChange={(e) => set({ cuentaCaja: e.target.value })} data-testid="tes-cuenta">
               <option value="">Elegir…</option>
               {cajas.map((c) => <option key={c.codigo} value={c.codigo}>{c.nombre}{c.numero ? ` · ${c.numero}` : ''}</option>)}
@@ -182,7 +199,7 @@ const NuevoDocumento = ({ onClose, onSaved, cuentas, terceros, ordenes, inicial 
           </Campo>
         )}
         {cajaMenor?.pideTipo && (
-          <Campo label="Tipo de gasto de caja menor" ancho="md:col-span-3">
+          <Campo label="Tipo de caja menor" ancho="md:col-span-3">
             <select className="ui-input" value={form.tipoCajaMenor} onChange={(e) => set({ tipoCajaMenor: e.target.value })} data-testid="tes-tipo-caja-menor">
               <option value="">Elegir…</option>
               {cajaMenor.tipos.map((t) => <option key={t.valor} value={t.valor}>{t.nombre}</option>)}
@@ -196,7 +213,7 @@ const NuevoDocumento = ({ onClose, onSaved, cuentas, terceros, ordenes, inicial 
           </div>
         )}
         {tipo === 'TR' && (
-          <Campo label="Cuenta de destino" ancho="md:col-span-3">
+          <Campo label="Cuenta destino *" ancho="md:col-span-3">
             <select className="ui-input" value={form.cuentaDestino} onChange={(e) => set({ cuentaDestino: e.target.value })}>
               <option value="">Elegir…</option>
               {cajas.filter((c) => c.codigo !== form.cuentaCaja).map((c) => <option key={c.codigo} value={c.codigo}>{c.nombre}</option>)}
@@ -206,9 +223,14 @@ const NuevoDocumento = ({ onClose, onSaved, cuentas, terceros, ordenes, inicial 
 
         {usaSubtotal && (
           <>
-            <Campo label="Subtotal" ancho="md:col-span-2">
+            <Campo label="Subtotal *" ancho="md:col-span-2">
               <input type="number" min="0" step="any" required className="ui-input" value={form.subtotal} onChange={(e) => set({ subtotal: e.target.value })} data-testid="tes-subtotal" />
             </Campo>
+            {conIvaCalculado && orden && (
+              <Campo label="Tipo de cobro (de la orden)" ancho="md:col-span-2">
+                <input className="ui-input" readOnly value={tipoCobro} />
+              </Campo>
+            )}
             {conIvaCalculado && !orden && (
               <Campo label="Tipo de cobro" ancho="md:col-span-2">
                 <select className="ui-input" value={form.tipoCobro} onChange={(e) => set({ tipoCobro: e.target.value })}>
@@ -235,7 +257,7 @@ const NuevoDocumento = ({ onClose, onSaved, cuentas, terceros, ordenes, inicial 
         {conRetencion && (
           <Campo label={tipo === 'CE' ? 'Retención en la fuente' : 'Retención'} ancho="md:col-span-3">
             <input type="number" min="0" step="any" className="ui-input" value={form.retencion} onChange={(e) => set({ retencion: e.target.value })} />
-            {tipo === 'CE' && <p className="mt-1 text-xs text-text-muted">Sale de caja: total más retención.</p>}
+            {tipo === 'CE' && <p className="mt-1 text-xs text-text-muted">Egreso real de caja = Total + Retención</p>}
           </Campo>
         )}
         {tipo === 'FC' && imputacion !== 'reembolsable' && (
@@ -244,7 +266,7 @@ const NuevoDocumento = ({ onClose, onSaved, cuentas, terceros, ordenes, inicial 
               <input type="checkbox" checked={form.legalizacion} onChange={(e) => set({ legalizacion: e.target.checked })} />
               Es legalización de anticipo
             </label>
-            {form.legalizacion && <input className="ui-input max-w-xs" placeholder="Referencia del anticipo (ADV)" value={form.anticipoRef} onChange={(e) => set({ anticipoRef: e.target.value })} />}
+            {form.legalizacion && <input className="ui-input max-w-xs"  aria-label="Referencia anticipo (ID del ADV)" placeholder="Referencia anticipo (ID del ADV)" value={form.anticipoRef} onChange={(e) => set({ anticipoRef: e.target.value })} />}
           </div>
         )}
 
@@ -277,10 +299,11 @@ const NuevoDocumento = ({ onClose, onSaved, cuentas, terceros, ordenes, inicial 
         )}
 
         <Campo label={tipo === 'NC' ? 'Motivo' : 'Detalle'} ancho="md:col-span-6">
-          <input className="ui-input" placeholder={tipo === 'NC' ? 'Falla del servicio, compensación…' : 'Descripción adicional'} value={form.detalle} onChange={(e) => set({ detalle: e.target.value })} />
+          <textarea rows={2} className="ui-input h-auto py-2" placeholder={tipo === 'NC' ? 'Motivo (falla del servicio, compensación...)' : tipo === 'TR' ? 'Descripción (opcional)' : 'Descripción adicional'} value={form.detalle} onChange={(e) => set({ detalle: e.target.value })} />
         </Campo>
       </form>
     </Dialog>
+    </>
   );
 };
 
