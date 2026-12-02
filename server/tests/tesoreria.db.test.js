@@ -522,7 +522,8 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
       cuentasPuc: [{ Codigo: 5905, Nombre: 'Gastos diversos', Naturaleza: 'debito', PadreID: '', Activa: false }],
       ordenesServicio: [
         { ID: 10, SS: ss, ClienteID: 1, VendedorID: '', Evento: 'EVENTO HISTORICO', Estado: 'Cerrado', FechaEvento: f('20'), FechaSolicitud: f('01'), TipoCobro: 'F', Anulado: false },
-        { ID: 11, SS: ss, ClienteID: 1, VendedorID: '', Evento: 'COPIA ANULADA', Estado: 'Contratado', FechaEvento: f('20'), FechaSolicitud: f('01'), TipoCobro: 'F', Anulado: true }
+        { ID: 11, SS: ss, ClienteID: 1, VendedorID: '', Evento: 'COPIA ANULADA', Estado: 'Contratado', FechaEvento: f('20'), FechaSolicitud: f('01'), TipoCobro: 'F', Anulado: true },
+        { ID: 12, SS: ss + 1, ClienteID: 1, VendedorID: '', Evento: 'ANULADA SOLA', Estado: 'Cerrado', FechaEvento: f('20'), FechaSolicitud: f('01'), TipoCobro: 'R', Anulado: true }
       ],
       documentos: [
         { ID: 'a', Tipo: 'FV', Numero: 1516, OrdenServicioID: 10, TerceroID: 1, Fecha: f('21'), Subtotal: 1000, IVA: 190, Retencion: 0, Total: 1190, Detalle: '', Estado: 'vigente', TipoImputacion: '', AnticipoRef: '', CuentaCaja: '', MotivoAnulacion: '' },
@@ -574,6 +575,10 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     ]);
     // En Qoda el documento de una orden anulada no cuenta en ningún saldo: aquí queda anulado.
     expect(docs[3]).toMatchObject({ ordenRef: String(ss), quotationId: null, anulado: true, motivoAnulacion: 'Orden anulada en Qoda' });
+    // Una orden anulada con número propio llega como orden anulada; la copia anulada de una orden viva no tiene dónde quedar.
+    expect(primera.body.ordenesAnuladas).toBe(1);
+    expect(await prisma.quotation.findUnique({ where: { consecutivo: ss + 1 }, select: { nombre_evento: true, tesoreriaAnulada: true, tesoreriaCerrada: true } })).toEqual({ nombre_evento: 'ANULADA SOLA', tesoreriaAnulada: true, tesoreriaCerrada: true });
+    expect((await prisma.quotation.findUnique({ where: { consecutivo: ss }, select: { tesoreriaAnulada: true } })).tesoreriaAnulada).toBe(false);
     expect(docs[3].lineas.every((l) => l.quotationId === null)).toBe(true);
     // La venta de la orden anulada no entra al evento ni a los resultados.
     const fila = (await como(adminCookie, 'get', '/api/tesoreria/eventos')).body.filas.find((x) => x.consecutivo === ss);
@@ -613,6 +618,9 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     expect(lista.filas.find((x) => x.id === suelta.id)).toMatchObject({ enTesoreria: true, tipoCobro: 'F', ingreso: 1000 });
     expect(lista.filas.find((x) => x.id === sinMovimiento.id)).toMatchObject({ enTesoreria: false });
     expect(lista.totales.eventos).toBe(lista.filas.filter((x) => x.enTesoreria).length);
+    const conVenta = lista.filas.find((x) => x.ingreso > 0 && x.propio);
+    expect(conVenta.propio).toEqual(expect.objectContaining({ ingreso: expect.any(Number), costo: expect.any(Number), gastos: expect.any(Number), garantias: expect.any(Number) }));
+    expect(conVenta.propio.ingreso).toBeGreaterThan(0);
     expect(lista.totales.porAbrir).toBeGreaterThanOrEqual(1);
   });
 

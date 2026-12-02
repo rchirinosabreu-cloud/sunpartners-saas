@@ -427,6 +427,15 @@ const eventos = async () => {
     take: 800,
     select: { id: true, consecutivo: true, nombre_evento: true, estado: true, vlrNeto: true, vlrTotal: true, evento_inicio: true, tesoreriaFecha: true, tesoreriaTipoCobro: true, tesoreriaSolicitud: true, createdAt: true, tesoreriaAnulada: true, tesoreriaCerrada: true, numeroFactura: true, client: { select: { id: true, razon_social: true } }, tesoreriaVendedor: { select: { razon_social: true } } }
   });
+  // Lo que suman los documentos propios de cada orden: con un filtro, las tarjetas de la lista salen de aquí.
+  const propias = await prisma.$queryRaw`SELECT d."quotationId" AS id, l."cuenta", SUM(l."debito")::float AS debito, SUM(l."credito")::float AS credito FROM "LineaAsiento" l JOIN "DocumentoContable" d ON d."id" = l."documentoId" WHERE d."quotationId" IS NOT NULL AND d."anulado" = false AND l."cuenta" IN ('4135', '6135', '5105', '5145', '5205', '2430') GROUP BY 1, 2`;
+  const propio = new Map();
+  for (const f of propias) {
+    const p = propio.get(f.id) || { ingreso: 0, costo: 0, gastos: 0, garantias: 0 };
+    const campo = f.cuenta === '4135' ? 'ingreso' : f.cuenta === '6135' ? 'costo' : f.cuenta === '2430' ? 'garantias' : 'gastos';
+    p[campo] = redondear(p[campo] + (['ingreso', 'garantias'].includes(campo) ? f.credito - f.debito : f.debito - f.credito));
+    propio.set(f.id, p);
+  }
   const filas = cotizaciones.map((q) => {
     const e = porEvento.get(q.id) || {};
     const deudor = (c) => redondear((e[c]?.debito || 0) - (e[c]?.credito || 0));
@@ -439,7 +448,7 @@ const eventos = async () => {
       estado: q.tesoreriaCerrada ? 'CERRADO' : conCosto.has(q.id) ? 'EN PRODUCCIÓN' : 'CONTRATADO',
       numeroFactura: q.numeroFactura, primeraFactura: fechaVenta.get(q.id) || null,
       facturado: Boolean(e['4135']), ingreso, costo, resultado: redondear(ingreso - costo),
-      cartera: deudor('1305'), porPagar: acreedor('2335'), garantias: acreedor('2430')
+      cartera: deudor('1305'), porPagar: acreedor('2335'), garantias: acreedor('2430'), propio: propio.get(q.id) || null
     };
   });
   const suma = (campo) => redondear(filas.reduce((s, f) => s + f[campo], 0));

@@ -146,7 +146,7 @@ const importarQoda = async (entrada, userId) => {
         // Qoda manda en el mes del evento y en si se cobra con factura o remisión.
         // Un evento histórico es de Qoda entero: su cliente y su nombre son los de Qoda en cada carga.
         const suCliente = tercero.get(String(o.ClienteID));
-        const segunQoda = q.tipo_evento === 'Histórico de tesorería' ? { ...(suCliente ? { clientId: suCliente } : {}), ...(texto(o.Evento, 200) ? { nombre_evento: texto(o.Evento, 200) } : {}) } : { tesoreriaFecha: enQoda ? new Date(enQoda.getTime() + 5 * 3600000) : null, tesoreriaTipoCobro: ['F', 'R'].includes(o.TipoCobro) ? o.TipoCobro : null };
+        const segunQoda = q.tipo_evento === 'Histórico de tesorería' ? { tesoreriaAnulada: false, ...(suCliente ? { clientId: suCliente } : {}), ...(texto(o.Evento, 200) ? { nombre_evento: texto(o.Evento, 200) } : {}) } : { tesoreriaFecha: enQoda ? new Date(enQoda.getTime() + 5 * 3600000) : null, tesoreriaTipoCobro: ['F', 'R'].includes(o.TipoCobro) ? o.TipoCobro : null };
         await tx.quotation.update({ where: { id }, data: { ...cierre, ...segunQoda } }); enlazadas += 1;
         if (q.tipo_evento !== 'Histórico de tesorería') {
           const enSuite = new Date(q.evento_inicio.getTime() - 5 * 3600000);
@@ -165,6 +165,19 @@ const importarQoda = async (entrada, userId) => {
         id = creada.id; historicas += 1;
       }
       cotizacionDeSS.set(String(ss), id); cotizacionDeOrden.set(String(o.ID), id);
+    }
+    // Las órdenes anuladas de Qoda llegan anuladas, para verlas con "Ver anulados". Sus documentos siguen fuera de todo saldo.
+    // La copia anulada de una orden viva comparte su número y aquí no tiene dónde quedar.
+    const ocupados = new Set(vivas.map((o) => Number(o.SS))); let anuladas = 0;
+    for (const o of ordenes.filter((x) => x.Anulado)) {
+      const ss = Number(o.SS); const clienteId = tercero.get(String(o.ClienteID)); const actual = datosCotizacion.get(ss);
+      if (!clienteId || !Number.isInteger(ss) || ss <= 0 || ocupados.has(ss) || (actual && actual.tipo_evento !== 'Histórico de tesorería')) continue;
+      ocupados.add(ss);
+      const fecha = diaDe(o.FechaEvento) || diaDe(o.FechaSolicitud) || new Date(); const inicio = new Date(fecha.getTime() + 5 * 3600000); const solicitud = diaDe(o.FechaSolicitud);
+      const datos = { nombre_evento: texto(o.Evento, 200) || `Orden ${o.SS}`, clientId: clienteId, tesoreriaAnulada: true, tesoreriaTipoCobro: ['F', 'R'].includes(o.TipoCobro) ? o.TipoCobro : null, tesoreriaSolicitud: solicitud ? new Date(solicitud.getTime() + 5 * 3600000) : null, tesoreriaVendedorId: tercero.get(String(o.VendedorID)) || null, tesoreriaCerrada: o.Estado === 'Cerrado', tesoreriaCerradaAt: o.Estado === 'Cerrado' ? new Date() : null };
+      if (actual) await tx.quotation.update({ where: { id: actual.id }, data: { ...datos, evento_inicio: inicio } });
+      else await tx.quotation.create({ data: { ...datos, tipo_evento: 'Histórico de tesorería', montaje_inicio: inicio, montaje_fin: inicio, evento_inicio: inicio, evento_fin: inicio, desmontaje_inicio: inicio, desmontaje_fin: inicio, ubicacion: 'Sin registrar', estado: 'APROBADA', vlrNeto: 0, vlrTotal: 0, consecutivo: ss, archivedAt: new Date(), bitacora: 'Orden anulada, traída de la tesorería anterior (Qoda).' } });
+      anuladas += 1;
     }
     if (otroMes.length) avisos.push(`${otroMes.length} evento(s) tienen en EventSuite otro mes: en tesorería cuentan en el mes de Qoda (${otroMes.slice(0, 40).join(', ')}).`);
     if (otroCobro.length) avisos.push(`${otroCobro.length} evento(s) tienen en su cotización otro tipo de cobro: en tesorería queda el de Qoda (${otroCobro.slice(0, 40).join(', ')}).`);
@@ -270,7 +283,7 @@ const importarQoda = async (entrada, userId) => {
 
     return {
       terceros: d.terceros.length, tercerosNuevos, cuentasNuevas: cuentasNuevas.length, aclaraciones,
-      ordenes: vivas.length, ordenesEnlazadas: enlazadas, ordenesHistoricas: historicas,
+      ordenes: vivas.length, ordenesEnlazadas: enlazadas, ordenesHistoricas: historicas, ordenesAnuladas: anuladas,
       documentos: documentos.length, anulados: documentos.filter((x) => x.anulado).length, lineas: lineas.length,
       movimientosBanco: movimientos.length, conciliaciones: grupos.size
     };
