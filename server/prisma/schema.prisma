@@ -172,6 +172,8 @@ model Quotation {
   // Fecha en que se pidió el servicio y vendedor que comisiona, para tesorería.
   tesoreriaSolicitud   DateTime?
   tesoreriaVendedorId  String?
+  // Orden anulada en tesorería: sale de los eventos sin tocar la cotización.
+  tesoreriaAnulada     Boolean             @default(false)
   numeroFactura        String?
   consecutivo          Int?                @unique
   archivedAt           DateTime?

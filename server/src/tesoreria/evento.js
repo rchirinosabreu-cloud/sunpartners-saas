@@ -12,7 +12,7 @@ const diaColombia = (texto) => (/^\d{4}-\d{2}-\d{2}$/.test(String(texto || '')) 
 const detalleEvento = async (id) => {
   const q = await prisma.quotation.findFirst({
     where: { id },
-    select: { id: true, consecutivo: true, nombre_evento: true, estado: true, vlrNeto: true, vlrTotal: true, evento_inicio: true, createdAt: true, tesoreriaFecha: true, tesoreriaTipoCobro: true, tesoreriaSolicitud: true, tesoreriaVendedorId: true, tesoreriaCerrada: true, numeroFactura: true, client: { select: { id: true, razon_social: true } }, consultant: { select: { nombre: true } }, tesoreriaVendedor: { select: { id: true, razon_social: true, comisionPct: true } } }
+    select: { id: true, tesoreriaAnulada: true, consecutivo: true, nombre_evento: true, estado: true, vlrNeto: true, vlrTotal: true, evento_inicio: true, createdAt: true, tesoreriaFecha: true, tesoreriaTipoCobro: true, tesoreriaSolicitud: true, tesoreriaVendedorId: true, tesoreriaCerrada: true, numeroFactura: true, client: { select: { id: true, razon_social: true } }, consultant: { select: { nombre: true } }, tesoreriaVendedor: { select: { id: true, razon_social: true, comisionPct: true } } }
   });
   if (!q) throw new TesoreriaError('El evento no existe.', 404);
   const [documentos, lineas] = await Promise.all([
@@ -48,7 +48,7 @@ const detalleEvento = async (id) => {
       vendedor: q.tesoreriaVendedor?.razon_social || '', vendedorId: q.tesoreriaVendedorId, comisionPct: q.tesoreriaVendedor?.comisionPct || null, consultor: q.consultant?.nombre || '',
       estado: q.tesoreriaCerrada ? 'CERRADO' : vigentes.some((d) => d.tipo === 'FC') ? 'EN PRODUCCIÓN' : 'CONTRATADO',
       tipoCobro: tipoCobro(q), fechaEvento: fechaEventoDe(q), fechaCotizacion: q.evento_inicio, fechaSolicitud: q.tesoreriaSolicitud || q.createdAt,
-      cerrado: q.tesoreriaCerrada, numeroFactura: q.numeroFactura, cotizado: q.vlrNeto
+      anulada: q.tesoreriaAnulada, cerrado: q.tesoreriaCerrada, numeroFactura: q.numeroFactura, cotizado: q.vlrNeto
     },
     resumen: {
       facturado: redondear(facturado), notasCredito: redondear(notas),
@@ -90,4 +90,94 @@ const actualizarEvento = async (id, entrada = {}) => {
   return detalleEvento(id);
 };
 
-module.exports = { detalleEvento, actualizarEvento };
+// Una orden que nace en tesorería, sin cotización: toma el siguiente consecutivo y queda archivada para ventas.
+const crearOrden = async (entrada = {}) => {
+  const cliente = entrada.clienteId ? await prisma.client.findFirst({ where: { id: String(entrada.clienteId) }, select: { id: true } }) : null;
+  if (!cliente) throw new TesoreriaError('Elige el cliente de la orden.');
+  const fecha = diaColombia(entrada.fechaEvento);
+  if (!fecha) throw new TesoreriaError('La fecha del evento es obligatoria.');
+  const solicitud = entrada.fechaSolicitud ? diaColombia(entrada.fechaSolicitud) : null;
+  if (entrada.fechaSolicitud && !solicitud) throw new TesoreriaError('La fecha de solicitud no es válida.');
+  const cobro = entrada.tipoCobro || 'F';
+  if (!['F', 'R'].includes(cobro)) throw new TesoreriaError('El tipo de cobro es F (factura) o R (remisión).');
+  let vendedorId = null;
+  if (entrada.vendedorId) {
+    const vendedor = await prisma.client.findFirst({ where: { id: String(entrada.vendedorId), esVendedor: true }, select: { id: true } });
+    if (!vendedor) throw new TesoreriaError('Ese tercero no está marcado como vendedor.');
+    vendedorId = vendedor.id;
+  }
+  const pedido = entrada.consecutivo === undefined || entrada.consecutivo === null || entrada.consecutivo === '' ? null : Number(entrada.consecutivo);
+  if (pedido !== null && (!Number.isInteger(pedido) || pedido <= 0)) throw new TesoreriaError('El número de la orden debe ser un entero.');
+  const nombre = typeof entrada.evento === 'string' ? entrada.evento.trim().slice(0, 200) : '';
+  for (let intento = 0; intento < 3; intento += 1) {
+    // Se mira la tabla entera: una cotización borrada sigue ocupando su número.
+    const [ultimo] = await prisma.$queryRaw`SELECT MAX("consecutivo")::int AS n FROM "Quotation"`;
+    const consecutivo = pedido || (ultimo?.n || 2340) + 1;
+    if (await prisma.$queryRaw`SELECT 1 FROM "Quotation" WHERE "consecutivo" = ${consecutivo} LIMIT 1`.then((r) => r.length)) {
+      if (pedido) throw new TesoreriaError(`Ya existe una orden con el número ${consecutivo}.`);
+      continue;
+    }
+    try {
+      const creada = await prisma.quotation.create({
+        data: {
+          nombre_evento: nombre || `Orden ${consecutivo}`, tipo_evento: 'Orden de tesorería', ubicacion: 'Sin registrar', estado: 'APROBADA',
+          montaje_inicio: fecha, montaje_fin: fecha, evento_inicio: fecha, evento_fin: fecha, desmontaje_inicio: fecha, desmontaje_fin: fecha,
+          vlrNeto: 0, vlrTotal: 0, clientId: cliente.id, consecutivo, archivedAt: new Date(),
+          tesoreriaFecha: fecha, tesoreriaSolicitud: solicitud || new Date(), tesoreriaTipoCobro: cobro, tesoreriaVendedorId: vendedorId,
+          bitacora: 'Orden creada desde tesorería, sin cotización.'
+        },
+        select: { id: true }
+      });
+      return detalleEvento(creada.id);
+    } catch (error) {
+      if (error.code !== 'P2002' || pedido || intento === 2) throw error;
+    }
+  }
+  throw new TesoreriaError('No se pudo tomar el número de la orden. Intenta de nuevo.');
+};
+
+const MOTIVO_ORDEN = 'Orden anulada';
+
+// Anular una orden la saca de los eventos. Con sus documentos, se anulan también; sin ellos, siguen vivos
+// pero dejan de contar para el evento, igual que en la tesorería anterior.
+const anularOrden = async (id, { cascada = false } = {}) => {
+  const q = await prisma.quotation.findFirst({ where: { id }, select: { id: true, consecutivo: true, tesoreriaAnulada: true } });
+  if (!q) throw new TesoreriaError('El evento no existe.', 404);
+  if (q.tesoreriaAnulada) throw new TesoreriaError('La orden ya estaba anulada.');
+  return prisma.$transaction(async (tx) => {
+    const vivos = await tx.documentoContable.findMany({ where: { quotationId: id, anulado: false }, select: { id: true } });
+    const ids = vivos.map((d) => d.id);
+    if (cascada) await tx.documentoContable.updateMany({ where: { id: { in: ids } }, data: { anulado: true, motivoAnulacion: MOTIVO_ORDEN } });
+    else if (q.consecutivo) {
+      await tx.lineaAsiento.updateMany({ where: { documentoId: { in: ids }, quotationId: id }, data: { quotationId: null } });
+      await tx.documentoContable.updateMany({ where: { id: { in: ids } }, data: { quotationId: null, ordenRef: String(q.consecutivo) } });
+    }
+    await tx.quotation.update({ where: { id }, data: { tesoreriaAnulada: true } });
+    return { id, anulada: true, documentos: ids.length, cascada: Boolean(cascada) };
+  });
+};
+
+const reactivarOrden = async (id, { cascada = false } = {}) => {
+  const q = await prisma.quotation.findFirst({ where: { id }, select: { id: true, consecutivo: true, tesoreriaAnulada: true } });
+  if (!q) throw new TesoreriaError('El evento no existe.', 404);
+  if (!q.tesoreriaAnulada) throw new TesoreriaError('La orden no está anulada.');
+  return prisma.$transaction(async (tx) => {
+    let documentos = 0;
+    // Los documentos que quedaron sueltos al anular vuelven a su evento.
+    if (q.consecutivo) {
+      const sueltos = await tx.documentoContable.findMany({ where: { quotationId: null, ordenRef: String(q.consecutivo) }, select: { id: true } });
+      const ids = sueltos.map((d) => d.id);
+      await tx.lineaAsiento.updateMany({ where: { documentoId: { in: ids }, quotationId: null }, data: { quotationId: id } });
+      await tx.documentoContable.updateMany({ where: { id: { in: ids } }, data: { quotationId: id, ordenRef: null } });
+      documentos += ids.length;
+    }
+    if (cascada) {
+      const r = await tx.documentoContable.updateMany({ where: { quotationId: id, anulado: true, motivoAnulacion: MOTIVO_ORDEN }, data: { anulado: false, motivoAnulacion: null } });
+      documentos += r.count;
+    }
+    await tx.quotation.update({ where: { id }, data: { tesoreriaAnulada: false } });
+    return { id, anulada: false, documentos, cascada: Boolean(cascada) };
+  });
+};
+
+module.exports = { detalleEvento, actualizarEvento, crearOrden, anularOrden, reactivarOrden };

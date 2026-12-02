@@ -12,6 +12,7 @@ import Conciliacion from '../components/tesoreria/Conciliacion';
 import CajaMenor from '../components/tesoreria/CajaMenor';
 import Informes from '../components/tesoreria/Informes';
 import DetalleEvento from '../components/tesoreria/DetalleEvento';
+import { NuevaOrden, AnularOrden } from '../components/tesoreria/OrdenTesoreria';
 import Terceros from '../components/tesoreria/Terceros';
 import NuevoDocumento from '../components/tesoreria/NuevoDocumento';
 import { dinero, fechaCorta, numeroDocumento, formularioDe } from '../components/tesoreria/formato';
@@ -316,7 +317,7 @@ const CierreOrden = ({ eventoId, onClose, onChanged }) => {
   );
 };
 
-const Eventos = ({ datos, busqueda, onDocumento, onCierre, onDetalle }) => {
+const Eventos = ({ datos, busqueda, onDocumento, onCierre, onDetalle, onNueva, onAnular }) => {
   const [estado, setEstado] = useState('');
   const [anio, setAnio] = useState('');
   const [mes, setMes] = useState('');
@@ -324,7 +325,7 @@ const Eventos = ({ datos, busqueda, onDocumento, onCierre, onDetalle }) => {
   const [porAbrir, setPorAbrir] = useState(false);
   if (!datos) return <p className="ui-table-empty">Cargando…</p>;
   // Un evento entra a tesorería con su primer documento; los aprobados que aún no tienen ninguno se ven aparte.
-  const filas = datos.filas.filter((f) => (porAbrir ? !f.enTesoreria : f.enTesoreria) && (!anio || diaLocal(f.fechaEvento).slice(0, 4) === anio) && (!mes || diaLocal(f.fechaEvento).slice(5, 7) === mes) && (!estado || f.estado === estado) && (!busqueda || matchesSearch(`${f.consecutivo} ${f.evento} ${f.cliente} ${f.vendedor}`, busqueda)));
+  const filas = datos.filas.filter((f) => (estado === 'ANULADA' ? f.anulada : !f.anulada && (porAbrir ? !f.enTesoreria : f.enTesoreria)) && (!anio || diaLocal(f.fechaEvento).slice(0, 4) === anio) && (!mes || diaLocal(f.fechaEvento).slice(5, 7) === mes) && (!estado || estado === 'ANULADA' || f.estado === estado) && (!busqueda || matchesSearch(`${f.consecutivo} ${f.evento} ${f.cliente} ${f.vendedor}`, busqueda)));
   const anios = [...new Set(datos.filas.map((f) => diaLocal(f.fechaEvento).slice(0, 4)).filter(Boolean))].sort().reverse();
   const paginas = Math.max(1, Math.ceil(filas.length / POR_PAGINA));
   const actual = Math.min(pagina, paginas);
@@ -354,6 +355,7 @@ const Eventos = ({ datos, busqueda, onDocumento, onCierre, onDetalle }) => {
             <option value="CONTRATADO">Contratado</option>
             <option value="EN PRODUCCIÓN">En producción</option>
             <option value="CERRADO">Cerrado</option>
+            {t.anuladas > 0 && <option value="ANULADA">Anuladas</option>}
           </select></div>
         <div><label className="ui-field-label">Año</label>
           <select className="ui-input" value={anio} onChange={(e) => { setAnio(e.target.value); setPagina(1); }}>
@@ -365,6 +367,7 @@ const Eventos = ({ datos, busqueda, onDocumento, onCierre, onDetalle }) => {
             <option value="">Todos los meses</option>
             {MESES.map((m, i) => <option key={m} value={String(i + 1).padStart(2, '0')}>{m}</option>)}
           </select></div>
+        <button type="button" className="ui-btn ui-btn-secondary ml-auto self-end" onClick={onNueva} data-testid="tes-orden-nueva"><span className="material-symbols-outlined text-[18px]">add</span>Nueva orden</button>
       </div>
       {t.porAbrir > 0 && (
         <label className="mb-4 flex items-center gap-2 text-sm text-text-muted">
@@ -382,7 +385,7 @@ const Eventos = ({ datos, busqueda, onDocumento, onCierre, onDetalle }) => {
                 <td className="ui-cell-strong"><button type="button" className="hover:underline" data-testid="tes-evento" onClick={() => onDetalle(f.id)}>{f.consecutivo}</button></td>
                 <td>{toTitleCase(f.cliente)}</td>
                 <td><button type="button" className="text-left hover:underline" onClick={() => onDetalle(f.id)}>{f.evento}</button></td>
-                <td><StatusBadge tone={ESTADOS_EVENTO[f.estado]}>{f.estado}</StatusBadge></td>
+                <td>{f.anulada ? <StatusBadge tone="bad">ANULADA</StatusBadge> : <StatusBadge tone={ESTADOS_EVENTO[f.estado]}>{f.estado}</StatusBadge>}</td>
                 <td className="whitespace-nowrap">{fechaCorta(f.fechaEvento)}</td>
                 <td className="whitespace-nowrap ui-cell-muted">{fechaCorta(f.fechaSolicitud)}</td>
                 <td>{f.tipoCobro}</td>
@@ -394,7 +397,8 @@ const Eventos = ({ datos, busqueda, onDocumento, onCierre, onDetalle }) => {
                 <td className="ui-cell-num">{f.porPagar ? dinero(f.porPagar) : ''}</td>
                 <td className="ui-cell-num">
                   <div className="flex justify-end gap-1">
-                    {!f.facturado && <button type="button" className="ui-icon-btn" title="Registrar la factura de venta" onClick={() => onDocumento({ tipo: 'FV', quotationId: f.id, terceroId: f.clienteId, subtotal: String(f.cotizado || '') })}><span className="material-symbols-outlined">request_quote</span></button>}
+                    <button type="button" className="ui-icon-btn" title={f.anulada ? 'Reactivar la orden' : 'Anular la orden'} data-testid="tes-orden-anular" onClick={() => onAnular(f)}><span className="material-symbols-outlined">{f.anulada ? 'undo' : 'block'}</span></button>
+                    {!f.anulada && !f.facturado && <button type="button" className="ui-icon-btn" title="Registrar la factura de venta" onClick={() => onDocumento({ tipo: 'FV', quotationId: f.id, terceroId: f.clienteId, subtotal: String(f.cotizado || '') })}><span className="material-symbols-outlined">request_quote</span></button>}
                     <button type="button" className="ui-icon-btn" title="Registrar un costo del evento" onClick={() => onDocumento({ tipo: 'FC', quotationId: f.id })}><span className="material-symbols-outlined">add_shopping_cart</span></button>
                     <button type="button" className="ui-icon-btn" title={f.estado === 'CERRADO' ? 'Ver cierre o reabrir' : 'Cerrar evento'} data-testid="tes-cierre" onClick={() => onCierre(f.id)}><span className="material-symbols-outlined">{f.estado === 'CERRADO' ? 'lock' : 'fact_check'}</span></button>
                     {f.cartera > 0 && <button type="button" className="ui-icon-btn" title="Registrar recaudo" onClick={() => onDocumento({ tipo: 'CI', quotationId: f.id, terceroId: f.clienteId, total: String(f.cartera) })}><span className="material-symbols-outlined">payments</span></button>}
@@ -524,6 +528,8 @@ const Tesoreria = () => {
   const [nuevo, setNuevo] = useState(null);
   const [extracto, setExtracto] = useState(null);
   const [cierre, setCierre] = useState(null);
+  const [ordenNueva, setOrdenNueva] = useState(false);
+  const [ordenAnular, setOrdenAnular] = useState(null);
   const [detalle, setDetalle] = useState(null);
   const [abierto, setAbierto] = useState(null);
   const [nuevaCuenta, setNuevaCuenta] = useState(false);
@@ -558,6 +564,8 @@ const Tesoreria = () => {
 
   return (
     <main className="flex-1 flex flex-col h-full bg-background-light overflow-hidden font-body">
+      {ordenNueva && <NuevaOrden terceros={datos.terceros} onClose={() => setOrdenNueva(false)} onSaved={(creada) => { setOrdenNueva(false); cargar(); setDetalle(creada.evento.id); }} />}
+      {ordenAnular && <AnularOrden orden={ordenAnular} onClose={() => setOrdenAnular(null)} onDone={() => { setOrdenAnular(null); cargar(); }} />}
       {detalle && <DetalleEvento eventoId={detalle} vendedores={datos.terceros.filter((t) => t.esVendedor)} onClose={() => setDetalle(null)} onChanged={cargar} onCierre={(id) => { setDetalle(null); setCierre(id); }} onDocumento={(inicial) => { setDetalle(null); setNuevo({ inicial }); }} onAbrirDocumento={(d) => { setDetalle(null); abrir(d); }} />}
       {cierre && <CierreOrden eventoId={cierre} onClose={() => setCierre(null)} onChanged={() => { setCierre(null); cargar(); }} />}
       {extracto && <ExtractoTercero terceroId={extracto} cuentas={datos.cuentas} onChanged={() => { setExtracto(null); cargar(); }} onClose={() => setExtracto(null)} onDocumento={(inicial) => { setExtracto(null); setNuevo({ inicial }); }} />}
@@ -646,7 +654,7 @@ const Tesoreria = () => {
           </>
         )}
 
-        {pestana === 'eventos' && <Eventos datos={datos.eventos} busqueda={busqueda} onDocumento={(inicial) => setNuevo({ inicial })} onCierre={setCierre} onDetalle={setDetalle} />}
+        {pestana === 'eventos' && <Eventos datos={datos.eventos} busqueda={busqueda} onDocumento={(inicial) => setNuevo({ inicial })} onCierre={setCierre} onDetalle={setDetalle} onNueva={() => setOrdenNueva(true)} onAnular={setOrdenAnular} />}
         {pestana === 'cobrar' && <Cartera lado="cobrar" datos={datos.cobrar} onAbrir={setExtracto} />}
         {pestana === 'pagar' && <Cartera lado="pagar" datos={datos.pagar} onAbrir={setExtracto} depositos={datos.depositos} />}
         {pestana === 'bancos' && <Bancos cuentas={datos.cuentas} resumen={r} onNuevaCuenta={() => setNuevaCuenta(true)} onChanged={cargar} />}

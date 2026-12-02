@@ -479,6 +479,40 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     expect(lista.totales.porAbrir).toBeGreaterThanOrEqual(1);
   });
 
+  it('una orden se crea y se anula desde tesorería, con o sin sus documentos, y se puede reactivar', async () => {
+    const eventos = async () => (await como(adminCookie, 'get', '/api/tesoreria/eventos')).body;
+    const ultimo = (await prisma.$queryRaw`SELECT MAX("consecutivo")::int AS n FROM "Quotation"`)[0].n || 2340;
+    expect((await como(adminCookie, 'post', '/api/tesoreria/eventos').send({ evento: 'Sin cliente', fechaEvento: '2026-12-20' })).status).toBe(400);
+    expect((await como(adminCookie, 'post', '/api/tesoreria/eventos').send({ clienteId: cliente.id, evento: 'Sin fecha' })).status).toBe(400);
+    const creada = await como(adminCookie, 'post', '/api/tesoreria/eventos').send({ clienteId: cliente.id, evento: `Boda ${stamp}`, fechaEvento: '2026-12-20', fechaSolicitud: '2026-12-01', tipoCobro: 'R' });
+    expect(creada.status).toBe(201);
+    expect(creada.body.evento).toMatchObject({ consecutivo: ultimo + 1, tipoCobro: 'R' });
+    const id = creada.body.evento.id;
+    expect((await como(adminCookie, 'post', '/api/tesoreria/eventos').send({ clienteId: cliente.id, evento: 'Repetida', fechaEvento: '2026-12-20', consecutivo: ultimo + 1 })).body.error).toMatch(/Ya existe/);
+
+    const fv = (await como(adminCookie, 'post', '/api/tesoreria/documentos').send({ tipo: 'FV', fecha: '2026-12-20', terceroId: cliente.id, quotationId: id, subtotal: 1000 })).body;
+    const antesDeAnular = await eventos();
+    expect(antesDeAnular.filas.find((f) => f.id === id)).toMatchObject({ anulada: false, ingreso: 1000 });
+
+    // Sin tocar los documentos: la factura sigue viva pero deja de contar para el evento.
+    expect((await como(adminCookie, 'post', `/api/tesoreria/eventos/${id}/anular`).send({ cascada: false })).status).toBe(201);
+    let despues = await eventos();
+    expect(despues.filas.find((f) => f.id === id)).toMatchObject({ anulada: true, ingreso: 0 });
+    expect(despues.totales.eventos).toBe(antesDeAnular.totales.eventos - 1);
+    expect(await prisma.documentoContable.findUnique({ where: { id: fv.id }, select: { anulado: true, quotationId: true, ordenRef: true } })).toEqual({ anulado: false, quotationId: null, ordenRef: String(ultimo + 1) });
+    expect((await como(adminCookie, 'post', `/api/tesoreria/eventos/${id}/anular`).send({})).status).toBe(400);
+
+    expect((await como(adminCookie, 'post', `/api/tesoreria/eventos/${id}/reactivar`).send({})).status).toBe(201);
+    despues = await eventos();
+    expect(despues.filas.find((f) => f.id === id)).toMatchObject({ anulada: false, ingreso: 1000 });
+
+    // Con sus documentos: se anulan con la orden y vuelven con ella.
+    expect((await como(adminCookie, 'post', `/api/tesoreria/eventos/${id}/anular`).send({ cascada: true })).body.documentos).toBe(1);
+    expect((await prisma.documentoContable.findUnique({ where: { id: fv.id } })).anulado).toBe(true);
+    expect((await como(adminCookie, 'post', `/api/tesoreria/eventos/${id}/reactivar`).send({ cascada: true })).body.documentos).toBe(1);
+    expect(await prisma.documentoContable.findUnique({ where: { id: fv.id }, select: { anulado: true, quotationId: true } })).toEqual({ anulado: false, quotationId: id });
+  });
+
   it('el evento en tesorería: resumen de su plata, y vendedor, fechas y cobro que se corrigen sin tocar la cotización', async () => {
     const dia = new Date('2026-08-10T15:00:00.000Z');
     const q = await prisma.quotation.create({ data: { nombre_evento: 'Evento con detalle', tipo_evento: 'Feria', montaje_inicio: dia, montaje_fin: dia, evento_inicio: dia, evento_fin: dia, desmontaje_inicio: dia, desmontaje_fin: dia, ubicacion: 'x', estado: 'APROBADA', vlrNeto: 1000, vlrTotal: 1190, clientId: cliente.id, consecutivo: 700000 + Math.floor(Math.random() * 90000) } });

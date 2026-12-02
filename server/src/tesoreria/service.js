@@ -370,10 +370,10 @@ const eventos = async () => {
     porEvento.set(f.quotationId, e);
   }
   const cotizaciones = await prisma.quotation.findMany({
-    where: { OR: [{ id: { in: [...porEvento.keys()] } }, { estado: { in: ['APROBADA', 'EJECUCION', 'CONFIRMED', 'ACCEPTED_PENDING_OC'] } }] },
+    where: { OR: [{ id: { in: [...porEvento.keys()] } }, { tesoreriaAnulada: true }, { estado: { in: ['APROBADA', 'EJECUCION', 'CONFIRMED', 'ACCEPTED_PENDING_OC'] } }] },
     orderBy: { consecutivo: 'desc' },
     take: 800,
-    select: { id: true, consecutivo: true, nombre_evento: true, estado: true, vlrNeto: true, vlrTotal: true, evento_inicio: true, tesoreriaFecha: true, tesoreriaTipoCobro: true, tesoreriaSolicitud: true, createdAt: true, tesoreriaCerrada: true, numeroFactura: true, client: { select: { id: true, razon_social: true } }, tesoreriaVendedor: { select: { razon_social: true } } }
+    select: { id: true, consecutivo: true, nombre_evento: true, estado: true, vlrNeto: true, vlrTotal: true, evento_inicio: true, tesoreriaFecha: true, tesoreriaTipoCobro: true, tesoreriaSolicitud: true, createdAt: true, tesoreriaAnulada: true, tesoreriaCerrada: true, numeroFactura: true, client: { select: { id: true, razon_social: true } }, tesoreriaVendedor: { select: { razon_social: true } } }
   });
   const filas = cotizaciones.map((q) => {
     const e = porEvento.get(q.id) || {};
@@ -382,8 +382,8 @@ const eventos = async () => {
     const ingreso = acreedor('4135');
     const costo = deudor('6135');
     return {
-      id: q.id, consecutivo: q.consecutivo, evento: q.nombre_evento, cliente: q.client?.razon_social || '', clienteId: q.client?.id || null,
-      estadoCotizacion: q.estado, fechaEvento: fechaEventoDe(q), fechaSolicitud: q.tesoreriaSolicitud || q.createdAt, vendedor: q.tesoreriaVendedor?.razon_social || '', enTesoreria: q.tesoreriaCerrada || porEvento.has(q.id), tipoCobro: tipoCobroDe(q), cotizado: q.vlrNeto,
+      id: q.id, anulada: q.tesoreriaAnulada, consecutivo: q.consecutivo, evento: q.nombre_evento, cliente: q.client?.razon_social || '', clienteId: q.client?.id || null,
+      estadoCotizacion: q.estado, fechaEvento: fechaEventoDe(q), fechaSolicitud: q.tesoreriaSolicitud || q.createdAt, vendedor: q.tesoreriaVendedor?.razon_social || '', enTesoreria: !q.tesoreriaAnulada && (q.tesoreriaCerrada || porEvento.has(q.id)), tipoCobro: tipoCobroDe(q), cotizado: q.vlrNeto,
       estado: q.tesoreriaCerrada ? 'CERRADO' : conCosto.has(q.id) ? 'EN PRODUCCIÓN' : 'CONTRATADO',
       numeroFactura: q.numeroFactura,
       facturado: Boolean(e['4135']), ingreso, costo, resultado: redondear(ingreso - costo),
@@ -400,7 +400,7 @@ const eventos = async () => {
   const globales = await sumasPorCuenta({ cuenta: { in: ['6135', '5105', '5145', '5205', '2430'] }, NOT: { documento: { ordenRef: { not: null }, quotationId: null } } });
   const deudorGlobal = (c) => redondear((globales.get(c)?.debito || 0) - (globales.get(c)?.credito || 0));
   const ingreso = suma('ingreso'); const costo = deudorGlobal('6135');
-  return { filas, sinCerrar, totales: { eventos: filas.filter((f) => f.enTesoreria).length, porAbrir: filas.filter((f) => !f.enTesoreria).length, ingreso, costo, resultado: redondear(ingreso - costo - deudorGlobal('5105') - deudorGlobal('5145') - deudorGlobal('5205')), garantias: redondear(-deudorGlobal('2430')) } };
+  return { filas, sinCerrar, totales: { eventos: filas.filter((f) => f.enTesoreria).length, porAbrir: filas.filter((f) => !f.enTesoreria && !f.anulada).length, anuladas: filas.filter((f) => f.anulada).length, ingreso, costo, resultado: redondear(ingreso - costo - deudorGlobal('5105') - deudorGlobal('5145') - deudorGlobal('5205')), garantias: redondear(-deudorGlobal('2430')) } };
 };
 
 // Varios pagos a un mismo proveedor de una sola vez: un comprobante de egreso por cada evento.
