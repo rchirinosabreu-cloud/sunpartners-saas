@@ -91,6 +91,8 @@ Las cifras de Tesorería son confidenciales: solo las ve quien tenga marcada la 
 
 El servidor aplica lo mismo: aunque alguien llegue a un botón que no le corresponde, la operación se rechaza. Un administrador puede todo.
 
+El detalle de cada orden trae además una sección de **Logística**: el renglón «Remisión» dice cuántos renglones y unidades salen al evento según su Mesa de trabajo, y al abrirlo muestra la lista por bloques, igual que la remisión impresa, sin costos. Desde ahí se salta a la Mesa de trabajo. Las órdenes viejas traídas de la tesorería anterior no tienen esta sección.
+
 En el detalle de una cotización con orden, quien tiene Tesorería ve una tarjeta con lo facturado, lo que falta por cobrar, los costos y el resultado. Si además puede registrar y queda valor por facturar, la tarjeta ofrece «Registrar factura de venta» con los datos ya puestos.
 
 ## Equipo

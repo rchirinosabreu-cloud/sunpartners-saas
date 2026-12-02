@@ -3,6 +3,7 @@ const prisma = require('../db');
 const { redondear } = require('./asientos');
 const { TesoreriaError } = require('./errores');
 const { fechaEventoDe } = require('./eventoFecha');
+const { resumenRemision } = require('./remision');
 
 // Comisiones, inversiones y dividendos no son costo del evento: son gasto o activo del negocio.
 const FUERA_DEL_COSTO = ['inversion', 'dividendo', 'comision'];
@@ -48,7 +49,7 @@ const registradoEn = (d) => {
 const detalleEvento = async (id) => {
   const q = await prisma.quotation.findFirst({
     where: { id },
-    select: { id: true, tesoreriaAnulada: true, tesoreriaSS: true, consecutivo: true, nombre_evento: true, estado: true, vlrNeto: true, vlrTotal: true, evento_inicio: true, createdAt: true, tesoreriaFecha: true, tesoreriaTipoCobro: true, tesoreriaSolicitud: true, tesoreriaVendedorId: true, tesoreriaCerrada: true, numeroFactura: true, client: { select: { id: true, razon_social: true } }, consultant: { select: { nombre: true } }, tesoreriaVendedor: { select: { id: true, razon_social: true, comisionPct: true } } }
+    select: { id: true, tesoreriaAnulada: true, tesoreriaSS: true, consecutivo: true, nombre_evento: true, estado: true, vlrNeto: true, vlrTotal: true, evento_inicio: true, createdAt: true, tesoreriaFecha: true, tesoreriaTipoCobro: true, tesoreriaSolicitud: true, tesoreriaVendedorId: true, tesoreriaCerrada: true, numeroFactura: true, client: { select: { id: true, razon_social: true } }, consultant: { select: { nombre: true } }, tesoreriaVendedor: { select: { id: true, razon_social: true, comisionPct: true } }, tipo_evento: true, planning: { select: { materiales: true, updatedAt: true } } }
   });
   if (!q) throw new TesoreriaError('El evento no existe.', 404);
   const [documentos, lineas] = await Promise.all([
@@ -87,7 +88,9 @@ const detalleEvento = async (id) => {
       vendedor: q.tesoreriaVendedor?.razon_social || '', vendedorId: q.tesoreriaVendedorId, comisionPct: q.tesoreriaVendedor?.comisionPct || null, consultor: q.consultant?.nombre || '',
       estado: q.tesoreriaCerrada ? 'CERRADO' : vigentes.some((d) => d.tipo === 'FC') ? 'EN PRODUCCIÓN' : 'CONTRATADO',
       tipoCobro: tipoCobro(q), fechaEvento: fechaEventoDe(q), fechaCotizacion: q.evento_inicio, fechaSolicitud: q.tesoreriaSolicitud || q.createdAt,
-      anulada: q.tesoreriaAnulada, cerrado: q.tesoreriaCerrada, numeroFactura: q.numeroFactura, cotizado: q.vlrNeto
+      anulada: q.tesoreriaAnulada, cerrado: q.tesoreriaCerrada, numeroFactura: q.numeroFactura, cotizado: q.vlrNeto,
+      // Las órdenes viejas traídas de Qoda no tienen cotización ni mesa de trabajo en EventSuite.
+      historica: q.tipo_evento === 'Histórico de tesorería'
     },
     resumen: {
       facturado: redondear(facturado), notasCredito: redondear(notas),
@@ -98,7 +101,9 @@ const detalleEvento = async (id) => {
     documentos: documentos.map(fila),
     cruces: [...cruces.values()].map(fila),
     garantias: [...deGarantia.values()].filter((d) => d.quotationId !== id).map(fila),
-    ventanas
+    ventanas,
+    // Lo que sale al evento según su Mesa de trabajo: une la logística con la misma orden.
+    remision: resumenRemision(q.planning)
   };
 };
 

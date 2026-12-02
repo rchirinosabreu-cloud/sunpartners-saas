@@ -673,6 +673,13 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     expect((await nuevo({ tipo: 'FC', terceroId: cliente.id, subtotal: 300, tipoImputacion: 'proyecto' })).status).toBe(201);
     expect((await nuevo({ tipo: 'FC', terceroId: cliente.id, subtotal: 50, tipoImputacion: 'comision' })).status).toBe(201);
     expect((await nuevo({ tipo: 'FC', terceroId: cliente.id, subtotal: 200, tipoImputacion: 'inversion' })).status).toBe(201);
+    // La orden trae lo que sale al evento según su mesa de trabajo, sin costos.
+    expect((await como(adminCookie, 'get', `/api/tesoreria/eventos/${q.id}`)).body.remision).toMatchObject({ existe: false, renglones: 0 });
+    await prisma.planningStep.create({ data: { quotationId: q.id, materiales: [{ category: 'EQUIPAMIENTO', nombre: 'Silla', cantidad: 10, costo: 999 }, { category: 'TRANSPORTE', nombre: 'Camión', cantidad: 1 }] } });
+    const conRemision = (await como(adminCookie, 'get', `/api/tesoreria/eventos/${q.id}`)).body.remision;
+    expect(conRemision).toMatchObject({ existe: true, renglones: 2, unidades: 11 });
+    expect((await como(adminCookie, 'get', `/api/tesoreria/eventos/${q.id}`)).body.evento.historica).toBe(false);
+    expect(JSON.stringify(conRemision)).not.toContain('999');
 
     const url = `/api/tesoreria/eventos/${q.id}`;
     const detalle = (await como(adminCookie, 'get', url)).body;

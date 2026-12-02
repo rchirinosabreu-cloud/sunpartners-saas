@@ -4,6 +4,7 @@ import Dialog from '../ui/Dialog';
 import StatusBadge from '../ui/StatusBadge';
 import { dinero, fechaCorta, formatoSS } from './formato';
 import { SiRegistra, SiAnula, usePermisosTesoreria } from './permisos';
+import RemisionOrden from './RemisionOrden';
 
 const ESTADOS = { CONTRATADO: 'Contratado', 'EN PRODUCCIÓN': 'En producción', CERRADO: 'Cerrado' };
 const dia = (valor) => (valor ? new Date(new Date(valor).getTime() - 5 * 3600000).toISOString().slice(0, 10) : '');
@@ -188,6 +189,7 @@ const DetalleEvento = ({ eventoId, vendedores, onClose, onChanged, onDocumento, 
               <Campo nombre="Resultado después de inversión" tono={r.despuesDeInversion < 0 ? 'font-semibold text-brand-alert' : 'font-semibold text-primary'}>{dinero(r.despuesDeInversion)}</Campo>
             </dl>
           )}
+          {!e.historica && <RemisionOrden remision={datos.remision} eventoId={e.id} ss={ss} />}
           {!e.anulada && <SiAnula><button type="button" className={`ui-btn mt-4 ${e.cerrado ? 'ui-btn-secondary' : 'ui-btn-primary'}`} data-testid="tes-orden-cierre" onClick={() => onCierre(e.id)}>{e.cerrado ? 'Reabrir orden' : 'Cerrar orden'}</button></SiAnula>}
           {seccion && <Ventana clave={seccion} datos={datos} ss={ss} verAnulados={verAnulados} onClose={() => setSeccion('')} onNuevo={nuevo} onVer={onAbrirDocumento} onEditar={onEditarDocumento} />}
         </>
