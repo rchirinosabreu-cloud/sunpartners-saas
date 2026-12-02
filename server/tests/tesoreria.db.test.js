@@ -273,6 +273,13 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     expect(lote.body.documentos).toHaveLength(2);
     expect((await como(adminCookie, 'get', `/api/tesoreria/terceros/${cliente2.id}/extracto`)).body.pagarPorEvento).toEqual([]);
     expect((await como(adminCookie, 'post', '/api/tesoreria/pagos-lote').send({ terceroId: cliente2.id, fecha: '2026-12-16', cuentaCaja: banco, pagos: [{ total: 10 }, { total: -1 }] })).status).toBe(400);
+
+    // Recaudar varias órdenes de una vez: un comprobante de ingreso por evento.
+    await post({ tipo: 'FV', quotationId: a.id, subtotal: 400, total: 400 });
+    const recaudo = await como(adminCookie, 'post', '/api/tesoreria/recaudos-lote').send({ terceroId: cliente2.id, fecha: '2026-12-17', cuentaCaja: banco, pagos: [{ quotationId: a.id, total: 400 }, { quotationId: b.id, total: 300 }] });
+    expect(recaudo.status).toBe(201);
+    expect(recaudo.body.documentos.map((d) => d.tipo)).toEqual(['CI', 'CI']);
+    expect(await saldos()).toEqual({});
   });
 
   it('conciliación: carga sin duplicar, empareja solo si los montos coinciden, y se puede deshacer', async () => {

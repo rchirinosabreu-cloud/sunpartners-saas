@@ -216,6 +216,7 @@ const ExtractoTercero = ({ terceroId, cuentas, onClose, onDocumento, onChanged }
   const saldo = (cuenta) => datos?.conceptos.find((c) => c.cuenta === cuenta)?.saldo || 0;
   const debe = saldo('1305');
   const leDebemos = saldo('2335');
+  const reembolsable = saldo('1380');
   const base = { terceroId };
   return (
     <Dialog onClose={onClose} title={datos ? toTitleCase(datos.tercero.razon_social || 'Tercero') : 'Cargando…'} subtitle={datos?.tercero.nit_id || 'Extracto del tercero'} icon="person_search" size="xl"
@@ -225,11 +226,14 @@ const ExtractoTercero = ({ terceroId, cuentas, onClose, onDocumento, onChanged }
           {datos.cobrarPorEvento.some((e) => e.saldo < 0 && e.quotationId) && datos.cobrarPorEvento.some((e) => e.saldo > 0 && e.quotationId) && <button type="button" className="ui-btn ui-btn-secondary" onClick={() => setAccion('bono')}>Aplicar bono</button>}
           {datos.pagarPorEvento.filter((e) => e.saldo > 0).length > 1 && <button type="button" className="ui-btn ui-btn-secondary" onClick={() => setAccion('lote')}>Pago en lote</button>}
           {leDebemos > 0 && <button type="button" className="ui-btn ui-btn-secondary" onClick={() => onDocumento({ ...base, tipo: 'CE', total: String(leDebemos) })}>Registrar pago</button>}
+          {reembolsable > 0 && <button type="button" className="ui-btn ui-btn-secondary" onClick={() => onDocumento({ ...base, tipo: 'CI', imputacion: 'reembolsable', total: String(reembolsable), detalle: 'Cobro reembolsable' })}>Registrar cobro reembolsable ({dinero(reembolsable)})</button>}
+          {datos.cobrarPorEvento.filter((e) => e.saldo > 0).length > 1 && <button type="button" className="ui-btn ui-btn-secondary" data-testid="tes-recaudar-lote" onClick={() => setAccion('recaudo')}>Recaudar seleccionadas</button>}
           {debe > 0 && <button type="button" className="ui-btn ui-btn-primary" onClick={() => onDocumento({ ...base, tipo: 'CI', total: String(debe) })}>Registrar recaudo</button>}
         </>
       )}>
       {accion === 'bono' && <AplicarBono terceroId={terceroId} eventos={datos.cobrarPorEvento} onClose={() => setAccion(null)} onSaved={onChanged} />}
       {accion === 'lote' && <PagoEnLote terceroId={terceroId} eventos={datos.pagarPorEvento} cuentas={cuentas} onClose={() => setAccion(null)} onSaved={onChanged} />}
+      {accion === 'recaudo' && <PagoEnLote recaudo terceroId={terceroId} eventos={datos.cobrarPorEvento} cuentas={cuentas} onClose={() => setAccion(null)} onSaved={onChanged} />}
       {!datos && <p className="ui-table-empty">Cargando…</p>}
       {datos && datos.conceptos.length === 0 && <p className="ui-table-empty">Este tercero todavía no tiene movimientos.</p>}
       {datos?.conceptos.map((c) => (

@@ -404,11 +404,11 @@ const eventos = async () => {
 };
 
 // Varios pagos a un mismo proveedor de una sola vez: un comprobante de egreso por cada evento.
-const pagoEnLote = async (input, userId) => {
+const pagoEnLote = async (input, userId, recaudo = false) => {
   const pagos = Array.isArray(input.pagos) ? input.pagos.slice(0, 40) : [];
-  if (!pagos.length) throw new TesoreriaError('Marca al menos una deuda para pagar.');
-  const cuerpos = pagos.map((p) => ({ tipo: 'CE', tipoImputacion: 'proveedor', fecha: input.fecha, terceroId: input.terceroId, cuentaCaja: input.cuentaCaja, quotationId: p.quotationId || null, total: p.total, detalle: texto(input.detalle, 300) || 'Pago en lote' }));
-  if (!input.cuentaCaja) throw new TesoreriaError('Elige la cuenta de pago.');
+  if (!pagos.length) throw new TesoreriaError(recaudo ? 'Marca al menos una orden para recaudar.' : 'Marca al menos una deuda para pagar.');
+  const cuerpos = pagos.map((p) => ({ tipo: recaudo ? 'CI' : 'CE', tipoImputacion: recaudo ? 'recaudo' : 'proveedor', fecha: input.fecha, terceroId: input.terceroId, cuentaCaja: input.cuentaCaja, quotationId: p.quotationId || null, total: p.total, detalle: texto(input.detalle, 300) || (recaudo ? 'Recaudo de facturas' : 'Pago en lote') }));
+  if (!input.cuentaCaja) throw new TesoreriaError(recaudo ? 'Elige la cuenta donde entra la plata.' : 'Elige la cuenta de pago.');
   // Primero se valida todo; solo si ninguno falla se guardan.
   for (const cuerpo of cuerpos) await prepararDocumento(cuerpo);
   const creados = [];

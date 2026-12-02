@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import axios from 'axios';
 import StatusBadge from '../ui/StatusBadge';
 import CierreMes from './CierreMes';
+import { informeSemanaCorreo } from './informeCorreo';
 import { dinero, fechaCorta } from './formato';
 import { toTitleCase } from '../../utils/formatters';
 
@@ -178,16 +179,40 @@ const sumarDias = (texto, dias) => new Date(new Date(`${texto}T00:00:00Z`).getTi
 const Semana = () => {
   const [lunes, setLunes] = useState('');
   const [datos, setDatos] = useState(null);
+  const [aviso, setAviso] = useState('');
   useEffect(() => { api(`informes/cxp-semana${lunes ? `?lunes=${lunes}` : ''}`).then(setDatos); }, [lunes]);
   if (!datos) return <p className="ui-table-empty">Calculando…</p>;
   const lista = (eventos) => eventos.map((e) => `${e.consecutivo} ${e.evento}`).join(' · ');
+  // El informe sale listo para pegar en un correo o adjuntarlo, sin depender de la plataforma.
+  const copiar = async () => {
+    const { html, texto } = informeSemanaCorreo(datos);
+    try {
+      if (window.ClipboardItem) await navigator.clipboard.write([new window.ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([texto], { type: 'text/plain' }) })]);
+      else await navigator.clipboard.writeText(texto);
+      setAviso('Copiado. Pégalo en el correo.');
+    } catch {
+      setAviso('No se pudo copiar. Usa Descargar.');
+    }
+    setTimeout(() => setAviso(''), 4000);
+  };
+  const descargar = () => {
+    const { html } = informeSemanaCorreo(datos);
+    const enlace = document.createElement('a');
+    enlace.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+    enlace.download = `por-pagar-semana-${datos.lunes}.html`;
+    enlace.click();
+    URL.revokeObjectURL(enlace.href);
+  };
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center gap-3 print:hidden">
         <button type="button" className="ui-btn ui-btn-secondary" onClick={() => setLunes(sumarDias(datos.lunes, -7))}>Semana anterior</button>
         <p className="text-sm font-semibold text-text-dark">Del {fechaCorta(datos.lunes)} al {fechaCorta(datos.domingo)}</p>
         <button type="button" className="ui-btn ui-btn-secondary" onClick={() => setLunes(sumarDias(datos.lunes, 7))}>Semana siguiente</button>
-        <button type="button" className="ui-btn ui-btn-secondary ml-auto" onClick={() => window.print()}><span className="material-symbols-outlined text-[18px]">print</span>Imprimir / PDF</button>
+        {aviso && <span className="ml-auto text-sm text-text-muted" role="status">{aviso}</span>}
+        <button type="button" className={`ui-btn ui-btn-secondary ${aviso ? '' : 'ml-auto'}`} onClick={copiar} data-testid="tes-semana-copiar"><span className="material-symbols-outlined text-[18px]">mail</span>Copiar para correo</button>
+        <button type="button" className="ui-btn ui-btn-secondary" onClick={descargar} data-testid="tes-semana-descargar"><span className="material-symbols-outlined text-[18px]">download</span>Descargar</button>
+        <button type="button" className="ui-btn ui-btn-secondary" onClick={() => window.print()}><span className="material-symbols-outlined text-[18px]">print</span>Imprimir / PDF</button>
       </div>
       {datos.sinCerrar.length > 0 && <div className="ui-card mb-3 p-3 text-sm"><StatusBadge tone="bad">ALTA</StatusBadge> <b className="ml-2">Eventos sin cerrar:</b> <span className="text-text-muted">{lista(datos.sinCerrar)}</span></div>}
       {datos.sinCostos.length > 0 && <div className="ui-card mb-3 p-3 text-sm"><StatusBadge tone="warn">MEDIA</StatusBadge> <b className="ml-2">Eventos sin un solo costo:</b> <span className="text-text-muted">{lista(datos.sinCostos)}</span></div>}
