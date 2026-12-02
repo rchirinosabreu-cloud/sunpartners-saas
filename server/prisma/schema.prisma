@@ -178,6 +178,8 @@ model Quotation {
   tesoreriaVendedorId  String?
   // Orden anulada en tesorería: sale de los eventos sin tocar la cotización.
   tesoreriaAnulada     Boolean             @default(false)
+  // Número de la orden anulada cuando no puede ocupar el consecutivo: la copia anulada de una orden viva.
+  tesoreriaSS          Int?
   numeroFactura        String?
   consecutivo          Int?                @unique
   archivedAt           DateTime?

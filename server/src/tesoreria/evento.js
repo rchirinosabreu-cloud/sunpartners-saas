@@ -48,7 +48,7 @@ const registradoEn = (d) => {
 const detalleEvento = async (id) => {
   const q = await prisma.quotation.findFirst({
     where: { id },
-    select: { id: true, tesoreriaAnulada: true, consecutivo: true, nombre_evento: true, estado: true, vlrNeto: true, vlrTotal: true, evento_inicio: true, createdAt: true, tesoreriaFecha: true, tesoreriaTipoCobro: true, tesoreriaSolicitud: true, tesoreriaVendedorId: true, tesoreriaCerrada: true, numeroFactura: true, client: { select: { id: true, razon_social: true } }, consultant: { select: { nombre: true } }, tesoreriaVendedor: { select: { id: true, razon_social: true, comisionPct: true } } }
+    select: { id: true, tesoreriaAnulada: true, tesoreriaSS: true, consecutivo: true, nombre_evento: true, estado: true, vlrNeto: true, vlrTotal: true, evento_inicio: true, createdAt: true, tesoreriaFecha: true, tesoreriaTipoCobro: true, tesoreriaSolicitud: true, tesoreriaVendedorId: true, tesoreriaCerrada: true, numeroFactura: true, client: { select: { id: true, razon_social: true } }, consultant: { select: { nombre: true } }, tesoreriaVendedor: { select: { id: true, razon_social: true, comisionPct: true } } }
   });
   if (!q) throw new TesoreriaError('El evento no existe.', 404);
   const [documentos, lineas] = await Promise.all([
@@ -83,7 +83,7 @@ const detalleEvento = async (id) => {
   const fila = (d) => ({ id: d.id, tipo: d.tipo, numero: d.numero, numeroExterno: d.numeroExterno, fecha: d.fecha, subtotal: d.subtotal, iva: d.iva, retencion: d.retencion, total: d.total, detalle: d.detalle, imputacion: d.tipoImputacion, cuentaCaja: d.cuentaCaja, anulado: d.anulado === true, tercero: d.tercero?.razon_social || '' });
   return {
     evento: {
-      id: q.id, consecutivo: q.consecutivo, nombre: q.nombre_evento, cliente: q.client?.razon_social || '', clienteId: q.client?.id || null,
+      id: q.id, consecutivo: q.consecutivo ?? q.tesoreriaSS, nombre: q.nombre_evento, cliente: q.client?.razon_social || '', clienteId: q.client?.id || null,
       vendedor: q.tesoreriaVendedor?.razon_social || '', vendedorId: q.tesoreriaVendedorId, comisionPct: q.tesoreriaVendedor?.comisionPct || null, consultor: q.consultant?.nombre || '',
       estado: q.tesoreriaCerrada ? 'CERRADO' : vigentes.some((d) => d.tipo === 'FC') ? 'EN PRODUCCIÓN' : 'CONTRATADO',
       tipoCobro: tipoCobro(q), fechaEvento: fechaEventoDe(q), fechaCotizacion: q.evento_inicio, fechaSolicitud: q.tesoreriaSolicitud || q.createdAt,
@@ -201,6 +201,7 @@ const reactivarOrden = async (id, { cascada = false } = {}) => {
   const q = await prisma.quotation.findFirst({ where: { id }, select: { id: true, consecutivo: true, tesoreriaAnulada: true } });
   if (!q) throw new TesoreriaError('El evento no existe.', 404);
   if (!q.tesoreriaAnulada) throw new TesoreriaError('La orden no está anulada.');
+  if (!q.consecutivo) throw new TesoreriaError('Esta orden anulada comparte su número con otra orden: no se puede reactivar.');
   return prisma.$transaction(async (tx) => {
     let documentos = 0;
     // Los documentos que quedaron sueltos al anular vuelven a su evento.

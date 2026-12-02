@@ -425,7 +425,7 @@ const eventos = async () => {
     where: { OR: [{ id: { in: [...porEvento.keys()] } }, { tesoreriaAnulada: true }, { estado: { in: ['APROBADA', 'EJECUCION', 'CONFIRMED', 'ACCEPTED_PENDING_OC'] } }] },
     orderBy: { consecutivo: 'desc' },
     take: 800,
-    select: { id: true, consecutivo: true, nombre_evento: true, estado: true, vlrNeto: true, vlrTotal: true, evento_inicio: true, tesoreriaFecha: true, tesoreriaTipoCobro: true, tesoreriaSolicitud: true, createdAt: true, tesoreriaAnulada: true, tesoreriaCerrada: true, numeroFactura: true, client: { select: { id: true, razon_social: true } }, tesoreriaVendedor: { select: { razon_social: true } } }
+    select: { id: true, consecutivo: true, nombre_evento: true, estado: true, vlrNeto: true, vlrTotal: true, evento_inicio: true, tesoreriaFecha: true, tesoreriaTipoCobro: true, tesoreriaSolicitud: true, createdAt: true, tesoreriaAnulada: true, tesoreriaSS: true, tesoreriaCerrada: true, numeroFactura: true, client: { select: { id: true, razon_social: true } }, tesoreriaVendedor: { select: { razon_social: true } } }
   });
   // Lo que suman los documentos propios de cada orden: con un filtro, las tarjetas de la lista salen de aquí.
   const propias = await prisma.$queryRaw`SELECT d."quotationId" AS id, l."cuenta", SUM(l."debito")::float AS debito, SUM(l."credito")::float AS credito FROM "LineaAsiento" l JOIN "DocumentoContable" d ON d."id" = l."documentoId" WHERE d."quotationId" IS NOT NULL AND d."anulado" = false AND l."cuenta" IN ('4135', '6135', '5105', '5145', '5205', '2430') GROUP BY 1, 2`;
@@ -443,7 +443,7 @@ const eventos = async () => {
     const ingreso = acreedor('4135');
     const costo = deudor('6135');
     return {
-      id: q.id, anulada: q.tesoreriaAnulada, consecutivo: q.consecutivo, evento: q.nombre_evento, cliente: q.client?.razon_social || '', clienteId: q.client?.id || null,
+      id: q.id, anulada: q.tesoreriaAnulada, consecutivo: q.consecutivo ?? q.tesoreriaSS, evento: q.nombre_evento, cliente: q.client?.razon_social || '', clienteId: q.client?.id || null,
       estadoCotizacion: q.estado, fechaEvento: fechaEventoDe(q), fechaSolicitud: q.tesoreriaSolicitud || q.createdAt, vendedor: q.tesoreriaVendedor?.razon_social || '', enTesoreria: !q.tesoreriaAnulada && (q.tesoreriaCerrada || porEvento.has(q.id)), tipoCobro: tipoCobroDe(q), cotizado: q.vlrNeto,
       estado: q.tesoreriaCerrada ? 'CERRADO' : conCosto.has(q.id) ? 'EN PRODUCCIÓN' : 'CONTRATADO',
       numeroFactura: q.numeroFactura, primeraFactura: fechaVenta.get(q.id) || null,

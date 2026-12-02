@@ -575,13 +575,15 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     ]);
     // En Qoda el documento de una orden anulada no cuenta en ningún saldo: aquí queda anulado.
     expect(docs[3]).toMatchObject({ ordenRef: String(ss), quotationId: null, anulado: true, motivoAnulacion: 'Orden anulada en Qoda' });
-    // Una orden anulada con número propio llega como orden anulada; la copia anulada de una orden viva no tiene dónde quedar.
-    expect(primera.body.ordenesAnuladas).toBe(1);
+    // Una orden anulada con número propio llega como orden anulada; la copia anulada de una orden viva queda sin consecutivo, con su número aparte.
+    expect(primera.body.ordenesAnuladas).toBe(2);
+    expect(await prisma.quotation.findFirst({ where: { tesoreriaSS: ss }, select: { nombre_evento: true, tesoreriaAnulada: true, consecutivo: true } })).toEqual({ nombre_evento: 'COPIA ANULADA', tesoreriaAnulada: true, consecutivo: null });
     expect(await prisma.quotation.findUnique({ where: { consecutivo: ss + 1 }, select: { nombre_evento: true, tesoreriaAnulada: true, tesoreriaCerrada: true } })).toEqual({ nombre_evento: 'ANULADA SOLA', tesoreriaAnulada: true, tesoreriaCerrada: true });
     expect((await prisma.quotation.findUnique({ where: { consecutivo: ss }, select: { tesoreriaAnulada: true } })).tesoreriaAnulada).toBe(false);
     expect(docs[3].lineas.every((l) => l.quotationId === null)).toBe(true);
     // La venta de la orden anulada no entra al evento ni a los resultados.
-    const fila = (await como(adminCookie, 'get', '/api/tesoreria/eventos')).body.filas.find((x) => x.consecutivo === ss);
+    const fila = (await como(adminCookie, 'get', '/api/tesoreria/eventos')).body.filas.find((x) => x.consecutivo === ss && !x.anulada);
+    expect((await como(adminCookie, 'get', '/api/tesoreria/eventos')).body.filas.filter((x) => x.anulada && [ss, ss + 1].includes(x.consecutivo))).toHaveLength(2);
     expect(fila).toMatchObject({ ingreso: 1000, costo: 0, cartera: 0, estado: 'CERRADO' });
     const resultados = (await como(adminCookie, 'get', '/api/tesoreria/informes/resultados?vista=mensual&anio=2026')).body;
     const ventasMayo = ['Ventas Factura (F)', 'Ventas Remisión (R)'].reduce((t, c) => t + resultados.filas.find((x) => x.concepto === c).valores[4], 0);

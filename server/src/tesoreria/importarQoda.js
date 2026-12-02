@@ -112,6 +112,8 @@ const importarQoda = async (entrada, userId) => {
     const datosCotizacion = new Map(yaEstan.map((q) => [q.consecutivo, q]));
     const otroMes = []; const otroCobro = [];
     // Una cotización aprobada sin número que es del mismo cliente y del mismo día que una orden de Qoda es esa orden.
+    // Las copias anuladas de una carga anterior se rehacen en esta.
+    await tx.quotation.deleteMany({ where: { tipo_evento: 'Histórico de tesorería', tesoreriaAnulada: true, consecutivo: null, tesoreriaSS: { not: null } } });
     const sinNumero = await tx.quotation.findMany({ where: { consecutivo: null, estado: { in: ['APROBADA', 'EJECUCION', 'CONFIRMED', 'ACCEPTED_PENDING_OC'] } }, select: { id: true, clientId: true, nombre_evento: true, vlrNeto: true, vlrTotal: true, evento_inicio: true, tipo_evento: true } });
     for (const o of vivas) {
       const ss = Number(o.SS); const dia = diaDe(o.FechaEvento); const clienteId = tercero.get(String(o.ClienteID));
@@ -167,16 +169,17 @@ const importarQoda = async (entrada, userId) => {
       cotizacionDeSS.set(String(ss), id); cotizacionDeOrden.set(String(o.ID), id);
     }
     // Las órdenes anuladas de Qoda llegan anuladas, para verlas con "Ver anulados". Sus documentos siguen fuera de todo saldo.
-    // La copia anulada de una orden viva comparte su número y aquí no tiene dónde quedar.
+    // La copia anulada de una orden viva comparte su número: queda sin consecutivo y con su número aparte.
     const ocupados = new Set(vivas.map((o) => Number(o.SS))); let anuladas = 0;
     for (const o of ordenes.filter((x) => x.Anulado)) {
       const ss = Number(o.SS); const clienteId = tercero.get(String(o.ClienteID)); const actual = datosCotizacion.get(ss);
-      if (!clienteId || !Number.isInteger(ss) || ss <= 0 || ocupados.has(ss) || (actual && actual.tipo_evento !== 'Histórico de tesorería')) continue;
+      if (!clienteId || !Number.isInteger(ss) || ss <= 0) continue;
+      const copia = ocupados.has(ss) || Boolean(actual && actual.tipo_evento !== 'Histórico de tesorería');
       ocupados.add(ss);
       const fecha = diaDe(o.FechaEvento) || diaDe(o.FechaSolicitud) || new Date(); const inicio = new Date(fecha.getTime() + 5 * 3600000); const solicitud = diaDe(o.FechaSolicitud);
       const datos = { nombre_evento: texto(o.Evento, 200) || `Orden ${o.SS}`, clientId: clienteId, tesoreriaAnulada: true, tesoreriaTipoCobro: ['F', 'R'].includes(o.TipoCobro) ? o.TipoCobro : null, tesoreriaSolicitud: solicitud ? new Date(solicitud.getTime() + 5 * 3600000) : null, tesoreriaVendedorId: tercero.get(String(o.VendedorID)) || null, tesoreriaCerrada: o.Estado === 'Cerrado', tesoreriaCerradaAt: o.Estado === 'Cerrado' ? new Date() : null };
-      if (actual) await tx.quotation.update({ where: { id: actual.id }, data: { ...datos, evento_inicio: inicio } });
-      else await tx.quotation.create({ data: { ...datos, tipo_evento: 'Histórico de tesorería', montaje_inicio: inicio, montaje_fin: inicio, evento_inicio: inicio, evento_fin: inicio, desmontaje_inicio: inicio, desmontaje_fin: inicio, ubicacion: 'Sin registrar', estado: 'APROBADA', vlrNeto: 0, vlrTotal: 0, consecutivo: ss, archivedAt: new Date(), bitacora: 'Orden anulada, traída de la tesorería anterior (Qoda).' } });
+      if (actual && !copia) await tx.quotation.update({ where: { id: actual.id }, data: { ...datos, evento_inicio: inicio } });
+      else await tx.quotation.create({ data: { ...datos, tipo_evento: 'Histórico de tesorería', montaje_inicio: inicio, montaje_fin: inicio, evento_inicio: inicio, evento_fin: inicio, desmontaje_inicio: inicio, desmontaje_fin: inicio, ubicacion: 'Sin registrar', estado: 'APROBADA', vlrNeto: 0, vlrTotal: 0, consecutivo: copia ? null : ss, tesoreriaSS: copia ? ss : null, archivedAt: new Date(), bitacora: 'Orden anulada, traída de la tesorería anterior (Qoda).' } });
       anuladas += 1;
     }
     if (otroMes.length) avisos.push(`${otroMes.length} evento(s) tienen en EventSuite otro mes: en tesorería cuentan en el mes de Qoda (${otroMes.slice(0, 40).join(', ')}).`);
