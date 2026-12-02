@@ -3,6 +3,7 @@
 const prisma = require('../db');
 const { redondear } = require('./asientos');
 const { fechaEventoDe, eventoEntre } = require('./eventoFecha');
+const { salud } = require('./salud');
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const clave = (fecha) => fecha.getUTCFullYear() * 12 + fecha.getUTCMonth();
@@ -142,84 +143,6 @@ const retiros = async () => {
 // Auditoría de los asientos: busca cosas rotas, no interpreta cifras. Sin hallazgos es lo normal.
 // Los controles de salud contable, con el semáforo de cada uno. Los que la base de datos ya impide por
 // construcción se muestran en verde con su explicación: siguen en la lista para que se sepa que se miran.
-const CONTROLES = [
-  { id: 'cuadre', nombre: 'La partida doble cuadra', gravedad: 'alta', motivo: 'Si débitos y créditos no suman lo mismo, ningún saldo es confiable.' },
-  { id: 'descuadrado', nombre: 'Documentos descuadrados', gravedad: 'alta', motivo: 'Un documento cuyos débitos y créditos no cuadran daña los saldos de sus cuentas.' },
-  { id: 'huerfana', nombre: 'Líneas sin documento', gravedad: 'alta', motivo: 'La base de datos no permite guardar una línea sin su documento.', impedido: true },
-  { id: 'puc', nombre: 'Cuentas fuera del plan de cuentas', gravedad: 'alta', motivo: 'Un movimiento en una cuenta que no está en el catálogo no aparece en ningún informe.' },
-  { id: 'idsDup', nombre: 'Identificadores de línea repetidos', gravedad: 'alta', motivo: 'La base de datos no permite dos líneas con el mismo identificador.', impedido: true },
-  { id: 'dobleRev', nombre: 'Dobles reversiones', gravedad: 'media', motivo: 'Aquí un documento editado rehace sus asientos en vez de reversarlos, así que no puede pasar.', impedido: true },
-  { id: 'negativo', nombre: 'Cuentas de tesorería en negativo', gravedad: 'alta', motivo: 'Un banco no puede estar en negativo: falta registrar un ingreso o un egreso quedó en la cuenta equivocada.', destino: 'bancos' },
-  { id: 'naturaleza', nombre: 'Saldos al revés de su naturaleza', gravedad: 'media', motivo: 'Una cuenta por pagar en débito o un reembolsable en crédito suele ser un pago aplicado a la deuda equivocada.' },
-  { id: 'fantasma', nombre: 'Documentos vigentes sin asientos', gravedad: 'media', motivo: 'Aparecen en las listas como si hubieran movido plata, y no movieron nada: suelen ser duplicados.' },
-  { id: 'ssDoble', nombre: 'Número de orden con dos órdenes vivas', gravedad: 'media', motivo: 'La base de datos no permite dos órdenes con el mismo número.', impedido: true },
-  { id: 'anulNoNeta', nombre: 'Anulados cuya reversa quedó incompleta', gravedad: 'media', motivo: 'Aquí un documento anulado sale completo de todos los saldos, sin asiento de reversa.', impedido: true },
-  { id: 'debCred', nombre: 'Líneas con débito y crédito a la vez', gravedad: 'media', motivo: 'Una línea mueve la cuenta hacia un solo lado; con los dos, el saldo depende de cómo se lea.' },
-  { id: 'fecha', nombre: 'Fechas fuera de rango', gravedad: 'media', motivo: 'Un año mal digitado mueve el saldo histórico de la cuenta sin que nada descuadre.' },
-  { id: 'tercero', nombre: 'Terceros inexistentes', gravedad: 'baja', motivo: 'La base de datos no permite una línea a nombre de un tercero que no existe.', impedido: true }
-];
-
-const salud = async () => {
-  const [lineas, cuentas, sinLineas] = await Promise.all([
-    lineasVigentes(),
-    prisma.cuentaContable.findMany({ select: { codigo: true, nombre: true, esPadre: true, personal: true } }),
-    prisma.documentoContable.findMany({ where: { anulado: false, lineas: { none: {} } }, select: { id: true, tipo: true, numero: true, fecha: true } })
-  ]);
-  const catalogo = new Map(cuentas.map((c) => [c.codigo, c]));
-  const porDocumento = new Map();
-  const hallazgos = [];
-  const hoy = new Date();
-  const maxima = new Date(Date.UTC(hoy.getUTCFullYear() + 1, 11, 31));
-  const minima = new Date(Date.UTC(2020, 0, 1));
-  const etiqueta = (d) => `${d.tipo}-${String(d.numero).padStart(4, '0')}`;
-  const anotar = (control, tipo, extra) => hallazgos.push({ control, gravedad: CONTROLES.find((c) => c.id === control).gravedad, tipo, documento: null, documentoId: null, fecha: null, ...extra });
-  const vistos = new Set(); const fueraDelPlan = new Set();
-  const cajas = new Map(); const deTercero = new Map();
-  for (const l of lineas) {
-    const d = porDocumento.get(l.documento.id) || { documento: l.documento, debito: 0, credito: 0 };
-    d.debito += l.debito; d.credito += l.credito;
-    porDocumento.set(l.documento.id, d);
-    if (l.debito > 0.005 && l.credito > 0.005) anotar('debCred', 'Débito y crédito juntos', { documento: etiqueta(l.documento), documentoId: l.documento.id, fecha: l.fecha, detalle: `Cuenta ${l.cuenta}` });
-    if ((l.fecha < minima || l.fecha > maxima) && !vistos.has(l.documento.id)) {
-      vistos.add(l.documento.id);
-      anotar('fecha', 'Fecha sospechosa', { documento: etiqueta(l.documento), documentoId: l.documento.id, fecha: l.fecha, detalle: 'Fuera del rango en que opera el negocio' });
-    }
-    if (!catalogo.has(l.cuenta) && !fueraDelPlan.has(`${l.documento.id}|${l.cuenta}`)) {
-      fueraDelPlan.add(`${l.documento.id}|${l.cuenta}`);
-      anotar('puc', 'Cuenta fuera del plan', { documento: etiqueta(l.documento), documentoId: l.documento.id, fecha: l.fecha, detalle: `La cuenta ${l.cuenta} no está en el plan de cuentas` });
-    }
-    if (l.cuenta === '1105' || l.cuenta.startsWith('1110')) cajas.set(l.cuenta, (cajas.get(l.cuenta) || 0) + l.debito - l.credito);
-    if (l.cuenta === '2335' || l.cuenta === '1380') { const k = `${l.cuenta}|${l.terceroId || ''}`; deTercero.set(k, (deTercero.get(k) || 0) + l.debito - l.credito); }
-  }
-  let debitos = 0; let creditos = 0;
-  for (const d of porDocumento.values()) {
-    debitos += d.debito; creditos += d.credito;
-    if (Math.abs(d.debito - d.credito) > 0.01) anotar('descuadrado', 'Documento descuadrado', { documento: etiqueta(d.documento), documentoId: d.documento.id, detalle: `Débitos ${redondear(d.debito)} · créditos ${redondear(d.credito)}` });
-  }
-  const cuadra = Math.abs(debitos - creditos) <= 0.01;
-  if (!cuadra) anotar('cuadre', 'La contabilidad no cuadra', { detalle: `Débitos ${redondear(debitos)} · créditos ${redondear(creditos)}` });
-  for (const d of sinLineas) anotar('fantasma', 'Documento sin asientos', { documento: etiqueta(d), documentoId: d.id, fecha: d.fecha, detalle: 'Editar y volver a guardar para generar su contabilidad' });
-  for (const [codigo, saldo] of cajas) {
-    const cuenta = catalogo.get(codigo);
-    if (saldo < -1 && cuenta && !cuenta.esPadre) anotar('negativo', 'Cuenta en negativo', { detalle: `${cuenta.nombre}: ${redondear(saldo)}` });
-  }
-  const alReves = [...deTercero].filter(([k, saldo]) => (k.startsWith('2335') ? saldo > 1000 : saldo < -1000));
-  if (alReves.length) {
-    const nombres = new Map((await prisma.client.findMany({ where: { id: { in: alReves.map(([k]) => k.split('|')[1]).filter(Boolean) } }, select: { id: true, razon_social: true } })).map((t) => [t.id, t.razon_social]));
-    for (const [k, saldo] of alReves) {
-      const [cuenta, terceroId] = k.split('|');
-      anotar('naturaleza', 'Saldo al revés', { detalle: `${nombres.get(terceroId) || 'Sin tercero'}: ${cuenta === '2335' ? 'cuenta por pagar en débito por' : 'reembolsable en crédito por'} ${redondear(Math.abs(saldo))}` });
-    }
-  }
-  const orden = { alta: 0, media: 1, baja: 2 };
-  hallazgos.sort((a, b) => orden[a.gravedad] - orden[b.gravedad]);
-  const controles = CONTROLES.map((c) => {
-    const casos = hallazgos.filter((h) => h.control === c.id).length;
-    return { ...c, impedido: Boolean(c.impedido), casos, color: !casos ? 'verde' : c.gravedad === 'alta' ? 'rojo' : 'ambar' };
-  });
-  return { cuadra, debitos: redondear(debitos), creditos: redondear(creditos), documentos: porDocumento.size, controles, hallazgos };
-};
-
 const SIGLAS = { mantenimiento: 'GM', estructura: 'GA', comision: 'GC', inversion: 'INV', dividendo: 'RET', reembolsable: 'REE' };
 
 // Lo que se le debe a cada proveedor por una semana de operación (lunes a domingo). Entra todo costo de

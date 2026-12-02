@@ -251,15 +251,28 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     const salud = (await como(adminCookie, 'get', '/api/tesoreria/informes/salud')).body;
     expect(salud.cuadra).toBe(true);
     expect(salud.hallazgos.filter((h) => h.gravedad === 'alta' && h.control !== 'negativo')).toEqual([]);
-    // Catorce controles con su semáforo, como en la tesorería anterior.
+    // Catorce controles con su semáforo y los textos de Qoda.
     expect(salud.controles).toHaveLength(14);
     expect(salud.controles.find((c) => c.id === 'cuadre')).toMatchObject({ color: 'verde', casos: 0 });
     // Pagarle a un proveedor sin factura deja su cuenta por pagar al revés.
     const alReves = await prisma.client.create({ data: { razon_social: `Al revés ${stamp}` } });
     await como(adminCookie, 'post', '/api/tesoreria/documentos').send({ tipo: 'CE', fecha: '2026-12-05', terceroId: alReves.id, total: 5000, cuentaCaja: banco, tipoImputacion: 'proveedor' });
     const despues = (await como(adminCookie, 'get', '/api/tesoreria/informes/salud')).body;
-    expect(despues.controles.find((c) => c.id === 'naturaleza')).toMatchObject({ color: 'ambar' });
-    expect(despues.hallazgos.find((h) => h.control === 'naturaleza' && h.detalle.includes(`Al revés ${stamp}`)).detalle).toMatch(/cuenta por pagar en débito/);
+    const naturaleza = despues.controles.find((c) => c.id === 'naturaleza');
+    expect(naturaleza).toMatchObject({ color: 'ambar', instruccion: 'Coordinación: revisa qué documento cancela a cuál en cada tercero.' });
+    expect(naturaleza.texto).toMatch(/^Hay (una cuenta|\d+ cuentas) de tercero con el saldo al revés de su naturaleza\. /);
+    expect(despues.hallazgos.find((h) => h.control === 'naturaleza' && h.detalle.includes(`Al revés ${stamp}`)).detalle).toBe(`Al revés ${stamp}: cuenta por pagar en débito por $ 5.000.`);
+    // Un documento anulado cuyos asientos no dan cero queda señalado, con las cuentas en orden.
+    const roto = await prisma.documentoContable.findFirst({ where: { anulado: false, lineas: { some: {} } }, include: { lineas: true } });
+    await prisma.documentoContable.update({ where: { id: roto.id }, data: { anulado: true } });
+    const delRoto = async () => (await como(adminCookie, 'get', '/api/tesoreria/informes/salud')).body.hallazgos.find((h) => h.control === 'anulNoNeta' && h.documentoId === roto.id);
+    // Anulado aquí, sin reversa: sale completo de los saldos y no es un caso.
+    expect(await delRoto()).toBeUndefined();
+    await prisma.lineaAsiento.update({ where: { id: roto.lineas[0].id }, data: { descripcion: '[REVERSIÓN] prueba' } });
+    const conRoto = (await como(adminCookie, 'get', '/api/tesoreria/informes/salud')).body;
+    expect(conRoto.hallazgos.find((h) => h.control === 'anulNoNeta' && h.documentoId === roto.id).detalle).toMatch(/: queda saldo en \d+(, \d+)*\.$/);
+    await prisma.lineaAsiento.update({ where: { id: roto.lineas[0].id }, data: { descripcion: roto.lineas[0].descripcion } });
+    await prisma.documentoContable.update({ where: { id: roto.id }, data: { anulado: false } });
   });
 
   it('caja menor: fondo, gastos del ciclo, tope, solicitud de reembolso y reposición', async () => {

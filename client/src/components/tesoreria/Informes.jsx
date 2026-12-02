@@ -54,9 +54,10 @@ const Resultados = () => {
   );
 };
 
-const TONO_CONTROL = { verde: 'ok', ambar: 'warn', rojo: 'bad' };
+const LUZ = { rojo: 'bg-brand-alert', ambar: 'bg-accent/50', verde: 'bg-primary' };
 
-const Salud = () => {
+// Salud contable como la de Qoda: semáforo, acciones urgentes y los casos de cada control.
+const Salud = ({ onDocumento, onBancos }) => {
   const [datos, setDatos] = useState(null);
   const [control, setControl] = useState('');
   useEffect(() => { api('informes/salud').then(setDatos); }, []);
@@ -64,57 +65,69 @@ const Salud = () => {
   const controles = datos.controles || [];
   const rojos = controles.filter((c) => c.color === 'rojo');
   const ambar = controles.filter((c) => c.color === 'ambar');
-  const titulo = rojos.length ? `Hay ${rojos.length} control(es) en rojo: alguna cifra puede estar mal.`
-    : ambar.length ? `Las cifras son confiables, pero hay ${ambar.length} control(es) en ámbar que ensucian la base o anuncian un error.`
+  const global = rojos.length ? 'rojo' : ambar.length ? 'ambar' : 'verde';
+  const titulo = rojos.length ? `Hay ${rojos.length}${rojos.length === 1 ? ' control en rojo' : ' controles en rojo'}: alguna cifra que ves en pantalla puede estar mal.`
+    : ambar.length ? `Las cifras son confiables, pero hay ${ambar.length}${ambar.length === 1 ? ' control en ámbar' : ' controles en ámbar'} que ensucian la base o anuncian un error.`
       : 'Todos los controles están en verde: la contabilidad está limpia.';
-  const hallazgos = datos.hallazgos.filter((h) => !control || h.control === control);
+  const elegido = controles.find((c) => c.id === control);
+  const casos = datos.hallazgos.filter((h) => !control || h.control === control);
+  const verCasos = (id) => { setControl(id); document.getElementById('sc-tabla')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   return (
     <>
+      <div className="mb-4 flex print:hidden"><button type="button" className="ui-btn ui-btn-secondary ml-auto" onClick={() => window.print()}>Imprimir / PDF</button></div>
       <div className={`ui-card mb-4 flex items-center gap-3 p-4 ${rojos.length ? 'border-brand-alert' : ''}`}>
-        <span className={`material-symbols-outlined ${rojos.length ? 'text-brand-alert' : 'text-primary'}`}>{rojos.length ? 'error' : ambar.length ? 'info' : 'verified'}</span>
+        <span className={`h-3.5 w-3.5 flex-none rounded-full ${LUZ[global]}`} />
         <div>
           <p className="font-semibold text-text-dark">{titulo}</p>
-          <p className="text-sm text-text-muted">{controles.length} controles sobre {datos.documentos} documentos vigentes · débitos {dinero(datos.debitos)} · créditos {dinero(datos.creditos)}. Revísalo a diario: un error de hoy se corrige fácil; uno de hace tres meses, no.</p>
+          <p className="text-sm text-text-muted">{controles.length} controles sobre los asientos vigentes, calculados al abrir el informe. Revísalo a diario: un error de hoy se corrige fácil; uno de hace tres meses, no.</p>
         </div>
       </div>
-      <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3" data-testid="tes-salud-controles">
+      <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4" data-testid="tes-salud-controles">
         {controles.map((c) => (
           <button key={c.id} type="button" title={c.motivo} onClick={() => setControl(control === c.id ? '' : c.id)}
-            className={`ui-card flex items-start gap-3 p-3 text-left ${control === c.id ? 'border-primary' : ''}`}>
-            <StatusBadge tone={TONO_CONTROL[c.color]}>{c.color === 'verde' ? 'OK' : c.casos}</StatusBadge>
+            className={`ui-card flex items-start gap-2.5 p-3 text-left ${control === c.id ? 'border-primary' : ''} ${c.color === 'verde' ? 'opacity-75' : ''}`}>
+            <span className={`mt-1 h-3.5 w-3.5 flex-none rounded-full ${LUZ[c.color]}`} />
             <span>
               <span className="block text-sm font-semibold text-text-dark">{c.nombre}</span>
-              <span className="block text-xs text-text-muted">{c.casos ? `${c.casos} caso(s) · gravedad ${c.gravedad}` : c.impedido ? 'La plataforma lo impide' : 'Sin casos'}</span>
+              <span className="block text-xs text-text-muted">{c.casos ? `${c.casos}${c.casos === 1 ? ' caso' : ' casos'} · gravedad ${c.gravedad}` : 'Sin casos'}</span>
             </span>
           </button>
         ))}
       </div>
       {[...rojos, ...ambar].length > 0 && (
-        <div className="ui-card mb-4 p-4">
+        <section className="ui-card mb-4 p-4">
           <h3 className="mb-2 font-semibold text-text-dark">Acciones urgentes</h3>
-          <ul className="space-y-2">
-            {[...rojos, ...ambar].map((c) => (
-              <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 text-sm">
-                <span className="min-w-0 flex-1"><b className="text-text-dark">{c.nombre}: {c.casos} caso(s).</b> <span className="text-text-muted">{c.motivo}</span></span>
-                <button type="button" className="ui-btn ui-btn-secondary" onClick={() => setControl(c.id)}>Ver {c.casos === 1 ? 'el caso' : `los ${c.casos}`}</button>
-              </li>
-            ))}
-          </ul>
-        </div>
+          {[...rojos, ...ambar].map((c) => (
+            <div key={c.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-border-color py-2 text-sm first:border-t-0">
+              <p className="min-w-0 flex-1">{c.texto} <b className="block text-text-dark">{c.instruccion}</b></p>
+              {c.ir === 'bancos' ? <button type="button" className="ui-btn ui-btn-primary" onClick={onBancos}>Ir a Bancos</button>
+                : <button type="button" className="ui-btn ui-btn-primary" onClick={() => verCasos(c.id)}>Ver {c.casos === 1 ? 'el caso' : `los ${c.casos}`}</button>}
+            </div>
+          ))}
+        </section>
       )}
-      <div className="ui-table-wrap">
-        <table className="ui-table">
-          <thead><tr><th>Gravedad</th><th>Hallazgo</th><th>Documento</th><th>Fecha</th><th>Detalle</th></tr></thead>
-          <tbody>
-            {hallazgos.length === 0 && <tr><td colSpan="5" className="ui-table-empty">{control ? 'Este control no tiene casos.' : 'Sin hallazgos estructurales. Es el estado normal: no falta nada por hacer.'}</td></tr>}
-            {hallazgos.map((h, i) => (
-              <tr key={i}>
-                <td><StatusBadge tone={GRAVEDAD[h.gravedad]}>{h.gravedad.toUpperCase()}</StatusBadge></td>
-                <td className="ui-cell-strong">{h.tipo}</td><td>{h.documento}</td><td>{fechaCorta(h.fecha)}</td><td className="ui-cell-muted">{h.detalle}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div id="sc-tabla">
+        <h3 className="mb-1.5 mt-4 font-semibold text-text-dark">{elegido ? <>{elegido.nombre} <button type="button" className="ml-2 text-xs font-semibold text-primary underline" onClick={() => setControl('')}>Ver todos los controles</button></> : 'Casos encontrados'}</h3>
+        {elegido && <p className="mb-2 text-sm text-text-muted"><b>Por qué importa.</b> {elegido.motivo}</p>}
+        {casos.length === 0 ? <p className="ui-table-empty">{elegido ? 'Este control no tiene casos.' : 'Sin casos. La integridad de los asientos está limpia.'}</p> : (
+          <>
+            <div className="ui-table-wrap">
+              <table className="ui-table ui-table-dense">
+                <thead><tr><th>Gravedad</th><th>Control</th><th>SS</th><th>Fecha</th><th>Detalle</th><th></th></tr></thead>
+                <tbody>
+                  {casos.slice(0, 200).map((h, i) => (
+                    <tr key={i}>
+                      <td><StatusBadge tone={GRAVEDAD[h.gravedad]}>{h.gravedad.toUpperCase()}</StatusBadge></td>
+                      <td className="ui-cell-strong">{h.nombre}</td><td className="ui-cell-strong">{h.ss ? formatoSS(h.ss) : '—'}</td><td className="whitespace-nowrap">{h.fecha ? fechaCorta(h.fecha) : '—'}</td><td>{h.detalle}</td>
+                      <td className="whitespace-nowrap">{h.documentoId && <button type="button" className="font-semibold text-primary" onClick={() => onDocumento({ id: h.documentoId })}>Ver asientos ›</button>}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-2 text-xs text-text-muted">{casos.length}{casos.length === 1 ? ' caso' : ' casos'}{casos.length > 200 ? ' (se muestran los primeros 200)' : ''}.</p>
+          </>
+        )}
       </div>
     </>
   );
@@ -279,7 +292,7 @@ const Semana = () => {
   );
 };
 
-const Informes = ({ eventos }) => {
+const Informes = ({ eventos, onDocumento, onBancos }) => {
   const [informe, setInforme] = useState('resultados');
   return (
     <>
@@ -290,7 +303,7 @@ const Informes = ({ eventos }) => {
         ))}
       </div>
       {informe === 'resultados' && <Resultados />}
-      {informe === 'salud' && <Salud />}
+      {informe === 'salud' && <Salud onDocumento={onDocumento} onBancos={onBancos} />}
       {informe === 'rentabilidad' && <Rentabilidad eventos={eventos} />}
       {informe === 'retiros' && <Retiros />}
       {informe === 'balance' && <Balance />}
