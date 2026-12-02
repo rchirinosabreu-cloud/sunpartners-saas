@@ -245,13 +245,15 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     expect(viejo).toMatchObject({ corte: '2021-12-31', filas: [], debitos: 0 });
     expect((await como(adminCookie, 'get', '/api/tesoreria/informes/anios')).body).toContain(2026);
 
-    // 2026-12-08 es martes: el costo del evento de ese día entra en la semana del lunes 7.
-    const semana = (await como(adminCookie, 'get', '/api/tesoreria/informes/cxp-semana?lunes=2026-12-09')).body;
-    expect(semana).toMatchObject({ lunes: '2026-12-07', domingo: '2026-12-13' });
-    const bloque = semana.bloques.find((b) => b.nombre === `Evento ${stamp}`);
-    expect(bloque).toMatchObject({ causado: 300, pagado: 0, saldo: 300 });
-    expect(bloque.cargos[0].ss).toMatch(/^9\d{5}$/);
-    expect(semana.sinCerrar.some((e) => e.evento === `Evento ${stamp}`)).toBe(true);
+    // 2026-12-08 es martes: el costo del evento de ese día entra en la semana 50, del lunes 7 al domingo 13.
+    const semana = (await como(adminCookie, 'get', '/api/tesoreria/informes/cxp-semana?semana=2026-W50')).body;
+    expect(semana.semana).toMatchObject({ iso: '2026-W50', desde: '2026-12-07', hasta: '2026-12-13', enPalabras: 'Semana 50 del 7 al 13 de diciembre de 2026' });
+    expect(semana.desde).toBe('2026-11-01');
+    const bloque = semana.seccion1.find((b) => b.nombre === `Evento ${stamp}`);
+    expect(bloque).toMatchObject({ valor: 300, pagado: 0, saldo: 300 });
+    expect(bloque.cargos[0].ss).toMatch(/^SS 9\d{5}$/);
+    expect(semana.abiertas.some((e) => e.quotationId === bloque.cargos[0].quotationId)).toBe(true);
+    expect(semana.semanas.some((s) => s.value === '2026-W50')).toBe(true);
 
     const salud = (await como(adminCookie, 'get', '/api/tesoreria/informes/salud')).body;
     expect(salud.cuadra).toBe(true);

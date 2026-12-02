@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import axios from 'axios';
 import StatusBadge from '../ui/StatusBadge';
 import CierreMes from './CierreMes';
-import { informeSemanaCorreo } from './informeCorreo';
-import { dinero, fechaCorta, formatoSS, hoyColombia } from './formato';
+import CxpSemana from './CxpSemana';
+import { fechaCorta, formatoSS, hoyColombia } from './formato';
 
 const api = (url) => axios.get(`/api/tesoreria/${url}`, { withCredentials: true }).then((r) => r.data);
 const INFORMES = [['resultados', 'Estado de resultados'], ['salud', 'Salud contable'], ['rentabilidad', 'Rentabilidad por evento'], ['retiros', 'Retiros del dueño'], ['balance', 'Balance de prueba'], ['semana', 'CxP logísticos de la semana'], ['cierre', 'Cierre de mes']];
@@ -293,76 +293,7 @@ const Balance = () => {
   );
 };
 
-const sumarDias = (texto, dias) => new Date(new Date(`${texto}T00:00:00Z`).getTime() + dias * 86400000).toISOString().slice(0, 10);
-
-const Semana = () => {
-  const [lunes, setLunes] = useState('');
-  const [datos, setDatos] = useState(null);
-  const [aviso, setAviso] = useState('');
-  useEffect(() => { api(`informes/cxp-semana${lunes ? `?lunes=${lunes}` : ''}`).then(setDatos); }, [lunes]);
-  if (!datos) return <p className="ui-table-empty">Calculando…</p>;
-  const lista = (eventos) => eventos.map((e) => `${e.consecutivo} ${e.evento}`).join(' · ');
-  // El informe sale listo para pegar en un correo o adjuntarlo, sin depender de la plataforma.
-  const copiar = async () => {
-    const { html, texto } = informeSemanaCorreo(datos);
-    try {
-      if (window.ClipboardItem) await navigator.clipboard.write([new window.ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([texto], { type: 'text/plain' }) })]);
-      else await navigator.clipboard.writeText(texto);
-      setAviso('Copiado. Pégalo en el correo.');
-    } catch {
-      setAviso('No se pudo copiar. Usa Descargar.');
-    }
-    setTimeout(() => setAviso(''), 4000);
-  };
-  const descargar = () => {
-    const { html } = informeSemanaCorreo(datos);
-    const enlace = document.createElement('a');
-    enlace.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
-    enlace.download = `por-pagar-semana-${datos.lunes}.html`;
-    enlace.click();
-    URL.revokeObjectURL(enlace.href);
-  };
-  return (
-    <>
-      <div className="mb-4 flex flex-wrap items-center gap-3 print:hidden">
-        <button type="button" className="ui-btn ui-btn-secondary" onClick={() => setLunes(sumarDias(datos.lunes, -7))}>Semana anterior</button>
-        <p className="text-sm font-semibold text-text-dark">Del {fechaCorta(datos.lunes)} al {fechaCorta(datos.domingo)}</p>
-        <button type="button" className="ui-btn ui-btn-secondary" onClick={() => setLunes(sumarDias(datos.lunes, 7))}>Semana siguiente</button>
-        {aviso && <span className="ml-auto text-sm text-text-muted" role="status">{aviso}</span>}
-        <button type="button" className={`ui-btn ui-btn-secondary ${aviso ? '' : 'ml-auto'}`} onClick={copiar} data-testid="tes-semana-copiar"><span className="material-symbols-outlined text-[18px]">mail</span>Copiar para correo</button>
-        <button type="button" className="ui-btn ui-btn-secondary" onClick={descargar} data-testid="tes-semana-descargar"><span className="material-symbols-outlined text-[18px]">download</span>Descargar</button>
-        <button type="button" className="ui-btn ui-btn-secondary" onClick={() => window.print()}><span className="material-symbols-outlined text-[18px]">print</span>Imprimir / PDF</button>
-      </div>
-      {datos.sinCerrar.length > 0 && <div className="ui-card mb-3 p-3 text-sm"><StatusBadge tone="bad">ALTA</StatusBadge> <b className="ml-2">Eventos sin cerrar:</b> <span className="text-text-muted">{lista(datos.sinCerrar)}</span></div>}
-      {datos.sinCostos.length > 0 && <div className="ui-card mb-3 p-3 text-sm"><StatusBadge tone="warn">MEDIA</StatusBadge> <b className="ml-2">Eventos sin un solo costo:</b> <span className="text-text-muted">{lista(datos.sinCostos)}</span></div>}
-      {datos.bloques.length === 0 && <p className="ui-table-empty">No hay cargos causados en esta semana.</p>}
-      {datos.bloques.map((b) => (
-        <section key={b.terceroId} className="mb-5">
-          <div className="mb-2 flex items-baseline justify-between">
-            <h4 className="font-semibold text-text-dark">{b.nombre}{b.arrastre > 0 && <span className="ml-2 text-xs font-normal text-text-muted">Arrastra {dinero(b.arrastre)} de semanas anteriores</span>}</h4>
-            <span className="font-semibold tabular-nums">{dinero(b.saldo)}</span>
-          </div>
-          <div className="ui-table-wrap">
-            <table className="ui-table ui-table-dense">
-              <thead><tr><th>Evento</th><th>Documento</th><th>Detalle</th><th className="ui-cell-num">Causado</th><th className="ui-cell-num">Pagado</th><th className="ui-cell-num">Saldo</th></tr></thead>
-              <tbody>{b.cargos.map((c) => (
-                <tr key={c.documentoId}>
-                  <td className="ui-cell-strong">{c.ss}</td><td>{c.documento}</td><td className="ui-cell-muted">{c.evento || c.detalle}</td>
-                  <td className="ui-cell-num">{dinero(c.causado)}</td><td className="ui-cell-num">{c.pagado ? dinero(c.pagado) : ''}</td>
-                  <td className={`ui-cell-num ui-cell-strong ${c.pagado > 0 && c.saldo > 0 ? 'text-brand-alert' : ''}`}>{dinero(c.saldo)}</td>
-                </tr>
-              ))}</tbody>
-            </table>
-          </div>
-        </section>
-      ))}
-      {datos.bloques.length > 0 && <p className="text-right text-base font-semibold">Total por pagar de la semana: {dinero(datos.total)}</p>}
-      <p className="mt-3 text-xs text-text-muted">Entra todo costo de un evento de la semana, sin importar cuándo llegó la factura, más el mantenimiento de la semana (GM). Un saldo parcial es un cálculo por antigüedad: verifícalo contra el soporte del pago.</p>
-    </>
-  );
-};
-
-const Informes = ({ eventos, onDocumento, onBancos }) => {
+const Informes = ({ eventos, onDocumento, onEvento, onBancos }) => {
   const [informe, setInforme] = useState('resultados');
   return (
     <>
@@ -377,7 +308,7 @@ const Informes = ({ eventos, onDocumento, onBancos }) => {
       {informe === 'rentabilidad' && <Rentabilidad eventos={eventos} />}
       {informe === 'retiros' && <Retiros />}
       {informe === 'balance' && <Balance />}
-      {informe === 'semana' && <Semana />}
+      {informe === 'semana' && <CxpSemana onDocumento={onDocumento} onEvento={onEvento} />}
       {informe === 'cierre' && <CierreMes />}
     </>
   );

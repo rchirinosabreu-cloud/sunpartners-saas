@@ -557,7 +557,7 @@ const Tesoreria = () => {
         )}
 
         {pestana === 'caja' && <CajaMenor version={datos.documentos} onDocumento={(inicial) => setNuevo({ inicial })} />}
-        {pestana === 'informes' && <Informes eventos={datos.eventos} onDocumento={abrir} onBancos={() => setPestana('bancos')} />}
+        {pestana === 'informes' && <Informes eventos={datos.eventos} onDocumento={abrir} onEvento={setDetalle} onBancos={() => setPestana('bancos')} />}
 
         {pestana === 'cuentas' && (
           <div className="ui-table-wrap">
