@@ -547,8 +547,13 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     // La venta de la orden anulada no entra al evento ni a los resultados.
     const fila = (await como(adminCookie, 'get', '/api/tesoreria/eventos')).body.filas.find((x) => x.consecutivo === ss);
     expect(fila).toMatchObject({ ingreso: 1000, costo: 0, cartera: 0, estado: 'CERRADO' });
-    const mayo = (await como(adminCookie, 'get', '/api/tesoreria/informes/resultados?vista=mensual&anio=2026')).body.filas.find((x) => x.concepto === 'Ventas con factura (F)').valores[4];
-    expect(mayo).toBe(1000);
+    const resultados = (await como(adminCookie, 'get', '/api/tesoreria/informes/resultados?vista=mensual&anio=2026')).body;
+    const ventasMayo = ['Ventas Factura (F)', 'Ventas Remisión (R)'].reduce((t, c) => t + resultados.filas.find((x) => x.concepto === c).valores[4], 0);
+    expect(ventasMayo).toBe(1000);
+    // Las filas y los años del estado de resultados de Qoda.
+    expect(resultados.filas.map((x) => x.concepto)).toEqual(expect.arrayContaining(['= Utilidad antes de retiros', '(−) Gastos diversos - retiros', '= Resultado del ejercicio']));
+    expect(resultados.anios).toContain(2026);
+    expect((await como(adminCookie, 'get', '/api/tesoreria/informes/resultados?vista=anual&anio=2026')).body.periodos).toEqual(['2025', '2026']);
     const conc = (await como(adminCookie, 'get', '/api/tesoreria/conciliacion/111003')).body;
     expect(conc.movimientos.map((m) => m.descripcion)).toEqual(['CUOTA MANEJO']);
     expect(conc.hechas).toHaveLength(1);

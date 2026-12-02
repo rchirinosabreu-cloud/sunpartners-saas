@@ -12,7 +12,7 @@ const periodosDe = (vista, anio) => {
   const tramo = (inicio, meses, nombre) => ({ nombre, desde: inicio, hasta: inicio + meses - 1 });
   const enero = anio * 12;
   if (vista === 'mensual') return MESES.map((m, i) => tramo(enero + i, 1, m));
-  if (vista === 'anual') return [tramo(enero, 12, String(anio))];
+  if (vista === 'anual') return [tramo(enero - 12, 12, String(anio - 1)), tramo(enero, 12, String(anio))];
   if (vista === 'fiscal') return ['Q1 nov-ene', 'Q2 feb-abr', 'Q3 may-jul', 'Q4 ago-oct'].map((n, i) => tramo(enero - 2 + i * 3, 3, n));
   return ['T1 ene-mar', 'T2 abr-jun', 'T3 jul-sep', 'T4 oct-dic'].map((n, i) => tramo(enero + i * 3, 3, n));
 };
@@ -21,68 +21,86 @@ const lineasVigentes = (where = {}) => prisma.lineaAsiento.findMany({
   where: { documento: { anulado: false }, ...where },
   select: {
     cuenta: true, debito: true, credito: true, fecha: true, terceroId: true, descripcion: true, quotationId: true,
-    documento: { select: { id: true, tipo: true, numero: true, iva: true, detalle: true, tipoImputacion: true, ordenRef: true, quotation: { select: { evento_inicio: true, tesoreriaFecha: true, vlrNeto: true, vlrTotal: true } } } }
+    quotation: { select: { evento_inicio: true, tesoreriaFecha: true, tesoreriaAnulada: true } },
+    documento: { select: { id: true, tipo: true, numero: true, iva: true, detalle: true, tipoImputacion: true, ordenRef: true, quotation: { select: { evento_inicio: true, tesoreriaFecha: true, tesoreriaTipoCobro: true, vlrNeto: true, vlrTotal: true } } } }
   }
 });
 
-// Estado de resultados comparado por periodos. El ingreso y el costo de un evento caen en el mes
-// del evento, no en el de la factura; lo que no es de ningún evento va por la fecha de su documento.
+// Años con movimiento, del más reciente al más viejo: los de los documentos y los de los eventos.
+const aniosDisponibles = async () => {
+  const filas = await prisma.$queryRawUnsafe(`
+    SELECT DISTINCT y FROM (
+      SELECT EXTRACT(YEAR FROM fecha)::int AS y FROM "DocumentoContable"
+      UNION SELECT EXTRACT(YEAR FROM "tesoreriaFecha")::int FROM "Quotation" WHERE "tesoreriaFecha" IS NOT NULL
+      UNION SELECT EXTRACT(YEAR FROM "tesoreriaSolicitud")::int FROM "Quotation" WHERE "tesoreriaSolicitud" IS NOT NULL
+    ) t WHERE y BETWEEN 2020 AND 2100`);
+  const anios = new Set(filas.map((f) => Number(f.y)));
+  anios.add(new Date(Date.now() - 5 * 3600000).getUTCFullYear());
+  return [...anios].sort((a, b) => b - a);
+};
+
+// Estado de resultados comparado por periodos, como el de Qoda. Una línea atribuida a un evento
+// toma la fecha del evento, sea de la cuenta que sea; una línea sin evento conserva la suya.
 const estadoResultados = async ({ vista = 'trimestral', anio, periodos: propios } = {}) => {
   const year = Number(anio) || new Date().getUTCFullYear();
   const periodos = propios || periodosDe(['mensual', 'trimestral', 'fiscal', 'anual'].includes(vista) ? vista : 'trimestral', year);
   const lineas = await lineasVigentes({ OR: [{ cuenta: { startsWith: '4' } }, { cuenta: { startsWith: '5' } }, { cuenta: { startsWith: '6' } }, { cuenta: '1345' }] });
   const vacio = () => periodos.map(() => 0);
-  const v = { ventasF: vacio(), ventasR: vacio(), costos: vacio(), admin: vacio(), mantenimiento: vacio(), comisiones: vacio(), ingFin: vacio(), gasFin: vacio(), otros: vacio(), retiros: vacio() };
+  const v = { ventasF: vacio(), ventasR: vacio(), costos: vacio(), admin: vacio(), mantenimiento: vacio(), comisiones: vacio(), ingFin: vacio(), gasFin: vacio(), otros: vacio(), diversos: vacio(), retiros: vacio() };
   for (const l of lineas) {
     // Venta o costo de una orden anulada: el documento sigue vivo pero no es resultado de ningún evento.
     if ((l.cuenta === '4135' || l.cuenta === '6135') && l.documento.ordenRef && !l.documento.quotation) continue;
-    const deEvento = (l.cuenta === '4135' || l.cuenta === '6135') && fechaEventoDe(l.documento.quotation);
+    const deEvento = l.quotation && !l.quotation.tesoreriaAnulada && fechaEventoDe(l.quotation);
     // La fecha del evento se lee en hora de Colombia (UTC-5).
     const fecha = deEvento ? new Date(deEvento.getTime() - 5 * 3600000) : l.fecha;
     // Los periodos pueden solaparse (el mes y su año fiscal): la línea suma en todos los que la contienen.
     const deudor = l.debito - l.credito;
     for (let i = 0; i < periodos.length; i += 1) {
-    if (clave(fecha) < periodos[i].desde || clave(fecha) > periodos[i].hasta) continue;
-    if (l.cuenta === '4135') {
-      const q = l.documento.quotation;
-      const conIva = q ? q.vlrTotal > q.vlrNeto + 0.5 : l.documento.iva > 0;
-      v[conIva ? 'ventasF' : 'ventasR'][i] -= deudor;
-    } else if (l.cuenta === '6135') v.costos[i] += deudor;
-    else if (l.cuenta === '5105') v.admin[i] += deudor;
-    else if (l.cuenta === '5145') v.mantenimiento[i] += deudor;
-    else if (l.cuenta === '5205') v.comisiones[i] += deudor;
-    else if (l.cuenta === '5305') v.gasFin[i] += deudor;
-    else if (l.cuenta === '1345') v.retiros[i] += deudor;
-    else if (l.cuenta.startsWith('4')) v.ingFin[i] -= deudor;
-    else v.otros[i] += deudor;
+      if (clave(fecha) < periodos[i].desde || clave(fecha) > periodos[i].hasta) continue;
+      if (l.cuenta === '4135') {
+        const q = l.documento.quotation;
+        // Como Qoda: remisión solo si el evento dice R; un evento sin ese dato se lee por su IVA.
+        const remision = q?.tesoreriaTipoCobro ? String(q.tesoreriaTipoCobro).toUpperCase() === 'R' : !(q ? q.vlrTotal > q.vlrNeto + 0.5 : l.documento.iva > 0);
+        v[remision ? 'ventasR' : 'ventasF'][i] -= deudor;
+      } else if (l.cuenta.startsWith('6')) v.costos[i] += deudor;
+      else if (l.cuenta === '5105') v.admin[i] += deudor;
+      else if (l.cuenta === '5145') v.mantenimiento[i] += deudor;
+      else if (l.cuenta === '5205') v.comisiones[i] += deudor;
+      else if (l.cuenta.startsWith('53')) v.gasFin[i] += deudor;
+      else if (l.cuenta === '5905') v.diversos[i] += deudor;
+      else if (l.cuenta === '1345') v.retiros[i] += deudor;
+      else if (l.cuenta.startsWith('4')) v.ingFin[i] -= deudor;
+      else v.otros[i] += deudor;
     }
   }
   const calc = (fn) => periodos.map((_, i) => redondear(fn(i)));
   const ingresos = calc((i) => v.ventasF[i] + v.ventasR[i]);
   const bruta = calc((i) => ingresos[i] - v.costos[i]);
   const operacional = calc((i) => bruta[i] - v.admin[i] - v.mantenimiento[i] - v.comisiones[i] - v.otros[i]);
-  const resultado = calc((i) => operacional[i] + v.ingFin[i] - v.gasFin[i]);
+  const antesDeRetiros = calc((i) => operacional[i] + v.ingFin[i] - v.gasFin[i]);
+  const resultado = calc((i) => antesDeRetiros[i] - v.diversos[i]);
   const fila = (concepto, valores, tipo = 'detalle') => ({ concepto, valores: valores.map(redondear), tipo });
+  const hayRetiros = v.retiros.some((x) => Math.abs(x) > 0.01);
   return {
-    vista, anio: year, periodos: periodos.map((p) => p.nombre),
+    vista, anio: year, anios: await aniosDisponibles(), periodos: periodos.map((p) => p.nombre),
     filas: [
-      fila('Ventas con factura (F)', v.ventasF), fila('Ventas por remisión (R)', v.ventasR),
+      fila('Ventas Factura (F)', v.ventasF), fila('Ventas Remisión (R)', v.ventasR),
       fila('= Ingresos operacionales', ingresos, 'total'),
       fila('(−) Costos de servicios', v.costos),
       fila('= Utilidad bruta', bruta, 'total'),
-      { concepto: 'Margen bruto', valores: ingresos.map((ing, i) => (ing ? Math.round((bruta[i] / ing) * 1000) / 10 : null)), tipo: 'porcentaje' },
+      { concepto: 'Margen bruto', valores: ingresos.map((ing, i) => (ing > 0 ? Math.round((bruta[i] / ing) * 1000) / 10 : null)), tipo: 'porcentaje' },
       fila('(−) Gastos de administración', v.admin), fila('(−) Mantenimiento y reparaciones', v.mantenimiento), fila('(−) Comisiones de ventas', v.comisiones),
       ...(v.otros.some((x) => Math.abs(x) > 0.005) ? [fila('(−) Otros gastos', v.otros)] : []),
       fila('= Utilidad operacional', operacional, 'total'),
       fila('(+) Ingresos financieros', v.ingFin), fila('(−) Gastos financieros', v.gasFin),
+      fila('= Utilidad antes de retiros', antesDeRetiros, 'total'),
+      fila('(−) Gastos diversos - retiros', v.diversos),
       fila('= Resultado del ejercicio', resultado, 'total'),
-      fila('(−) Retiros y dividendos anticipados', v.retiros),
-      fila('= Variación del patrimonio', calc((i) => resultado[i] - v.retiros[i]), 'total')
+      ...(hayRetiros ? [fila('(−) Retiros y dividendos anticipados', v.retiros), fila('= Variación del patrimonio', calc((i) => resultado[i] - v.retiros[i]), 'total')] : [])
     ]
   };
 };
 
-// Débitos, créditos y saldo de cada cuenta con movimiento, y la comprobación de partida doble.
 const balancePrueba = async () => {
   const [cuentas, sumas] = await Promise.all([
     prisma.cuentaContable.findMany({ orderBy: { codigo: 'asc' } }),

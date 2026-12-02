@@ -6,7 +6,7 @@ import { informeSemanaCorreo } from './informeCorreo';
 import { dinero, fechaCorta, formatoSS } from './formato';
 
 const api = (url) => axios.get(`/api/tesoreria/${url}`, { withCredentials: true }).then((r) => r.data);
-const INFORMES = [['resultados', 'Estado de resultados'], ['salud', 'Salud contable'], ['rentabilidad', 'Rentabilidad por evento'], ['retiros', 'Retiros del dueño'], ['balance', 'Balance de prueba'], ['semana', 'Por pagar de la semana'], ['cierre', 'Cierre de mes']];
+const INFORMES = [['resultados', 'Estado de resultados'], ['salud', 'Salud contable'], ['rentabilidad', 'Rentabilidad por evento'], ['retiros', 'Retiros del dueño'], ['balance', 'Balance de prueba'], ['semana', 'CxP logísticos de la semana'], ['cierre', 'Cierre de mes']];
 const cifra = (valor) => (Math.abs(valor) < 0.5 ? '—' : new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 }).format(Math.round(valor)));
 const GRAVEDAD = { alta: 'bad', media: 'warn', baja: 'off' };
 
@@ -16,6 +16,7 @@ const Resultados = () => {
   const [datos, setDatos] = useState(null);
   useEffect(() => { api(`informes/resultados?vista=${vista}&anio=${anio}`).then(setDatos); }, [vista, anio]);
   const actual = new Date().getFullYear();
+  const anios = datos?.anios?.length ? datos.anios : [actual];
   return (
     <>
       <div className="mb-4 flex flex-wrap items-end gap-3 print:hidden">
@@ -25,7 +26,7 @@ const Resultados = () => {
           </select></div>
         <div><label className="ui-field-label">Año</label>
           <select className="ui-input" value={anio} onChange={(e) => setAnio(Number(e.target.value))}>
-            {[actual + 1, actual, actual - 1, actual - 2].map((a) => <option key={a}>{a}</option>)}
+            {(anios.includes(anio) ? anios : [anio, ...anios]).map((a) => <option key={a}>{a}</option>)}
           </select></div>
         <button type="button" className="ui-btn ui-btn-secondary ml-auto" onClick={() => window.print()}><span className="material-symbols-outlined text-[18px]">print</span>Imprimir / PDF</button>
       </div>
@@ -47,7 +48,8 @@ const Resultados = () => {
           </tbody>
         </table>
       </div>
-      <p className="mt-3 text-xs text-text-muted">Cifras en pesos. El ingreso y el costo de un evento caen en el mes del evento, no en el de la factura. El año fiscal inicia el 1 de noviembre. Los retiros no son gasto: se muestran al final para comparar lo retirado contra lo generado. No incluye documentos anulados.</p>
+      <p className="mt-3 text-xs text-text-muted">Cifras en pesos (COP), sin símbolo. Ingresos (4135) netos de notas crédito, discriminados por TipoCobro de la SS (F = Factura con IVA, R = Remisión sin IVA). Saldos por fecha de asiento. Los Q fiscales inician el 1 de noviembre. Excluye documentos anulados.<br />
+        <b>Retiros y dividendos anticipados (1345):</b> no son gasto y por eso no afectan el resultado del ejercicio — son distribución de utilidad al dueño y viven en el balance. Se muestran debajo, a título informativo, para comparar lo retirado contra lo generado en el periodo.</p>
     </>
   );
 };
@@ -281,6 +283,7 @@ const Informes = ({ eventos }) => {
   const [informe, setInforme] = useState('resultados');
   return (
     <>
+      <div className="mb-3 print:hidden"><h2 className="text-lg font-semibold text-text-dark">Informes financieros</h2><p className="text-xs text-text-muted">Reportes contables tradicionales, calculados en vivo desde los asientos.</p></div>
       <div className="mb-5 flex flex-wrap gap-2 print:hidden">
         {INFORMES.map(([clave, etiqueta]) => (
           <button key={clave} type="button" onClick={() => setInforme(clave)} data-testid={`tes-inf-${clave}`} className={`ui-btn ${informe === clave ? 'ui-btn-primary' : 'ui-btn-secondary'}`}>{etiqueta}</button>
