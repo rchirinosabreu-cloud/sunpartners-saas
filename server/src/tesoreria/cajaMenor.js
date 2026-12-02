@@ -53,9 +53,13 @@ const analisis = async (hoy = hoyColombia()) => {
   const egresos = movimientos.filter((m) => m.neto < 0).map((m) => ({ ...m, valor: -m.neto }));
   const constitucion = ingresos.filter((m) => m.tipo === 'TR' && m.fecha === p.fechaConstitucion);
   const reposiciones = ingresos.filter((m) => m.tipo === 'TR' && m.fecha !== p.fechaConstitucion);
-  const constituido = redondear(constitucion.reduce((s, m) => s + m.neto, 0));
+  // Un fondo se constituye una sola vez: el primer traslado de ese día es la constitución y los demás sobran.
+  const constituido = redondear(constitucion[0]?.neto || 0);
   if (constitucion.length && Math.abs(constituido - p.fondoAutorizado) > 0.01) {
     hall({ clave: `const-monto:${constitucion[0].docId}`, tipo: 'Constitución', monto: redondear(constituido - p.fondoAutorizado), fecha: p.fechaConstitucion, documento: constitucion[0].documento, detalle: 'El fondo se constituyó por un valor distinto al autorizado.' });
+  }
+  for (const extra of constitucion.slice(1)) {
+    hall({ clave: `const-extra:${extra.docId}`, tipo: 'Constitución', monto: extra.neto, fecha: extra.fecha, documento: extra.documento, detalle: 'El fondo recibió otro traslado con la fecha de la constitución. Un fondo se constituye una sola vez.' });
   }
   for (const m of ingresos.filter((x) => x.tipo !== 'TR')) {
     hall({ clave: `ingreso:${m.docId}`, tipo: 'Ingreso no autorizado', monto: m.neto, fecha: m.fecha, documento: m.documento, detalle: 'Al fondo solo entra plata por traslado desde un banco de la empresa.' });

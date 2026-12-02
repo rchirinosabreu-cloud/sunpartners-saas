@@ -30,6 +30,8 @@ const importarQoda = async (entrada, userId) => {
   const resumen = await prisma.$transaction(async (tx) => {
     // ── Limpia la carga anterior ──
     await tx.conciliacion.deleteMany({});
+    // Las aclaraciones de documentos traídos se rehacen con la carga.
+    await tx.$executeRaw`DELETE FROM "AclaracionCajaMenor" a WHERE EXISTS (SELECT 1 FROM "DocumentoContable" d WHERE d.origen = ${ORIGEN} AND a.clave LIKE '%:' || d.id)`;
     await tx.movimientoBanco.deleteMany({});
     await tx.conciliacionDocumento.deleteMany({});
     await tx.documentoContable.deleteMany({ where: { origen: ORIGEN } });
@@ -202,6 +204,18 @@ const importarQoda = async (entrada, userId) => {
     await porLotes(documentos, 1000, (lote) => tx.documentoContable.createMany({ data: lote }));
     await porLotes(lineas, 3000, (lote) => tx.lineaAsiento.createMany({ data: lote }));
 
+    // ── Aclaraciones de caja menor: la clave nombra el documento, que aquí tiene otro identificador ──
+    let aclaraciones = 0;
+    for (const h of d.hallazgosCm || []) {
+      const [regla, docQoda] = String(h.Clave || '').split(':');
+      const nota = texto(h.Nota, 2000);
+      if (!nota || !idNuevo.has(String(docQoda))) continue;
+      const clave = `${regla}:${idNuevo.get(String(docQoda))}`;
+      const constancia = texto(h.Responsable, 120) ? `${nota} (${texto(h.Responsable, 120)})` : nota;
+      await tx.aclaracionCajaMenor.upsert({ where: { clave }, create: { clave, texto: constancia, createdById: userId || null }, update: { texto: constancia } });
+      aclaraciones += 1;
+    }
+
     // ── Extractos y conciliaciones ──
     const huellas = new Set(); const veces = new Map(); const movNuevo = new Map();
     const grupoDeMov = new Map();
@@ -236,7 +250,7 @@ const importarQoda = async (entrada, userId) => {
     await porLotes(enlaces, 2000, (lote) => tx.conciliacionDocumento.createMany({ data: lote }));
 
     return {
-      terceros: d.terceros.length, tercerosNuevos, cuentasNuevas: cuentasNuevas.length,
+      terceros: d.terceros.length, tercerosNuevos, cuentasNuevas: cuentasNuevas.length, aclaraciones,
       ordenes: vivas.length, ordenesEnlazadas: enlazadas, ordenesHistoricas: historicas,
       documentos: documentos.length, anulados: documentos.filter((x) => x.anulado).length, lineas: lineas.length,
       movimientosBanco: movimientos.length, conciliaciones: grupos.size
