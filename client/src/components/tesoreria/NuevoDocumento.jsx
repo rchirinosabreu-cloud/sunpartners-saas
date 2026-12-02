@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
 import Dialog from '../ui/Dialog';
 import { dinero, hoyColombia, TIPOS_NUEVO, IMPUTACIONES } from './formato';
@@ -20,7 +20,7 @@ const lineaVacia = () => ({ cuenta: '', debito: '', credito: '', descripcion: ''
 const NuevoDocumento = ({ onClose, onSaved, cuentas, terceros, ordenes, inicial = {}, editarId = null }) => {
   const [form, setForm] = useState({
     tipo: 'FC', fecha: hoyColombia(), quotationId: '', terceroId: '', detalle: '', subtotal: '', iva: '', total: '', retencion: '',
-    tipoCobro: 'F', imputacion: '', cuentaCaja: '', cuentaDestino: '', concepto: 'IVA', subtipo: 'recepcion', legalizacion: false, anticipoRef: '', proveedorId: '', ...inicial
+    tipoCobro: 'F', imputacion: '', cuentaCaja: '', cuentaDestino: '', concepto: 'IVA', subtipo: 'recepcion', legalizacion: false, anticipoRef: '', proveedorId: '', tipoCajaMenor: '', ...inicial
   });
   const [lineas, setLineas] = useState(inicial.lineas || [lineaVacia(), lineaVacia()]);
   const [error, setError] = useState('');
@@ -45,6 +45,21 @@ const NuevoDocumento = ({ onClose, onSaved, cuentas, terceros, ordenes, inicial 
   const debitos = lineas.reduce((s, l) => s + (Number(l.debito) || 0), 0);
   const creditos = lineas.reduce((s, l) => s + (Number(l.credito) || 0), 0);
 
+  // Lo que sale de la caja menor se revisa contra su política mientras se llena el formulario.
+  const [politica, setPolitica] = useState(null);
+  const cuentaRevisada = necesitaCuenta ? form.cuentaCaja : '';
+  useEffect(() => {
+    if (!cuentaRevisada) return undefined;
+    let vigente = true;
+    const espera = setTimeout(() => {
+      axios.post('/api/tesoreria/caja-menor/evaluar', { id: editarId, tipo, fecha: form.fecha, terceroId: form.terceroId || null, cuentaCaja: cuentaRevisada, tipoImputacion: imputacion, tipoCajaMenor: form.tipoCajaMenor, total }, { withCredentials: true })
+        .then(({ data }) => { if (vigente) setPolitica(data); })
+        .catch(() => { if (vigente) setPolitica(null); });
+    }, 300);
+    return () => { vigente = false; clearTimeout(espera); };
+  }, [cuentaRevisada, tipo, form.fecha, form.terceroId, imputacion, form.tipoCajaMenor, total, editarId]);
+  const cajaMenor = cuentaRevisada && politica?.aplica ? politica : null;
+
   const elegirOrden = (id) => {
     const elegida = ordenes.find((o) => o.id === id);
     set({ quotationId: id, terceroId: elegida && ['FV', 'CI', 'NC'].includes(tipo) ? elegida.clienteId : form.terceroId, subtotal: elegida && tipo === 'FV' && !form.subtotal ? String(elegida.subtotal || '') : form.subtotal });
@@ -64,6 +79,7 @@ const NuevoDocumento = ({ onClose, onSaved, cuentas, terceros, ordenes, inicial 
       tipo, fecha: form.fecha, terceroId: form.terceroId || null, quotationId: form.quotationId || null, detalle,
       subtotal: usaSubtotal ? subtotal : 0, iva: usaSubtotal ? iva : 0, total, retencion: conRetencion ? Number(form.retencion) || 0 : 0,
       tipoCobro, tipoImputacion: opciones ? imputacion : null, cuentaCaja: necesitaCuenta ? form.cuentaCaja : null,
+      tipoCajaMenor: cajaMenor ? form.tipoCajaMenor || null : null,
       cuentaDestino: tipo === 'TR' ? form.cuentaDestino : null,
       anticipoRef: tipo === 'FC' ? (imputacion === 'reembolsable' ? form.proveedorId : form.legalizacion ? form.anticipoRef : null) : null,
       lineas: tipo === 'CG' ? lineas : undefined
@@ -164,6 +180,20 @@ const NuevoDocumento = ({ onClose, onSaved, cuentas, terceros, ordenes, inicial 
               <p className={`mt-1 text-xs ${saldoCaja < total ? 'font-semibold text-brand-alert' : 'text-text-muted'}`}>Saldo disponible: {dinero(saldoCaja)}</p>
             )}
           </Campo>
+        )}
+        {cajaMenor?.pideTipo && (
+          <Campo label="Tipo de gasto de caja menor" ancho="md:col-span-3">
+            <select className="ui-input" value={form.tipoCajaMenor} onChange={(e) => set({ tipoCajaMenor: e.target.value })} data-testid="tes-tipo-caja-menor">
+              <option value="">Elegir…</option>
+              {cajaMenor.tipos.map((t) => <option key={t.valor} value={t.valor}>{t.nombre}</option>)}
+            </select>
+          </Campo>
+        )}
+        {cajaMenor && (cajaMenor.bloqueos.length > 0 || cajaMenor.avisos.length > 0) && (
+          <div className="md:col-span-6 space-y-1" data-testid="tes-politica-caja-menor">
+            {cajaMenor.bloqueos.map((texto) => <p key={texto} className="text-sm font-semibold text-brand-alert">{texto}</p>)}
+            {cajaMenor.avisos.map((texto) => <p key={texto} className="text-sm text-text-muted">{texto}</p>)}
+          </div>
         )}
         {tipo === 'TR' && (
           <Campo label="Cuenta de destino" ancho="md:col-span-3">

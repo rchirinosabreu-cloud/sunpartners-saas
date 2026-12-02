@@ -211,8 +211,24 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     const post = (cuerpo) => como(adminCookie, 'post', '/api/tesoreria/documentos').send(cuerpo);
     await post({ tipo: 'CI', fecha: '2026-12-10', terceroId: tercero.id, total: 5000, cuentaCaja: banco, tipoImputacion: 'custodia' });
     await post({ tipo: 'TR', fecha: '2026-12-10', total: 1000, cuentaCaja: banco, cuentaDestino: fondo });
-    await post({ tipo: 'CE', fecha: '2026-12-11', terceroId: tercero.id, total: 150, cuentaCaja: fondo, tipoImputacion: 'reembolsable' });
-    const grande = (await post({ tipo: 'CE', fecha: '2026-12-12', terceroId: tercero.id, total: 600, cuentaCaja: fondo, tipoImputacion: 'reembolsable' })).body;
+    // La política se aplica al guardar: sin tipo de gasto, sobre el tope o con un uso prohibido no entra.
+    const gasto = { tipo: 'CE', fecha: '2026-12-11', terceroId: tercero.id, total: 150, cuentaCaja: fondo, tipoImputacion: 'reembolsable' };
+    const sinTipo = await post(gasto);
+    expect(sinTipo.status).toBe(400);
+    expect(sinTipo.body.error).toMatch(/tipo de gasto/);
+    expect((await post({ ...gasto, tipoCajaMenor: 'gasto_menor', total: 600 })).body.error).toMatch(/tope/);
+    expect((await post({ ...gasto, tipoCajaMenor: 'gasto_menor', tipoImputacion: 'custodia' })).body.error).toMatch(/dinero de terceros/);
+    expect((await post({ tipo: 'CI', fecha: '2026-12-11', terceroId: tercero.id, total: 50, cuentaCaja: fondo, tipoImputacion: 'recaudo' })).body.error).toMatch(/traslado de reposición/);
+    const revision = (await como(adminCookie, 'post', '/api/tesoreria/caja-menor/evaluar').send({ ...gasto, fecha: '2026-12-01' })).body;
+    expect(revision).toMatchObject({ aplica: true, pideTipo: false, bloqueos: [] });
+    expect(revision.avisos.join(' ')).toMatch(/anterior a la constitución/);
+    expect((await como(adminCookie, 'post', '/api/tesoreria/caja-menor/evaluar').send({ ...gasto, cuentaCaja: banco })).body.aplica).toBe(false);
+
+    expect((await post({ ...gasto, tipoCajaMenor: 'gasto_menor' })).body.tipoCajaMenor).toBe('gasto_menor');
+    // Un viático puede pasar del tope; si el documento viene sin tipo (lo histórico), queda como hallazgo.
+    const grande = (await post({ ...gasto, fecha: '2026-12-12', total: 600, tipoCajaMenor: 'viatico' })).body;
+    expect((await como(adminCookie, 'get', '/api/tesoreria/caja-menor')).body.hallazgos).toEqual([]);
+    await prisma.documentoContable.update({ where: { id: grande.id }, data: { tipoCajaMenor: null } });
 
     let a = (await como(adminCookie, 'get', '/api/tesoreria/caja-menor')).body;
     expect(a).toMatchObject({ configurada: true, fondoAutorizado: 1000, billetera: 250, pendienteReembolso: 750, diferencia: 0 });

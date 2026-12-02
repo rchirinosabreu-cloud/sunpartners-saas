@@ -114,6 +114,11 @@ const CajaMenor = ({ onDocumento, version }) => {
               <button type="button" className="ui-btn ui-btn-primary" data-testid="cm-pedir" disabled={datos.ciclo.length === 0} onClick={pedir}>Preparar solicitud de reembolso</button>
             </div>
           </div>
+          {datos.porTipo?.some((t) => t.tipo) && (
+            <div className="mb-2 flex flex-wrap gap-2">
+              {datos.porTipo.map((t) => <span key={t.tipo || 'sin'} className="ui-badge ui-badge-off">{t.nombre} · {dinero(t.valor)}</span>)}
+            </div>
+          )}
           {datos.porBeneficiario.length > 0 && (
             <div className="mb-4 flex flex-wrap gap-2">
               {datos.porBeneficiario.map((b) => <span key={b.nombre} className="ui-badge ui-badge-off">{toTitleCase(b.nombre)} · {dinero(b.valor)}</span>)}

@@ -52,6 +52,7 @@ router.get('/eventos/:id/cierre', authMiddleware, puede, ruta((req) => tesoreria
 router.post('/eventos/:id/cerrar', authMiddleware, puede, ruta((req) => tesoreria.cerrarOrden(req.params.id, req.body || {})));
 router.post('/eventos/:id/reabrir', authMiddleware, puede, ruta((req) => tesoreria.reabrirOrden(req.params.id)));
 router.get('/caja-menor', authMiddleware, puede, ruta(() => cajaMenor.analisis()));
+router.post('/caja-menor/evaluar', authMiddleware, puede, ruta((req) => cajaMenor.evaluar(req.body || {})));
 router.post('/caja-menor/solicitudes', authMiddleware, puede, ruta((req) => cajaMenor.crearSolicitud(req.userId)));
 router.post('/caja-menor/aclaraciones', authMiddleware, puede, ruta((req) => cajaMenor.aclarar(String(req.body?.clave || ''), req.body?.texto, req.userId)));
 router.get('/conciliacion/:cuenta', authMiddleware, puede, ruta((req) => conciliacion.estado(req.params.cuenta)));

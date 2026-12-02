@@ -39,6 +39,6 @@ export const formularioDe = (doc) => ({
   tipoCobro: doc.iva > 0 ? 'F' : 'R', imputacion: doc.tipoImputacion || '', cuentaCaja: doc.cuentaCaja || '', cuentaDestino: doc.cuentaDestino || '',
   concepto: /^ReteFuente/.test(doc.detalle || '') ? 'ReteFuente' : 'IVA', subtipo: /^Devolución/.test(doc.detalle || '') ? 'devolucion' : 'recepcion',
   legalizacion: doc.tipo === 'FC' && Boolean(doc.anticipoRef) && doc.tipoImputacion !== 'reembolsable', anticipoRef: doc.anticipoRef || '',
-  proveedorId: doc.tipoImputacion === 'reembolsable' ? doc.anticipoRef || '' : '',
+  proveedorId: doc.tipoImputacion === 'reembolsable' ? doc.anticipoRef || '' : '', tipoCajaMenor: doc.tipoCajaMenor || '',
   lineas: doc.tipo === 'CG' ? doc.lineas.map((l) => ({ cuenta: l.cuenta, debito: l.debito || '', credito: l.credito || '', descripcion: l.descripcion || '' })) : undefined
 });

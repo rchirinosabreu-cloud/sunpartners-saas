@@ -134,6 +134,9 @@ const prepararDocumento = async (input) => {
     if (!(await prisma.quotation.findFirst({ where: { id: origen }, select: { id: true } }))) throw new TesoreriaError('El evento del bono no existe.');
   }
   const cuentaDestino = texto(input.cuentaDestino, 10);
+  // Lo que sale de la caja menor pasa por su política antes de guardarse.
+  const politica = await require('./cajaMenor').evaluar({ id: input.id, tipo, fecha: input.fecha, terceroId, cuentaCaja, tipoImputacion: imputacion, tipoCajaMenor: input.tipoCajaMenor, total: total || totalManual || redondear(subtotal + iva) });
+  if (politica.bloqueos.length) throw new TesoreriaError(politica.bloqueos[0]);
   const cuentas = await prisma.cuentaContable.findMany();
   const documento = {
     tipo,
@@ -147,6 +150,7 @@ const prepararDocumento = async (input) => {
     tipoImputacion: imputacion,
     anticipoRef: texto(input.anticipoRef, 60),
     cuentaCaja,
+    tipoCajaMenor: politica.aplica ? texto(input.tipoCajaMenor, 20) : null,
     cuentaDestino: tipo === 'TR' ? cuentaDestino : null
   };
   let lineas;
@@ -192,7 +196,7 @@ const editarDocumento = async (id, input) => {
   const actual = await prisma.documentoContable.findUnique({ where: { id } });
   if (!actual) throw new TesoreriaError('El documento no existe.', 404);
   if (actual.anulado) throw new TesoreriaError('Un documento anulado no se edita; primero hay que reactivarlo.');
-  const { documento, lineas, quotation, ordenRef } = await prepararDocumento({ ...input, tipo: actual.tipo });
+  const { documento, lineas, quotation, ordenRef } = await prepararDocumento({ ...input, tipo: actual.tipo, id });
   const fecha = aFecha(documento.fecha);
   return prisma.$transaction(async (tx) => {
     await tx.lineaAsiento.deleteMany({ where: { documentoId: id } });

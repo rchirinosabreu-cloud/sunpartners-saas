@@ -189,7 +189,7 @@ const importarQoda = async (entrada, userId) => {
         terceroId: tercero.get(String(doc.TerceroID)) || null, quotationId,
         ordenRef: !quotationId && doc.OrdenServicioID !== '' ? ssDeOrden.get(String(doc.OrdenServicioID)) || null : null,
         subtotal: numero(doc.Subtotal), iva: numero(doc.IVA), retencion: numero(doc.Retencion), total: numero(doc.Total),
-        detalle: texto(doc.Detalle), tipoImputacion: texto(doc.TipoImputacion, 40),
+        detalle: texto(doc.Detalle), tipoImputacion: texto(doc.TipoImputacion, 40), tipoCajaMenor: texto(doc.TipoCajaMenor, 20),
         anticipoRef: ref ? (doc.TipoImputacion === 'reembolsable' ? tercero.get(ref) : idNuevo.get(ref)) || null : null,
         cuentaCaja, cuentaDestino: doc.Tipo === 'TR' && entra.length === 1 ? entra[0] : null,
         anulado: doc.Estado === 'anulado', motivoAnulacion: texto(doc.MotivoAnulacion, 300),

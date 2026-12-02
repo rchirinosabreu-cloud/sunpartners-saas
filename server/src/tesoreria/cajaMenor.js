@@ -7,6 +7,11 @@ const { redondear } = require('./asientos');
 const { TesoreriaError } = require('./errores');
 
 const DIA = 24 * 60 * 60 * 1000;
+// El tipo de gasto lo decide quien responde por el fondo: no se puede deducir del documento.
+const TIPOS_GASTO = Object.freeze({ viatico: 'Viático', anticipo: 'Anticipo', gasto_menor: 'Gasto menor', contingencia: 'Contingencia', otro: 'Otro' });
+// Lo que la política prohíbe pagar o recibir por caja menor.
+const IMPUTACION_PROHIBIDA = Object.freeze({ comision: 'comisiones', inversion: 'compra de activos', dividendo: 'préstamos o retiros personales', custodia: 'dinero de terceros ajeno a la operación' });
+const DOCUMENTO_PROHIBIDO = Object.freeze({ DIV: 'es un retiro del dueño', CI: 'al fondo solo entra plata por el traslado de reposición', GAR: 'una garantía de cliente no es un gasto de caja menor' });
 const iso = (fecha) => fecha.toISOString().slice(0, 10);
 const hoyColombia = () => new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10);
 const diasEntre = (desde, hasta) => Math.round((new Date(`${hasta}T00:00:00Z`) - new Date(`${desde}T00:00:00Z`)) / DIA);
@@ -24,7 +29,7 @@ const movimientosDelFondo = async (cuenta) => {
   const lineas = await prisma.lineaAsiento.findMany({
     where: { cuenta: cuenta.codigo, documento: { anulado: false, fecha: { gte: new Date(`${p.fechaConstitucion}T00:00:00Z`) } } },
     orderBy: { orden: 'asc' },
-    select: { debito: true, credito: true, documento: { select: { id: true, tipo: true, numero: true, numeroExterno: true, fecha: true, detalle: true, total: true, tercero: { select: { id: true, razon_social: true } } } } }
+    select: { debito: true, credito: true, documento: { select: { id: true, tipo: true, numero: true, numeroExterno: true, fecha: true, detalle: true, total: true, tipoCajaMenor: true, tercero: { select: { id: true, razon_social: true } } } } }
   });
   const porDocumento = new Map();
   for (const l of lineas) {
@@ -35,7 +40,7 @@ const movimientosDelFondo = async (cuenta) => {
   const anticipos = [...porDocumento.values()].filter((m) => m.documento.tipo === 'ADV').map((m) => m.documento.id);
   const legalizados = new Set(anticipos.length ? (await prisma.documentoContable.findMany({ where: { tipo: 'FC', anulado: false, anticipoRef: { in: anticipos } }, select: { anticipoRef: true } })).map((d) => d.anticipoRef) : []);
   const todos = [...porDocumento.values()]
-    .map((m) => ({ docId: m.documento.id, documento: m.documento.numeroExterno ? `${m.documento.tipo} ${m.documento.numeroExterno}` : etiqueta(m.documento), tipo: m.documento.tipo, fecha: iso(m.documento.fecha), detalle: m.documento.detalle, tercero: m.documento.tercero?.razon_social || null, neto: redondear(m.neto), legalizado: legalizados.has(m.documento.id) }));
+    .map((m) => ({ docId: m.documento.id, documento: m.documento.numeroExterno ? `${m.documento.tipo} ${m.documento.numeroExterno}` : etiqueta(m.documento), tipo: m.documento.tipo, fecha: iso(m.documento.fecha), detalle: m.documento.detalle, tercero: m.documento.tercero?.razon_social || null, terceroId: m.documento.tercero?.id || null, tipoCajaMenor: m.documento.tipoCajaMenor || null, neto: redondear(m.neto), legalizado: legalizados.has(m.documento.id) }));
   // El orden es el de Qoda: por fecha, y dentro del día como se escribieron.
   const porFecha = (x, y) => (x.fecha < y.fecha ? -1 : x.fecha > y.fecha ? 1 : 0);
   return { fondo: todos.filter((m) => Math.abs(m.neto) > 0.01).sort(porFecha), reimputados: todos.filter((m) => Math.abs(m.neto) <= 0.01).sort(porFecha) };
@@ -127,7 +132,7 @@ const analisis = async (hoy = hoyColombia()) => {
       hall({ clave: `salida:${f.docId}`, tipo: 'Salida sin soporte', monto: f.neto, fecha: f.fecha, documento: f.documento, detalle: `Salieron ${dineroTexto(-f.neto)} del fondo con un ${f.documento} que no es un gasto soportado. ¿A dónde fue esa plata?` });
       continue;
     }
-    if (-f.neto > p.topeGastoIndividual + 0.01) {
+    if (-f.neto > p.topeGastoIndividual + 0.01 && f.tipoCajaMenor !== 'viatico' && f.tipoCajaMenor !== 'anticipo') {
       hall({ clave: `tope:${f.docId}`, tipo: 'Gasto sobre el tope', monto: null, fecha: f.fecha, documento: f.documento, detalle: `El ${f.documento} del ${fechaTexto(f.fecha)} por ${dineroTexto(-f.neto)} supera el tope de ${dineroTexto(p.topeGastoIndividual)} por gasto. ¿Este pago salió de verdad de la caja menor? Si fue de otra cuenta, hay que corregir el documento.` });
     }
     if (enSolicitud.has(f.docId)) continue;
@@ -199,13 +204,17 @@ const analisis = async (hoy = hoyColombia()) => {
   const porBeneficiario = [...ciclo.reduce((mapa, m) => mapa.set(m.tercero || 'Sin tercero', redondear((mapa.get(m.tercero || 'Sin tercero') || 0) + m.valor)), new Map())]
     .map(([nombre, valor]) => ({ nombre, valor })).sort((x, y) => y.valor - x.valor);
 
+  // Qué se reembolsa: por el tipo de gasto cuando el documento lo trae.
+  const porTipo = [...ciclo.reduce((mapa, m) => mapa.set(m.tipoCajaMenor || '', redondear((mapa.get(m.tipoCajaMenor || '') || 0) + m.valor)), new Map())]
+    .map(([tipo, valor]) => ({ tipo, nombre: TIPOS_GASTO[tipo] || 'Sin tipo', valor })).sort((x, y) => y.valor - x.valor);
+
   return {
     configurada: true,
     cuenta: { codigo: cuenta.codigo, nombre: cuenta.nombre },
     politica: p,
     fondoAutorizado: p.fondoAutorizado, billetera, pendienteReembolso: redondear(gastadoCiclo + solicitado), gastadoCiclo, solicitado,
     anticipos: anticipos.map((m) => ({ ...m, valor: -m.neto })), anticiposValor, totalControlado, diferencia, componentes,
-    inicioCiclo, reloj, avisos, ciclo, porBeneficiario,
+    inicioCiclo, reloj, avisos, ciclo, porBeneficiario, porTipo,
     reembolsos: reembolsos.map((r, i) => ({ numero: i + 1, documento: r.fila.documento, fecha: r.fecha, monto: r.monto, origen: r.origen, solicitud: r.solicitud, egresos: r.egresos.length, cubierto: r.cubierto ?? redondear(r.egresos.reduce((t, x) => t - x.neto, 0)), diferencia: r.diferencia, vence: r.venc?.vence || null, diasTarde: r.diasTarde })).reverse(),
     sinEnlazar,
     solicitudes: estadoSolicitudes.reverse(),
@@ -240,4 +249,46 @@ const aclarar = async (clave, texto, userId) => {
   return prisma.aclaracionCajaMenor.upsert({ where: { clave }, create: { clave, texto: nota, createdById: userId || null }, update: { texto: nota, createdById: userId || null } });
 };
 
-module.exports = { analisis, crearSolicitud, aclarar };
+// Revisa un documento contra la política antes de guardarlo. Solo opina cuando la plata sale de la caja menor.
+// Los bloqueos impiden guardar; los avisos solo se muestran.
+const evaluar = async (datos = {}, hoy = hoyColombia()) => {
+  const res = { aplica: false, bloqueos: [], avisos: [], tipos: Object.entries(TIPOS_GASTO).map(([valor, nombre]) => ({ valor, nombre })) };
+  const cuenta = await cuentaFondo();
+  if (!cuenta || String(datos.cuentaCaja || '') !== cuenta.codigo) return res;
+  const p = cuenta.cajaMenor;
+  res.aplica = true;
+  const total = Math.abs(Number(datos.total) || 0);
+  const tipo = String(datos.tipo || '');
+  const imputacion = String(datos.tipoImputacion || '');
+  const gasto = String(datos.tipoCajaMenor || '');
+  const fecha = String(datos.fecha || '').slice(0, 10);
+  const enFondo = fecha >= p.fechaConstitucion;
+  res.pideTipo = enFondo && tipo !== 'TR';
+
+  if (gasto && !TIPOS_GASTO[gasto]) res.bloqueos.push('El tipo de gasto de caja menor no es válido.');
+  if (IMPUTACION_PROHIBIDA[imputacion]) res.bloqueos.push(`La política de caja menor prohíbe usarla para ${IMPUTACION_PROHIBIDA[imputacion]}. Registra este documento contra otra cuenta.`);
+  if (DOCUMENTO_PROHIBIDO[tipo]) res.bloqueos.push(`Este documento no puede ir contra la caja menor: ${DOCUMENTO_PROHIBIDO[tipo]}.`);
+  const exento = gasto === 'viatico' || gasto === 'anticipo' || tipo === 'ADV';
+  if (p.topeGastoIndividual && total > p.topeGastoIndividual && !exento) {
+    res.bloqueos.push(`El tope por gasto de caja menor es ${dineroTexto(p.topeGastoIndividual)} y este es de ${dineroTexto(total)}. Solo los viáticos y los anticipos pueden superarlo: si lo es, márcalo en el tipo de gasto; si no, págalo por otra cuenta. Partir el gasto para saltarse el tope también está prohibido.`);
+  }
+  if (res.pideTipo && !gasto) res.bloqueos.push('Falta el tipo de gasto de caja menor: viático, anticipo, gasto menor, contingencia u otro.');
+
+  if (fecha && !enFondo) res.avisos.push(`Esta fecha (${fechaTexto(fecha)}) es anterior a la constitución del fondo (${fechaTexto(p.fechaConstitucion)}), así que el movimiento no entra al fondo. Si el gasto es de ahora, corrige la fecha.`);
+  const terceroId = datos.terceroId ? String(datos.terceroId) : null;
+  if (terceroId) {
+    const deuda = await prisma.lineaAsiento.aggregate({ where: { cuenta: '2335', terceroId, documento: { anulado: false } }, _sum: { debito: true, credito: true } });
+    if ((deuda._sum.credito || 0) - (deuda._sum.debito || 0) > 0.01) res.avisos.push('A este tercero se le deben cuentas por pagar: puede ser un pago que la política manda al ciclo normal de proveedores y no a la caja menor. Si es una compra menor del momento, sigue.');
+  }
+  const a = await analisis(hoy);
+  if (tipo === 'ADV' && terceroId) {
+    const pendientes = a.anticipos.filter((x) => x.terceroId === terceroId && x.docId !== datos.id);
+    if (pendientes.length) res.avisos.push(`Este tercero tiene ${pendientes.length} anticipo(s) sin legalizar por ${dineroTexto(pendientes.reduce((t, x) => t + x.valor, 0))}. La política pide no entregar uno nuevo sin autorización expresa de la gerencia.`);
+  }
+  if (tipo === 'CG') res.avisos.push('Un comprobante general contra el fondo no queda clasificado como movimiento de caja menor. Revisa que sea lo que quieres.');
+  if (tipo === 'NC') res.avisos.push('Una devolución a un cliente no es un uso autorizado de la caja menor.');
+  if (a.reloj && a.reloj.dias >= 0) res.avisos.push(`El reembolso del fondo venció el ${fechaTexto(a.reloj.vence)} (por ${a.reloj.motivo}): toca preparar la solicitud de reembolso.`);
+  return res;
+};
+
+module.exports = { analisis, crearSolicitud, aclarar, evaluar, TIPOS_GASTO };
