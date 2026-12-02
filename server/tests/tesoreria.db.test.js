@@ -177,13 +177,17 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     const { body } = await como(adminCookie, 'get', '/api/tesoreria/eventos');
     expect(body.filas.find((f) => f.id === cotizacion.id)).toMatchObject({ ingreso: 1000, costo: 300, resultado: 700, cartera: 1190, porPagar: 300, estado: 'EN PRODUCCIÓN', tipoCobro: 'F' });
 
-    // Cierre: con cobro F exige el número de factura; cartera y deuda pendientes se declaran.
+    // Cierre: con cobro F exige que la factura de venta tenga número; cartera y deuda pendientes se declaran.
     const cierre = (cuerpo) => como(adminCookie, 'post', `/api/tesoreria/eventos/${cotizacion.id}/cerrar`).send(cuerpo);
-    const chequeo = (await como(adminCookie, 'get', `/api/tesoreria/eventos/${cotizacion.id}/cierre`)).body;
-    expect(chequeo.puntos.map((p) => [p.clave, p.ok])).toEqual([['factura', true], ['numero', false], ['costos', true], ['cartera', false], ['deuda', false]]);
+    const chequeo = async () => (await como(adminCookie, 'get', `/api/tesoreria/eventos/${cotizacion.id}/cierre`)).body;
+    expect((await chequeo()).puntos.map((p) => [p.clave, p.ok])).toEqual([['fv', true], ['numfv', false], ['costos', true], ['cxc', false], ['cxp', false]]);
+    expect((await cierre({ confirmaciones: { cxc: true, cxp: true } })).status).toBe(400);
+    const factura = await prisma.documentoContable.findFirst({ where: { quotationId: cotizacion.id, tipo: 'FV' } });
+    await prisma.documentoContable.update({ where: { id: factura.id }, data: { numeroExterno: 'FE-101' } });
+    expect((await chequeo()).puntos.find((p) => p.clave === 'numfv')).toMatchObject({ ok: true, numeros: ['FE-101'], sinNumero: 0 });
+    expect((await chequeo()).puntos.find((p) => p.clave === 'cxc')).toMatchObject({ saldo: 1190, movimientos: 0, declaracion: 'Confirmo que queda cartera pendiente de cobro' });
     expect((await cierre({})).status).toBe(400);
-    expect((await cierre({ numeroFactura: 'FE-101' })).status).toBe(400);
-    expect((await cierre({ confirmaciones: { cartera: true, deuda: true } })).status).toBe(201);
+    expect((await cierre({ confirmaciones: { cxc: true, cxp: true } })).status).toBe(201);
     const cerrado = (await como(adminCookie, 'get', '/api/tesoreria/eventos')).body.filas.find((f) => f.id === cotizacion.id);
     expect(cerrado).toMatchObject({ estado: 'CERRADO', numeroFactura: 'FE-101', cartera: 1190 });
     expect((await como(adminCookie, 'post', `/api/tesoreria/eventos/${cotizacion.id}/reabrir`)).status).toBe(201);

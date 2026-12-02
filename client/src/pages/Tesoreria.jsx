@@ -150,13 +150,20 @@ const DetalleDocumento = ({ doc, cuentas, onClose, onChanged, onEditar }) => {
 
 const ESTADOS_EVENTO = { CONTRATADO: 'info', 'EN PRODUCCIÓN': 'warn', CERRADO: 'off' };
 
-// Cerrar un evento es declarar que se revisó: dos puntos bloquean y tres se confirman a mano.
+// Cerrar la orden, con los cinco puntos y las palabras de Qoda: dos bloquean y tres se declaran con una casilla.
+const detallePunto = (p) => {
+  if (p.clave === 'fv') return p.ok ? `${p.cantidad} FV · ${dinero(p.total)}` : 'no se ha generado la FV: la venta no está registrada';
+  if (p.clave === 'numfv') return !p.cantidad ? 'sin FV' : p.sinNumero ? `${p.sinNumero} FV sin número registrado` : p.numeros.join(', ');
+  if (p.clave === 'costos') return p.ok ? `${p.cantidad} FC · ${dinero(p.total)}` : 'ninguna FC registrada';
+  const [hecho, uno, parcial] = p.clave === 'cxc' ? ['cobrada', 'recaudo(s)', 'recaudo(s) parcial(es)'] : ['pagada', 'egreso(s)', 'pago(s) parcial(es)'];
+  if (p.ok) return p.movimientos ? `${hecho} · ${p.movimientos} ${uno}` : 'sin saldo';
+  return `pendiente ${dinero(p.saldo)}${p.movimientos ? ` · ${p.movimientos} ${parcial}` : ''}`;
+};
 const CierreOrden = ({ eventoId, onClose, onChanged }) => {
   const [datos, setDatos] = useState(null);
-  const [numero, setNumero] = useState('');
   const [confirmadas, setConfirmadas] = useState({});
   const [error, setError] = useState('');
-  useEffect(() => { api(`eventos/${eventoId}/cierre`).then((d) => { setDatos(d); setNumero(d.evento.numeroFactura || ''); }); }, [eventoId]);
+  useEffect(() => { api(`eventos/${eventoId}/cierre`).then(setDatos); }, [eventoId]);
   const enviar = async (accion, cuerpo) => {
     setError('');
     try {
@@ -166,39 +173,48 @@ const CierreOrden = ({ eventoId, onClose, onChanged }) => {
       setError(fallo.response?.data?.error || 'No se pudo completar.');
     }
   };
-  const cerrado = datos?.evento.cerrado;
+  const cerrado = datos?.evento.cerrado; const ss = datos ? formatoSS(datos.evento.consecutivo) : '';
+  const puntos = datos?.puntos || [];
+  const bloqueado = puntos.some((p) => p.clase === 'bloqueante' && !p.ok);
+  const porDeclarar = puntos.filter((p) => !p.ok && p.clase === 'declarable');
+  const faltan = porDeclarar.filter((p) => confirmadas[p.clave] !== true).length;
+  if (cerrado) return (
+    <Dialog onClose={onClose} title={`Reabrir orden ${ss}`} icon="lock_open" size="sm"
+      footer={<>{error && <p className="mr-auto text-sm font-semibold text-brand-alert" role="alert">{error}</p>}<button type="button" className="ui-btn ui-btn-secondary" onClick={onClose}>Cancelar</button><button type="button" className="ui-btn ui-btn-primary" data-testid="tes-reabrir" onClick={() => enviar('reabrir', {})}>Reabrir orden</button></>}>
+      <p className="text-sm text-text-dark">¿Reabrir la orden {ss}?</p>
+    </Dialog>
+  );
   return (
-    <Dialog onClose={onClose} title={datos ? `${cerrado ? 'Evento cerrado' : 'Cerrar evento'} ${datos.evento.consecutivo}` : 'Cargando…'} subtitle={datos?.evento.nombre} icon="fact_check" size="md"
+    <Dialog onClose={onClose} title={datos ? `Cerrar orden ${ss}` : 'Cargando…'} icon="fact_check" size="md"
       footer={datos && (
         <>
           {error && <p className="mr-auto text-sm font-semibold text-brand-alert" role="alert">{error}</p>}
           <button type="button" className="ui-btn ui-btn-secondary" onClick={onClose}>Cancelar</button>
-          {cerrado
-            ? <button type="button" className="ui-btn ui-btn-primary" onClick={() => enviar('reabrir', {})}>Reabrir evento</button>
-            : <button type="button" className="ui-btn ui-btn-primary" data-testid="tes-cerrar" onClick={() => enviar('cerrar', { numeroFactura: numero, confirmaciones: confirmadas })}>Cerrar evento</button>}
+          <button type="button" className="ui-btn ui-btn-primary" data-testid="tes-cerrar" disabled={bloqueado || faltan > 0} onClick={() => enviar('cerrar', { confirmaciones: confirmadas })}>Cerrar orden</button>
         </>
       )}>
       {!datos && <p className="ui-table-empty">Revisando…</p>}
-      <ul className="space-y-3">
-        {datos?.puntos.filter((p) => p.aplica !== false).map((p) => (
-          <li key={p.clave} className="flex items-start gap-3 rounded-lg border border-border-color p-3">
-            <span className={`material-symbols-outlined ${p.ok ? 'text-primary' : 'text-brand-alert'}`}>{p.ok ? 'check_circle' : p.clase === 'bloqueante' ? 'block' : 'error'}</span>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-text-dark">{p.nombre}{p.valor > 0 ? ` · ${dinero(p.valor)}` : ''}</p>
-              {p.clave === 'numero' && !cerrado
-                ? <input className="ui-input mt-2" placeholder="Número de la factura" value={numero} onChange={(e) => setNumero(e.target.value)} />
-                : p.ok || p.clase === 'bloqueante' || cerrado
-                  ? <p className="text-sm text-text-muted">{p.mensaje}</p>
-                  : (
-                    <label className="mt-1 flex items-center gap-2 text-sm text-text-dark">
-                      <input type="checkbox" checked={confirmadas[p.clave] === true} onChange={(e) => setConfirmadas({ ...confirmadas, [p.clave]: e.target.checked })} />
-                      {p.mensaje}
-                    </label>
-                  )}
-            </div>
-          </li>
-        ))}
-      </ul>
+      {datos && (
+        <>
+          <p className="mb-3 text-xs text-text-muted">Cerrar la orden declara que la venta y sus costos quedaron registrados. Revisá cada punto antes de confirmar.</p>
+          <ul className="mb-3 overflow-hidden rounded-lg border border-border-color">
+            {puntos.map((p) => (
+              <li key={p.clave} className={`flex items-start gap-3 border-b border-border-color px-3 py-2 last:border-b-0 ${!p.ok && p.clase === 'bloqueante' ? 'bg-orange-50' : ''}`}>
+                <span className={`w-4 flex-none font-bold ${p.ok ? 'text-primary' : 'text-brand-alert'}`}>{p.ok ? '✓' : p.clase === 'bloqueante' ? '✕' : '!'}</span>
+                <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-text-dark">{p.nombre}</span><span className="block text-xs text-text-muted">{detallePunto(p)}</span></span>
+              </li>
+            ))}
+          </ul>
+          {porDeclarar.length > 0 && <p className="mb-1 text-xs text-text-muted">Para cerrar así, declará lo siguiente:</p>}
+          {porDeclarar.map((p) => (
+            <label key={p.clave} className="flex cursor-pointer items-start gap-2 py-1 text-sm text-text-dark">
+              <input type="checkbox" className="mt-1" checked={confirmadas[p.clave] === true} onChange={(e) => setConfirmadas({ ...confirmadas, [p.clave]: e.target.checked })} />
+              <span>{p.declaracion}</span>
+            </label>
+          ))}
+          <p className={`mt-2 text-xs ${bloqueado ? 'font-semibold text-brand-alert' : 'text-text-muted'}`} data-testid="tes-cierre-aviso">{bloqueado ? 'No se puede cerrar: falta registrar lo marcado en rojo.' : faltan ? `Faltan ${faltan} declaración(es) por marcar.` : 'Todo listo para cerrar.'}</p>
+        </>
+      )}
     </Dialog>
   );
 };
@@ -445,7 +461,7 @@ const Tesoreria = () => {
     <main className="flex-1 flex flex-col h-full bg-background-light overflow-hidden font-body">
       {ordenNueva && <NuevaOrden terceros={datos.terceros} onClose={() => setOrdenNueva(false)} onSaved={(creada) => { setOrdenNueva(false); cargar(); setEditarOrden(false); setDetalle(creada.evento.id); }} />}
       {ordenAnular && <AnularOrden orden={ordenAnular} onClose={() => setOrdenAnular(null)} onDone={() => { setOrdenAnular(null); cargar(); }} />}
-      {detalle && <DetalleEvento eventoId={detalle} editarAlAbrir={editarOrden} vendedores={datos.terceros.filter((t) => t.esVendedor)} onClose={() => setDetalle(null)} onChanged={cargar} onCierre={(id) => { setDetalle(null); setCierre(id); }} onDocumento={(inicial) => { setDetalle(null); setNuevo({ inicial }); }} onAbrirDocumento={(d) => { setDetalle(null); abrir(d); }} />}
+      {detalle && <DetalleEvento eventoId={detalle} editarAlAbrir={editarOrden} vendedores={datos.terceros.filter((t) => t.esVendedor)} onClose={() => setDetalle(null)} onChanged={cargar} onCierre={(id) => { setDetalle(null); setCierre(id); }} onDocumento={(inicial) => { setDetalle(null); setNuevo({ inicial }); }} onAbrirDocumento={(d) => { setDetalle(null); abrir(d); }} onEditarDocumento={(d) => { setDetalle(null); api(`documentos/${d.id}`).then((completo) => setNuevo({ inicial: formularioDe(completo), editarId: completo.id })); }} />}
       {cierre && <CierreOrden eventoId={cierre} onClose={() => setCierre(null)} onChanged={() => { setCierre(null); cargar(); }} />}
       {cxc && <DetalleCxC terceroId={cxc} onClose={() => setCxc(null)} onChanged={() => { setCxc(null); cargar(); }} onDocumento={(inicial) => { setCxc(null); setNuevo({ clave: `cxc-${Date.now()}`, inicial }); }} />}
       {cxp && <DetalleCxP terceroId={cxp} cuentas={datos.cuentas} onClose={() => setCxp(null)} onChanged={() => { setCxp(null); cargar(); }} onDocumento={(inicial) => { setCxp(null); setNuevo({ clave: `cxp-${Date.now()}`, inicial }); }} />}

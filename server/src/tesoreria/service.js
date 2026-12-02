@@ -472,28 +472,29 @@ const pagoEnLote = async (input, userId, recaudo = false) => {
 };
 
 // Los cinco puntos que se revisan antes de cerrar un evento. Dos bloquean; tres se declaran.
+// Los cinco puntos que Qoda revisa antes de cerrar una orden: dos bloquean y tres se declaran.
 const chequeoCierre = async (id) => {
   const q = await prisma.quotation.findFirst({ where: { id }, select: { id: true, consecutivo: true, nombre_evento: true, vlrNeto: true, vlrTotal: true, tesoreriaTipoCobro: true, tesoreriaCerrada: true, numeroFactura: true } });
   if (!q) throw new TesoreriaError('El evento no existe.', 404);
   const [documentos, sumas] = await Promise.all([
-    prisma.documentoContable.groupBy({ by: ['tipo'], where: { quotationId: id, anulado: false }, _count: true }),
+    prisma.documentoContable.findMany({ where: { quotationId: id, anulado: false, tipo: { in: ['FV', 'FC', 'CI', 'CE'] } }, orderBy: [{ fecha: 'asc' }, { numero: 'asc' }], select: { tipo: true, total: true, numeroExterno: true } }),
     prisma.lineaAsiento.groupBy({ by: ['cuenta'], where: { quotationId: id, documento: { anulado: false }, cuenta: { in: ['1305', '2335'] } }, _sum: { debito: true, credito: true } })
   ]);
-  const cuantos = (tipo) => documentos.find((d) => d.tipo === tipo)?._count || 0;
-  const de = (cuenta) => sumas.find((f) => f.cuenta === cuenta)?._sum || { debito: 0, credito: 0 };
-  const cartera = redondear((de('1305').debito || 0) - (de('1305').credito || 0));
-  const deuda = redondear((de('2335').credito || 0) - (de('2335').debito || 0));
+  const de = (tipo) => documentos.filter((d) => d.tipo === tipo);
+  const total = (lista) => redondear(lista.reduce((s, d) => s + (d.total || 0), 0));
+  const saldo = (cuenta) => sumas.find((f) => f.cuenta === cuenta)?._sum || { debito: 0, credito: 0 };
+  const cartera = redondear((saldo('1305').debito || 0) - (saldo('1305').credito || 0));
+  const deuda = redondear((saldo('2335').credito || 0) - (saldo('2335').debito || 0));
   const tipoCobro = tipoCobroDe(q);
-  return {
-    evento: { id: q.id, consecutivo: q.consecutivo, nombre: q.nombre_evento, tipoCobro, cerrado: q.tesoreriaCerrada, numeroFactura: q.numeroFactura },
-    puntos: [
-      { clave: 'factura', nombre: 'Factura de venta', clase: 'bloqueante', ok: cuantos('FV') > 0, mensaje: cuantos('FV') > 0 ? 'La venta está registrada.' : 'Sin factura de venta la venta no existe en el sistema.' },
-      { clave: 'numero', nombre: 'Número de factura (cobro F)', clase: 'bloqueante', ok: tipoCobro === 'R' || Boolean(q.numeroFactura), aplica: tipoCobro === 'F', mensaje: tipoCobro === 'R' ? 'Cobro por remisión: no se pide número.' : 'Con cobro por factura hay que escribir el número.' },
-      { clave: 'costos', nombre: 'Costos del evento', clase: 'declarable', ok: cuantos('FC') > 0, mensaje: cuantos('FC') > 0 ? `${cuantos('FC')} costos registrados.` : 'Confirmo que este evento no generó costos.' },
-      { clave: 'cartera', nombre: 'Cartera del cliente', clase: 'declarable', ok: cartera <= 0.005, valor: cartera, mensaje: cartera <= 0.005 ? 'El cliente no debe nada de este evento.' : 'Confirmo que queda cartera pendiente de cobro.' },
-      { clave: 'deuda', nombre: 'Deuda con proveedores', clase: 'declarable', ok: deuda <= 0.005, valor: deuda, mensaje: deuda <= 0.005 ? 'No se le debe a ningún proveedor de este evento.' : 'Confirmo que queda deuda pendiente de pago.' }
-    ]
-  };
+  const fvs = de('FV'); const fcs = de('FC'); const sinNumero = fvs.filter((d) => !String(d.numeroExterno || '').trim());
+  const puntos = [{ clave: 'fv', nombre: 'Factura de venta', clase: 'bloqueante', ok: fvs.length > 0, cantidad: fvs.length, total: total(fvs) }];
+  if (tipoCobro === 'F') puntos.push({ clave: 'numfv', nombre: 'Número de factura (cobro F)', clase: 'bloqueante', ok: fvs.length > 0 && sinNumero.length === 0, cantidad: fvs.length, sinNumero: sinNumero.length, numeros: fvs.map((d) => d.numeroExterno).filter(Boolean) });
+  puntos.push(
+    { clave: 'costos', nombre: 'Costos del evento', clase: 'declarable', ok: fcs.length > 0, cantidad: fcs.length, total: total(fcs), declaracion: 'Confirmo que este evento no generó costos' },
+    { clave: 'cxc', nombre: 'Cartera del cliente', clase: 'declarable', ok: Math.abs(cartera) < 0.01, saldo: cartera, movimientos: de('CI').length, declaracion: 'Confirmo que queda cartera pendiente de cobro' },
+    { clave: 'cxp', nombre: 'Deuda con proveedores', clase: 'declarable', ok: Math.abs(deuda) < 0.01, saldo: deuda, movimientos: de('CE').length, declaracion: 'Confirmo que queda deuda pendiente de pago' }
+  );
+  return { evento: { id: q.id, consecutivo: q.consecutivo, nombre: q.nombre_evento, tipoCobro, cerrado: q.tesoreriaCerrada, numeroFactura: q.numeroFactura }, puntos };
 };
 
 // "Ver listado" de Qoda: las órdenes de meses vencidos que siguen abiertas y qué le falta a cada una.
@@ -510,16 +511,15 @@ const ordenesSinCerrar = async () => {
 };
 
 const cerrarOrden = async (id, input = {}) => {
-  const numeroFactura = texto(input.numeroFactura, 40);
-  if (numeroFactura) await prisma.quotation.updateMany({ where: { id }, data: { numeroFactura } });
   const { evento, puntos } = await chequeoCierre(id);
   if (evento.cerrado) throw new TesoreriaError('El evento ya estaba cerrado.');
-  const bloqueo = puntos.find((p) => p.clase === 'bloqueante' && !p.ok);
-  if (bloqueo) throw new TesoreriaError(`No se puede cerrar: ${bloqueo.mensaje}`);
+  if (puntos.some((p) => p.clase === 'bloqueante' && !p.ok)) throw new TesoreriaError('No se puede cerrar: falta registrar lo marcado en rojo.');
   const confirmadas = input.confirmaciones || {};
   const pendiente = puntos.find((p) => p.clase === 'declarable' && !p.ok && confirmadas[p.clave] !== true);
   if (pendiente) throw new TesoreriaError(`Falta confirmar: ${pendiente.nombre.toLowerCase()}.`);
-  await prisma.quotation.update({ where: { id }, data: { tesoreriaCerrada: true, tesoreriaCerradaAt: new Date() } });
+  // El número de factura del evento queda con los de sus facturas de venta, como lo muestra la lista.
+  const numeros = puntos.find((p) => p.clave === 'numfv')?.numeros || [];
+  await prisma.quotation.update({ where: { id }, data: { tesoreriaCerrada: true, tesoreriaCerradaAt: new Date(), ...(numeros.length ? { numeroFactura: numeros.join(', ').slice(0, 120) } : {}) } });
   return { cerrado: true };
 };
 

@@ -9,6 +9,42 @@ const FUERA_DEL_COSTO = ['inversion', 'dividendo', 'comision'];
 const tipoCobro = (q) => q.tesoreriaTipoCobro || (q.vlrTotal > q.vlrNeto + 0.5 ? 'F' : 'R');
 const diaColombia = (texto) => (/^\d{4}-\d{2}-\d{2}$/.test(String(texto || '')) ? new Date(`${texto}T05:00:00.000Z`) : null);
 
+// Lo que muestran las ventanas de notas crédito, garantías y cruces de una orden: los documentos de la orden
+// y los que la tocan por sus asientos, también los anulados.
+const ventanasDeLaOrden = async (id) => {
+  const tocan = await prisma.lineaAsiento.findMany({ where: { quotationId: id, documento: { tipo: { in: ['CC', 'NC', 'GAR'] } } }, select: { documentoId: true } });
+  const documentos = await prisma.documentoContable.findMany({
+    where: { OR: [{ id: { in: [...new Set(tocan.map((l) => l.documentoId))] } }, { quotationId: id, tipo: { in: ['NC', 'GAR'] } }] },
+    select: { id: true, tipo: true, numero: true, fecha: true, subtotal: true, total: true, tipoImputacion: true, anulado: true, quotationId: true, lineas: { orderBy: { orden: 'asc' }, select: { cuenta: true, debito: true, credito: true, quotationId: true, quotation: { select: { consecutivo: true } } } } }
+  });
+  const cajas = new Map((await prisma.cuentaContable.findMany({ where: { OR: [{ codigo: '1105' }, { codigo: { startsWith: '1110' } }] }, select: { codigo: true, nombre: true } })).map((c) => [c.codigo, c.nombre]));
+  const dia = (d) => d.fecha.toISOString().slice(0, 10);
+  const base = (d) => ({ id: d.id, tipo: d.tipo, numero: d.numero, fecha: d.fecha, subtotal: d.subtotal, total: d.total, anulado: d.anulado === true });
+  const reciente = (a, b) => dia(b).localeCompare(dia(a));
+  const toca = (d, cuenta) => d.lineas.some((l) => l.cuenta === cuenta && l.quotationId === id);
+  return {
+    notas: documentos.filter((d) => d.tipo === 'NC' && (d.quotationId === id || toca(d, '4135'))).sort(reciente).map((d) => ({ ...base(d), clase: d.tipoImputacion === 'devolucion' ? 'Devolución' : 'Bono redimible' })),
+    garantias: documentos.filter((d) => d.tipo === 'GAR' && (d.quotationId === id || toca(d, '2430'))).sort((a, b) => reciente(b, a)).map((d) => {
+      const de2430 = d.lineas.find((l) => l.cuenta === '2430'); const deCaja = d.lineas.find((l) => cajas.has(l.cuenta));
+      return { ...base(d), devolucion: de2430 ? de2430.debito > 0 : false, cuenta: deCaja ? cajas.get(deCaja.cuenta) : '—' };
+    }),
+    cruces: documentos.filter((d) => d.tipo === 'CC' && d.lineas.some((l) => l.quotationId === id)).sort(reciente).map((d) => {
+      const propia = d.lineas.find((l) => l.quotationId === id);
+      const otra = d.lineas.find((l) => ['1305', '2335'].includes(l.cuenta) && l.quotationId !== id);
+      return { ...base(d), efecto: propia.cuenta === '1305' ? 'Reduce CxC' : propia.cuenta === '2335' ? 'Reduce CxP' : '—', contraparte: otra?.quotation ? String(otra.quotation.consecutivo).padStart(6, '0') : '—' };
+    })
+  };
+};
+
+// Orden de registro de un documento: los primeros de Qoda traen un número corrido, los demás el instante en su identificador; lo creado aquí usa su fecha de creación.
+const registradoEn = (d) => {
+  const origen = String(d.origenId || '');
+  if (/^\d+$/.test(origen)) return Number(origen);
+  const m = /^k([0-9a-z]{8})/.exec(origen);
+  const t = m ? parseInt(m[1], 36) : 0;
+  return t > 1.5e12 && t < 4e12 ? t : d.createdAt.getTime();
+};
+
 const detalleEvento = async (id) => {
   const q = await prisma.quotation.findFirst({
     where: { id },
@@ -16,10 +52,12 @@ const detalleEvento = async (id) => {
   });
   if (!q) throw new TesoreriaError('El evento no existe.', 404);
   const [documentos, lineas] = await Promise.all([
-    prisma.documentoContable.findMany({ where: { quotationId: id }, orderBy: [{ fecha: 'asc' }, { numero: 'asc' }], select: { id: true, tipo: true, numero: true, numeroExterno: true, fecha: true, subtotal: true, iva: true, retencion: true, total: true, detalle: true, tipoImputacion: true, cuentaCaja: true, anulado: true, tercero: { select: { razon_social: true } } } }),
+    prisma.documentoContable.findMany({ where: { quotationId: id }, orderBy: [{ fecha: 'asc' }, { numero: 'asc' }], select: { origenId: true, createdAt: true, id: true, tipo: true, numero: true, numeroExterno: true, fecha: true, subtotal: true, iva: true, retencion: true, total: true, detalle: true, tipoImputacion: true, cuentaCaja: true, anulado: true, tercero: { select: { razon_social: true } } } }),
     // Cruces, bonos y garantías tocan al evento por sus líneas aunque el documento sea de otro evento.
     prisma.lineaAsiento.findMany({ where: { quotationId: id, documento: { anulado: false }, cuenta: { in: ['1305', '2335', '2430'] } }, select: { cuenta: true, debito: true, credito: true, documentoId: true, documento: { select: { id: true, tipo: true, numero: true, numeroExterno: true, fecha: true, total: true, detalle: true, tipoImputacion: true, quotationId: true, tercero: { select: { razon_social: true } } } } } })
   ]);
+  // Las ventanas listan los documentos en el orden en que se registraron, como Qoda.
+  documentos.sort((x, y) => registradoEn(x) - registradoEn(y));
   const vigentes = documentos.filter((d) => !d.anulado);
   const suma = (tipos, campo, filtro = () => true) => vigentes.filter((d) => tipos.includes(d.tipo) && filtro(d)).reduce((s, d) => s + (d[campo] || 0), 0);
   let cruceCobrar = 0; let crucePagar = 0; let bono = 0; let redimido = 0; let porPagar = 0; let garantias = 0;
@@ -41,6 +79,7 @@ const detalleEvento = async (id) => {
   const inversion = suma(['FC'], 'subtotal', (d) => d.tipoImputacion === 'inversion');
   const comision = suma(['FC'], 'subtotal', (d) => d.tipoImputacion === 'comision');
   const resultado = facturado - costos - notas;
+  const ventanas = await ventanasDeLaOrden(id);
   const fila = (d) => ({ id: d.id, tipo: d.tipo, numero: d.numero, numeroExterno: d.numeroExterno, fecha: d.fecha, subtotal: d.subtotal, iva: d.iva, retencion: d.retencion, total: d.total, detalle: d.detalle, imputacion: d.tipoImputacion, cuentaCaja: d.cuentaCaja, anulado: d.anulado === true, tercero: d.tercero?.razon_social || '' });
   return {
     evento: {
@@ -58,7 +97,8 @@ const detalleEvento = async (id) => {
     },
     documentos: documentos.map(fila),
     cruces: [...cruces.values()].map(fila),
-    garantias: [...deGarantia.values()].filter((d) => d.quotationId !== id).map(fila)
+    garantias: [...deGarantia.values()].filter((d) => d.quotationId !== id).map(fila),
+    ventanas
   };
 };
 
