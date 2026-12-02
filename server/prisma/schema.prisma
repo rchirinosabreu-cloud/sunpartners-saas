@@ -8,26 +8,28 @@ datasource db {
 }
 
 model User {
-  id                   String         @id @default(uuid())
-  username             String         @unique @default("admin_legacy")
-  email                String?        @unique
+  id                   String           @id @default(uuid())
+  username             String           @unique @default("admin_legacy")
+  email                String?          @unique
   password             String
   nombre               String
   position             String?
-  role                 Role           @default(EDITOR)
+  role                 Role             @default(EDITOR)
   department           Department?
-  isActive             Boolean        @default(true)
+  isActive             Boolean          @default(true)
   // Casillas marcadas en Equipo. null = lo que propone el rol (server/src/permissions.js).
   modulePermissions    Json?
   fotoPerfilUrl        String?
-  createdAt            DateTime       @default(now())
-  updatedAt            DateTime       @updatedAt
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
   deletedAt            DateTime?
   deletedJustification String?
   logs                 EventLog[]
   quotations           Quotation[]
+  crmOportunidades     CrmOportunidad[]
+  crmGestiones         CrmGestion[]
   tasks                Task[]
-  collaboratedTasks    Task[]         @relation("TaskCollaborator")
+  collaboratedTasks    Task[]           @relation("TaskCollaborator")
   announcements        Announcement[]
 }
 
@@ -72,6 +74,7 @@ model Client {
   deletedAt            DateTime?
   deletedJustification String?
   quotations           Quotation[]
+  crmOportunidades     CrmOportunidad[]
   tasks                Task[]
   contacts             ClientContact[]
   documentosContables  DocumentoContable[]
@@ -188,6 +191,7 @@ model Quotation {
   deletedAt            DateTime?
   deletedJustification String?
   logs                 EventLog[]
+  crmOportunidades     CrmOportunidad[]
   planning             PlanningStep?
   inventoryAlerts      InventoryAlert[]
   client               Client              @relation(fields: [clientId], references: [id])
@@ -439,41 +443,41 @@ enum Naturaleza {
 
 // Un documento (factura, comprobante, nota) y sus líneas de asiento, que se generan juntas.
 model DocumentoContable {
-  id              String         @id @default(uuid())
-  tipo            String
-  numero          Int
-  fecha           DateTime       @db.Date
-  terceroId       String?
-  quotationId     String?
+  id                 String         @id @default(uuid())
+  tipo               String
+  numero             Int
+  fecha              DateTime       @db.Date
+  terceroId          String?
+  quotationId        String?
   // Número de orden de servicio traído de la tesorería anterior, cuando no hay cotización.
-  ordenRef        String?
-  subtotal        Float          @default(0)
-  iva             Float          @default(0)
-  retencion       Float          @default(0)
-  total           Float          @default(0)
-  detalle         String?
-  tipoImputacion  String?
-  anticipoRef     String?
-  cuentaCaja      String?
+  ordenRef           String?
+  subtotal           Float          @default(0)
+  iva                Float          @default(0)
+  retencion          Float          @default(0)
+  total              Float          @default(0)
+  detalle            String?
+  tipoImputacion     String?
+  anticipoRef        String?
+  cuentaCaja         String?
   // Solo para lo que sale de la caja menor: viatico, anticipo, gasto_menor, contingencia u otro.
-  tipoCajaMenor   String?
+  tipoCajaMenor      String?
   // Cuenta que recibe en un traslado entre cuentas propias.
-  cuentaDestino   String?
-  anulado         Boolean        @default(false)
-  motivoAnulacion String?
+  cuentaDestino      String?
+  anulado            Boolean        @default(false)
+  motivoAnulacion    String?
   // Número con que el documento figura en el papel o en la tesorería anterior.
-  numeroExterno   String?
+  numeroExterno      String?
   // Consecutivo de las facturas de compra (FC-00001…): se muestra cuando el documento no trae número.
   consecutivoExterno String?
   // De dónde se trajo el documento y con qué identificador, para poder repetir la carga sin duplicar.
-  origen          String?
-  origenId        String?
-  createdById     String?
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
-  tercero         Client?        @relation(fields: [terceroId], references: [id])
-  quotation       Quotation?     @relation(fields: [quotationId], references: [id])
-  lineas          LineaAsiento[]
+  origen             String?
+  origenId           String?
+  createdById        String?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  tercero            Client?        @relation(fields: [terceroId], references: [id])
+  quotation          Quotation?     @relation(fields: [quotationId], references: [id])
+  lineas             LineaAsiento[]
 
   @@unique([tipo, numero])
   @@unique([origen, origenId])
@@ -482,25 +486,25 @@ model DocumentoContable {
 }
 
 model LineaAsiento {
-  id          String            @id @default(uuid())
-  documentoId String
-  cuenta      String
-  terceroId   String?
-  quotationId String?
+  id                String            @id @default(uuid())
+  documentoId       String
+  cuenta            String
+  terceroId         String?
+  quotationId       String?
   // Factura de compra que esta línea paga, cuando el pago se hizo contra una factura puntual.
-  pagaDocumentoId String?
+  pagaDocumentoId   String?
   // Factura sin orden a la que se atribuye la línea (la marca "FC-<id>" que Qoda pone en la SS).
   atribucionFactura String?
-  debito      Float             @default(0)
-  credito     Float             @default(0)
-  descripcion String?
-  fecha       DateTime          @db.Date
+  debito            Float             @default(0)
+  credito           Float             @default(0)
+  descripcion       String?
+  fecha             DateTime          @db.Date
   // Orden en que se escribió la línea: decide qué fecha manda cuando un documento se edita.
-  orden       Int               @default(autoincrement())
-  documento   DocumentoContable @relation(fields: [documentoId], references: [id], onDelete: Cascade)
-  cuentaRef   CuentaContable    @relation(fields: [cuenta], references: [codigo])
-  tercero     Client?           @relation(fields: [terceroId], references: [id])
-  quotation   Quotation?        @relation(fields: [quotationId], references: [id])
+  orden             Int               @default(autoincrement())
+  documento         DocumentoContable @relation(fields: [documentoId], references: [id], onDelete: Cascade)
+  cuentaRef         CuentaContable    @relation(fields: [cuenta], references: [codigo])
+  tercero           Client?           @relation(fields: [terceroId], references: [id])
+  quotation         Quotation?        @relation(fields: [quotationId], references: [id])
 
   @@index([cuenta])
   @@index([terceroId])
@@ -591,4 +595,77 @@ model ConciliacionDocumento {
   @@id([conciliacionId, documentoId])
   // Un documento se concilia una sola vez por cuenta; un traslado, una vez en cada una.
   @@unique([documentoId, cuenta])
+}
+
+// CRM: una oportunidad es una persona o empresa que pregunta por un evento. Nace sin cliente ni cotización
+// y se enlaza a ellos cuando avanza. Reglas en server/src/crm/reglas.js.
+model CrmOportunidad {
+  id                  String       @id @default(uuid())
+  consecutivo         Int          @unique @default(autoincrement())
+  origen              String       @default("OTRO")
+  origenDetalle       String?
+  ingresoEn           DateTime     @default(now())
+  contacto            String?
+  empresa             String?
+  telefono            String?
+  email               String?
+  ciudad              String?
+  tipoEvento          String?
+  fechaEvento         DateTime?    @db.Date
+  lugar               String?
+  invitados           Int?
+  interes             String?
+  prioridad           String       @default("MEDIA")
+  etapa               String       @default("POR_GESTIONAR")
+  primerContactoEn    DateTime?
+  cotizacionEnviadaEn DateTime?
+  ultimaGestionEn     DateTime?
+  cerradaEn           DateTime?
+  // null = el semáforo se calcula solo.
+  semaforoManual      String?
+  semaforoMotivo      String?
+  proximaAccion       String?
+  proximoSeguimiento  DateTime?    @db.Date
+  responsableId       String?
+  valorEstimado       Float?
+  motivoPerdida       String?
+  clientId            String?
+  quotationId         String?
+  notas               String?
+  createdById         String?
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+  archivedAt          DateTime?
+  responsable         User?        @relation(fields: [responsableId], references: [id])
+  client              Client?      @relation(fields: [clientId], references: [id])
+  quotation           Quotation?   @relation(fields: [quotationId], references: [id])
+  gestiones           CrmGestion[]
+
+  @@index([etapa, archivedAt])
+  @@index([responsableId, proximoSeguimiento])
+  @@index([clientId])
+  @@index([quotationId])
+}
+
+// Bitácora de la oportunidad: cada llamada, mensaje, visita, nota o cambio de etapa. No se borra.
+model CrmGestion {
+  id                 String         @id @default(uuid())
+  oportunidadId      String
+  tipo               String
+  ocurrioEn          DateTime       @default(now())
+  nota               String?
+  resultado          String?
+  proximaAccion      String?
+  proximoSeguimiento DateTime?      @db.Date
+  etapaAnterior      String?
+  etapaNueva         String?
+  autorId            String?
+  // Evita guardar dos veces la misma gestión por un doble toque.
+  requestId          String?
+  createdAt          DateTime       @default(now())
+  oportunidad        CrmOportunidad @relation(fields: [oportunidadId], references: [id], onDelete: Cascade)
+  autor              User?          @relation(fields: [autorId], references: [id])
+
+  @@unique([autorId, requestId])
+  @@index([oportunidadId, ocurrioEn])
 }

@@ -3,6 +3,7 @@ import { useState, useEffect, useMemo } from 'react';
 import SharedUserAvatar from '../components/SharedUserAvatar';
 import axios from 'axios';
 import { useNavigate, useParams } from 'react-router-dom';
+import { datosDeLaOportunidad, enlazarConLaOportunidad } from '../components/crm/desdeOportunidad';
 import { useAuth } from '../context/AuthContext';
 import Modal from '../components/ui/Modal';
 import NewClientModal from '../components/modals/NewClientModal';
@@ -156,6 +157,8 @@ const NewQuotation = () => {
           axios.get('/api/users', { withCredentials: true }).catch(() => ({ data: [] }))
         ]);
         setClients(Array.isArray(cRes.data) ? cRes.data : []);
+        const deCrm = isEditing ? null : await datosDeLaOportunidad(cRes.data);
+        if (deCrm) setFormData(prev => ({ ...prev, ...deCrm }));
         setInventory(Array.isArray(iRes.data) ? iRes.data : []);
         setUsers(Array.isArray(uRes.data) ? uRes.data : []);
 
@@ -195,6 +198,7 @@ const NewQuotation = () => {
         navigate(`/cotizaciones/${id}`);
       } else {
         const res = await axios.post('/api/quotations', payload, { withCredentials: true });
+        await enlazarConLaOportunidad(res.data.id);
         navigate(`/cotizaciones/${res.data.id}`);
       }
     } catch (e) {

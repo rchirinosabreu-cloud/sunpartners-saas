@@ -11,6 +11,7 @@ const userRoutes = require('./routes/users');
 const taskRoutes = require('./routes/tasks');
 const announcementRoutes = require('./routes/announcements');
 const settingRoutes = require('./routes/settings');
+const crmRoutes = require('./routes/crm');
 const bootstrapAdmin = require('./bootstrap');
 const prisma = require('./db');
 const { corsOptions, securityHeaders, errorHandler } = require('./security');
@@ -49,6 +50,7 @@ app.use('/api/tasks', taskRoutes);
 app.use('/api/announcements', announcementRoutes);
 app.use('/api/settings', settingRoutes);
 app.use('/api/tesoreria', require('./routes/tesoreria'));
+app.use('/api/crm', crmRoutes);
 
 // Chequeo de salud: responde bien solo si el servidor puede consultar la base de datos.
 // Lo usan Railway (para pasar el tráfico a una versión nueva) y el vigilante externo.

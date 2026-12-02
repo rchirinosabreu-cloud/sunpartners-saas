@@ -68,6 +68,19 @@ Lo que se elige con «+ Equipo» en una cotización sale de aquí.
 
 Directorio de clientes con empresa, NIT o identificación, contacto principal y estado. Cada cliente puede tener varios contactos. La plataforma no deja repetir un NIT ni un correo. Borrar un cliente pide confirmación y la casilla «Borrar clientes».
 
+## CRM
+
+Aquí se anota a cada persona o empresa que pregunta por un evento, desde el primer mensaje hasta que su cotización queda aprobada. Lo ve quien tenga la casilla «CRM» en Equipo.
+
+- **Nueva oportunidad.** Basta el nombre del contacto o de la empresa. Lo demás (teléfono, tipo de evento, fecha, valor estimado) se completa cuando se sepa.
+- **Tablero.** Los números del día y una columna por etapa. Una tarjeta se arrastra a otra columna para cambiarla de etapa, o a «Ganado», «Perdido» o «Descartado» para cerrarla. Perder pide escribir el motivo.
+- **Ficha.** Se abre al tocar una oportunidad. En «Registrar gestión» se anota cada llamada, mensaje o visita, y qué sigue y para cuándo. Todo queda en la bitácora y no se borra.
+- **Semáforo.** Se calcula solo: rojo si el seguimiento lleva más de 7 días vencido, si pasan 21 días sin gestión o si van 3 gestiones seguidas sin respuesta; verde si el cliente respondió en la última semana; amarillo en lo demás. Se puede fijar a mano escribiendo el motivo.
+- **Seguimientos.** La lista de trabajo del día: vencidos, hoy, esta semana y sin fecha.
+- **Convertir en cliente.** Crea la ficha en Clientes con los datos de la oportunidad, sin volver a escribirlos y sin exigir NIT. Si el correo ya es de un cliente, ofrece enlazarla a ese cliente.
+- **Crear cotización.** Abre el constructor con el cliente y el nombre del evento ya puestos. Al guardar, la cotización queda enlazada y la oportunidad avanza sola: a «Cotización enviada» cuando se envía al portal, a «Aprobada» cuando el cliente la aprueba y a «Ganado» cuando queda confirmada.
+- **Archivar.** Saca la oportunidad del tablero sin borrarla. En Oportunidades, «Ver archivadas» las muestra y permite recuperarlas.
+
 ## Equipo
 
 Solo para quien tiene el módulo Equipo. Aquí se crean las personas, se les asigna rol y se activan o desactivan.
