@@ -66,7 +66,7 @@ router.post('/conciliacion/:cuenta/eliminar-mes', authMiddleware, puede, ruta((r
 router.post('/conciliaciones/:id/deshacer', authMiddleware, puede, ruta((req) => conciliacion.deshacer(req.params.id)));
 router.get('/depositos', authMiddleware, puede, ruta(() => tesoreria.depositos()));
 router.get('/eventos', authMiddleware, puede, ruta(() => tesoreria.eventos()));
-router.get('/cartera/:lado', authMiddleware, puede, ruta((req) => tesoreria.cartera(req.params.lado === 'pagar' ? 'pagar' : 'cobrar')));
+router.get('/cartera/:lado', authMiddleware, puede, ruta((req) => tesoreria.cartera(req.params.lado === 'pagar' ? 'pagar' : 'cobrar', null, null, ['F', 'R'].includes(req.query.cobro) ? req.query.cobro : '')));
 router.get('/cuentas/:codigo/movimientos', authMiddleware, puede, ruta((req) => tesoreria.movimientosCuenta(req.params.codigo)));
 router.get('/ordenes', authMiddleware, puede, ruta(() => tesoreria.listarOrdenes()));
 router.get('/terceros', authMiddleware, puede, ruta(() => tesoreria.listarTerceros()));

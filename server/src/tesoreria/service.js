@@ -230,22 +230,49 @@ const DIA = 24 * 60 * 60 * 1000;
 
 // Cartera por edades. 'cobrar' mira clientes (1305) y 'pagar' proveedores (2335).
 // Los abonos se aplican a los cargos más viejos primero; lo que sobra queda como saldo a favor.
-const cartera = async (lado, hoy = new Date(), hasta = null) => {
-  const cuenta = lado === 'pagar' ? '2335' : '1305';
+// Cartera por edades. Por cobrar suma clientes (1305) y gastos reembolsables (1380); `cobro` deja solo lo
+// facturado (F) o lo remisionado (R) según el evento de cada línea.
+const cartera = async (lado, hoyDado = null, hasta = null, cobro = '') => {
+  // Las edades se cuentan en días de calendario de Colombia.
+  const ahora = new Date(Date.now() - 5 * 3600000);
+  const hoy = hoyDado || new Date(Date.UTC(ahora.getUTCFullYear(), ahora.getUTCMonth(), ahora.getUTCDate()));
+  const cuentas = lado === 'pagar' ? ['2335'] : ['1305', '1380'];
+  const hastaFecha = hasta ? { fecha: { lte: hasta } } : {};
   const lineas = await prisma.lineaAsiento.findMany({
-    where: { cuenta, terceroId: { not: null }, documento: { anulado: false }, ...(hasta ? { fecha: { lte: hasta } } : {}) },
-    select: { terceroId: true, debito: true, credito: true, fecha: true },
-    orderBy: { fecha: 'asc' }
+    where: { cuenta: { in: cuentas }, terceroId: { not: null }, documento: { anulado: false }, ...hastaFecha },
+    select: { terceroId: true, documentoId: true, quotationId: true, debito: true, credito: true, fecha: true, quotation: { select: { vlrNeto: true, vlrTotal: true, tesoreriaTipoCobro: true } }, documento: { select: { ordenRef: true, iva: true } } },
+    orderBy: { orden: 'asc' }
   });
-  const porTercero = new Map();
+  // Se netea por documento y evento antes de repartir por edades: un documento editado deja su asiento,
+  // la reversión y el nuevo, y leído crudo pondría un cargo fantasma en un tramo que no es.
+  const netos = new Map();
   for (const l of lineas) {
-    const cargo = lado === 'pagar' ? l.credito : l.debito;
-    const abono = lado === 'pagar' ? l.debito : l.credito;
-    const t = porTercero.get(l.terceroId) || { cargos: [], abonos: 0 };
-    if (cargo > 0) t.cargos.push({ fecha: l.fecha, valor: cargo });
-    t.abonos += abono;
-    porTercero.set(l.terceroId, t);
+    // Un documento de una orden anulada no tiene evento: se lee su cobro del IVA que lleva.
+    const suCobro = l.quotation ? tipoCobroDe(l.quotation) : l.documento.ordenRef ? (l.documento.iva > 0 ? 'F' : 'R') : '';
+    if (cobro && suCobro !== cobro) continue;
+    const clave = `${l.terceroId}|${l.documentoId}|${l.quotationId || ''}`;
+    const n = netos.get(clave) || { terceroId: l.terceroId, fecha: l.fecha, neto: 0 };
+    n.neto += lado === 'pagar' ? l.credito - l.debito : l.debito - l.credito;
+    netos.set(clave, n);
   }
+  const porTercero = new Map();
+  for (const n of netos.values()) {
+    const neto = redondear(n.neto);
+    if (Math.abs(neto) <= 0.01) continue;
+    const t = porTercero.get(n.terceroId) || { cargos: [], abonos: 0 };
+    if (neto > 0) t.cargos.push({ fecha: n.fecha, valor: neto });
+    else t.abonos += -neto;
+    porTercero.set(n.terceroId, t);
+  }
+  if (lado !== 'pagar') {
+    // Recaudos viejos que abonaron a clientes el neto y no el bruto: la retención cuenta como abono.
+    const recaudos = await prisma.documentoContable.findMany({ where: { tipo: 'CI', anulado: false, retencion: { gt: 0 }, terceroId: { not: null }, ...hastaFecha }, select: { terceroId: true, total: true, retencion: true, lineas: { where: { cuenta: '1305' }, select: { credito: true } } } });
+    for (const d of recaudos) {
+      const t = porTercero.get(d.terceroId);
+      if (t && Math.abs(d.lineas.reduce((s, l) => s + l.credito, 0) - d.total) < 1) t.abonos += d.retencion;
+    }
+  }
+  for (const t of porTercero.values()) t.cargos.sort((x, y) => x.fecha - y.fecha);
   const terceros = await prisma.client.findMany({ where: { id: { in: [...porTercero.keys()] } }, select: { id: true, razon_social: true, nit_id: true } });
   const nombres = new Map(terceros.map((t) => [t.id, t]));
   const filas = [];

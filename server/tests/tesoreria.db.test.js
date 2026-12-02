@@ -492,6 +492,13 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     const fila = (await como(adminCookie, 'get', '/api/tesoreria/eventos')).body.filas.find((x) => x.id === q.id);
     expect(fila).toMatchObject({ vendedor: `Vendedora ${stamp}`, fechaSolicitud: '2026-07-30T05:00:00.000Z', tipoCobro: 'R' });
 
+    // La cartera se puede ver solo de lo remisionado o solo de lo facturado, según el evento.
+    const deEste = async (cobro) => (await como(adminCookie, 'get', `/api/tesoreria/cartera/cobrar${cobro ? `?cobro=${cobro}` : ''}`)).body.filas.find((x) => x.terceroId === cliente.id)?.total || 0;
+    const [todo, soloR, soloF] = [await deEste(''), await deEste('R'), await deEste('F')];
+    expect(soloR).toBeGreaterThanOrEqual(500);
+    expect(todo).toBeGreaterThanOrEqual(soloR);
+    expect(soloF).toBeLessThan(todo);
+
     const inactivo = await como(adminCookie, 'put', `/api/tesoreria/terceros/${vendedor.body.id}`).send({ activo: false, comisionPct: 7 });
     expect(inactivo.body).toMatchObject({ activoTesoreria: false, comisionPct: 7 });
   });

@@ -129,12 +129,29 @@ const DetalleDocumento = ({ doc, cuentas, onClose, onChanged, onEditar }) => {
   );
 };
 
-const Cartera = ({ lado, datos, onAbrir, depositos = [] }) => {
+const Cartera = ({ lado, datos: todos, onAbrir, depositos = [] }) => {
+  const [cobro, setCobro] = useState('');
+  const [filtrados, setFiltrados] = useState(null);
+  // La lista completa llega con la página; al filtrar por factura o remisión se pide solo esa parte.
+  useEffect(() => {
+    let vigente = true;
+    if (cobro) api(`cartera/cobrar?cobro=${cobro}`).then((d) => { if (vigente) setFiltrados(d); });
+    return () => { vigente = false; };
+  }, [cobro, todos]);
+  const datos = cobro ? filtrados : todos;
   if (!datos) return <p className="ui-table-empty">Cargando…</p>;
   const { filas, favor, totales } = datos;
   const cobrar = lado === 'cobrar';
   return (
     <>
+      {cobrar && (
+        <div className="mb-4 max-w-xs"><label className="ui-field-label">Tipo de cobro</label>
+          <select className="ui-input" data-testid="tes-cartera-cobro" value={cobro} onChange={(e) => { setFiltrados(null); setCobro(e.target.value); }}>
+            <option value="">Todos (factura y remisión)</option>
+            <option value="F">Facturado (F)</option>
+            <option value="R">Remisionado (R)</option>
+          </select></div>
+      )}
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Tarjeta titulo={cobrar ? 'Clientes con saldo' : 'Proveedores con saldo'} valor={totales.terceros} />
         <Tarjeta titulo="0 a 30 días" valor={dinero(totales.d30)} />
@@ -562,8 +579,8 @@ const Tesoreria = () => {
         {r && (
           <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
             <Tarjeta titulo="En caja y bancos" valor={dinero(r.cajas.filter((c) => !c.personal).reduce((s, c) => s + c.saldo, 0))} />
-            <Tarjeta titulo="Por cobrar" valor={dinero(r.porCobrar)} />
-            <Tarjeta titulo="Por pagar" valor={dinero(r.porPagar)} />
+            <Tarjeta titulo="Por cobrar" valor={dinero(datos.cobrar?.totales.total ?? r.porCobrar)} />
+            <Tarjeta titulo="Por pagar" valor={dinero(datos.pagar?.totales.total ?? r.porPagar)} />
             <Tarjeta titulo="Depósitos y garantías" valor={dinero(r.custodia + r.garantias)} nota="Plata de terceros" />
             <Tarjeta titulo="Resultado del mes" valor={dinero(r.resultadoMes)} nota={`Ingresos ${dinero(r.ingresosMes)} · gastos ${dinero(r.gastosMes)}`} alerta={r.resultadoMes < 0} />
           </div>

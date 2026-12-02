@@ -479,6 +479,8 @@ model LineaAsiento {
   credito     Float             @default(0)
   descripcion String?
   fecha       DateTime          @db.Date
+  // Orden en que se escribió la línea: decide qué fecha manda cuando un documento se edita.
+  orden       Int               @default(autoincrement())
   documento   DocumentoContable @relation(fields: [documentoId], references: [id], onDelete: Cascade)
   cuentaRef   CuentaContable    @relation(fields: [cuenta], references: [codigo])
   tercero     Client?           @relation(fields: [terceroId], references: [id])
