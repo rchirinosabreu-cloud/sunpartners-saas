@@ -408,11 +408,13 @@ const extractoTercero = async (id) => {
 
 // Resultado de cada evento: lo que se vendió, lo que costó y lo que falta por cobrar y por pagar.
 const eventos = async () => {
-  const [sumas, primerCosto] = await Promise.all([
+  const [sumas, primerCosto, primeraVenta] = await Promise.all([
     prisma.lineaAsiento.groupBy({ by: ['quotationId', 'cuenta'], where: { quotationId: { not: null }, documento: { anulado: false } }, _sum: { debito: true, credito: true } }),
-    prisma.documentoContable.groupBy({ by: ['quotationId'], where: { quotationId: { not: null }, anulado: false, tipo: 'FC' }, _count: true })
+    prisma.documentoContable.groupBy({ by: ['quotationId'], where: { quotationId: { not: null }, anulado: false, tipo: 'FC' }, _count: true }),
+    prisma.documentoContable.groupBy({ by: ['quotationId'], where: { quotationId: { not: null }, anulado: false, tipo: 'FV' }, _min: { fecha: true } })
   ]);
   const conCosto = new Set(primerCosto.map((f) => f.quotationId));
+  const fechaVenta = new Map(primeraVenta.map((f) => [f.quotationId, f._min.fecha]));
   const porEvento = new Map();
   for (const f of sumas) {
     const e = porEvento.get(f.quotationId) || {};
@@ -435,7 +437,7 @@ const eventos = async () => {
       id: q.id, anulada: q.tesoreriaAnulada, consecutivo: q.consecutivo, evento: q.nombre_evento, cliente: q.client?.razon_social || '', clienteId: q.client?.id || null,
       estadoCotizacion: q.estado, fechaEvento: fechaEventoDe(q), fechaSolicitud: q.tesoreriaSolicitud || q.createdAt, vendedor: q.tesoreriaVendedor?.razon_social || '', enTesoreria: !q.tesoreriaAnulada && (q.tesoreriaCerrada || porEvento.has(q.id)), tipoCobro: tipoCobroDe(q), cotizado: q.vlrNeto,
       estado: q.tesoreriaCerrada ? 'CERRADO' : conCosto.has(q.id) ? 'EN PRODUCCIÓN' : 'CONTRATADO',
-      numeroFactura: q.numeroFactura,
+      numeroFactura: q.numeroFactura, primeraFactura: fechaVenta.get(q.id) || null,
       facturado: Boolean(e['4135']), ingreso, costo, resultado: redondear(ingreso - costo),
       cartera: deudor('1305'), porPagar: acreedor('2335'), garantias: acreedor('2430')
     };

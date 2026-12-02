@@ -144,7 +144,9 @@ const importarQoda = async (entrada, userId) => {
         const q = datosCotizacion.get(ss);
         const enQoda = diaDe(o.FechaEvento);
         // Qoda manda en el mes del evento y en si se cobra con factura o remisión.
-        const segunQoda = q.tipo_evento === 'Histórico de tesorería' ? {} : { tesoreriaFecha: enQoda ? new Date(enQoda.getTime() + 5 * 3600000) : null, tesoreriaTipoCobro: ['F', 'R'].includes(o.TipoCobro) ? o.TipoCobro : null };
+        // Un evento histórico es de Qoda entero: su cliente y su nombre son los de Qoda en cada carga.
+        const suCliente = tercero.get(String(o.ClienteID));
+        const segunQoda = q.tipo_evento === 'Histórico de tesorería' ? { ...(suCliente ? { clientId: suCliente } : {}), ...(texto(o.Evento, 200) ? { nombre_evento: texto(o.Evento, 200) } : {}) } : { tesoreriaFecha: enQoda ? new Date(enQoda.getTime() + 5 * 3600000) : null, tesoreriaTipoCobro: ['F', 'R'].includes(o.TipoCobro) ? o.TipoCobro : null };
         await tx.quotation.update({ where: { id }, data: { ...cierre, ...segunQoda } }); enlazadas += 1;
         if (q.tipo_evento !== 'Histórico de tesorería') {
           const enSuite = new Date(q.evento_inicio.getTime() - 5 * 3600000);

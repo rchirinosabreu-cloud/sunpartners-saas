@@ -3,7 +3,7 @@ import axios from 'axios';
 import StatusBadge from '../ui/StatusBadge';
 import CierreMes from './CierreMes';
 import { informeSemanaCorreo } from './informeCorreo';
-import { dinero, fechaCorta, formatoSS } from './formato';
+import { dinero, fechaCorta, formatoSS, hoyColombia } from './formato';
 
 const api = (url) => axios.get(`/api/tesoreria/${url}`, { withCredentials: true }).then((r) => r.data);
 const INFORMES = [['resultados', 'Estado de resultados'], ['salud', 'Salud contable'], ['rentabilidad', 'Rentabilidad por evento'], ['retiros', 'Retiros del dueño'], ['balance', 'Balance de prueba'], ['semana', 'CxP logísticos de la semana'], ['cierre', 'Cierre de mes']];
@@ -133,92 +133,162 @@ const Salud = ({ onDocumento, onBancos }) => {
   );
 };
 
-const Th = ({ campo, children, num, orden, setOrden }) => (
-  <th className={num ? 'ui-cell-num' : ''}><button type="button" className="uppercase tracking-wider" onClick={() => setOrden({ campo, asc: orden.campo === campo ? !orden.asc : true })}>{children}{orden.campo === campo ? (orden.asc ? ' ↑' : ' ↓') : ''}</button></th>
+const pct = (n) => (n === null || n === undefined ? '—' : `${(Math.round(n * 10) / 10).toLocaleString('es-CO')} %`);
+const Imprimir = () => <button type="button" className="ui-btn ui-btn-secondary ml-auto" onClick={() => window.print()}>Imprimir / PDF</button>;
+const Filtro = ({ titulo, valor, onChange, opciones, todos }) => (
+  <div><label className="ui-field-label">{titulo}</label>
+    <select className="ui-input" value={valor} onChange={(e) => onChange(e.target.value)}>
+      {todos && <option value="">{todos}</option>}
+      {opciones.map(([v, etiqueta]) => <option key={v} value={v}>{etiqueta}</option>)}
+    </select></div>
 );
+const useAnios = () => {
+  const [anios, setAnios] = useState([]);
+  useEffect(() => { api('informes/anios').then(setAnios).catch(() => setAnios([])); }, []);
+  return anios.map((a) => [String(a), String(a)]);
+};
+const ESTADOS_RENT = { CONTRATADO: 'Contratado', 'EN PRODUCCIÓN': 'En producción', CERRADO: 'Cerrado' };
+const MESES_RENT = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'].map((m, i) => [String(i + 1).padStart(2, '0'), m]);
+const COLS_RENT = [['ss', 'SS'], ['evento', 'Evento'], ['cliente', 'Cliente'], ['estado', 'Estado'], ['ingreso', 'Ingreso'], ['costo', 'Costo'], ['util', 'Utilidad'], ['margen', 'Margen']];
+const TEXTO_RENT = ['ss', 'evento', 'cliente', 'estado'];
 
+// Rentabilidad por evento como en Qoda: eventos con venta en el periodo, por la fecha de su primera factura.
 const Rentabilidad = ({ eventos }) => {
-  const [orden, setOrden] = useState({ campo: 'margen', asc: true });
-  const filas = (eventos?.filas || []).filter((f) => f.ingreso || f.costo)
-    .map((f) => ({ ...f, margen: f.ingreso ? Math.round((f.resultado / f.ingreso) * 1000) / 10 : null }))
-    .sort((a, b) => ((a[orden.campo] ?? -Infinity) > (b[orden.campo] ?? -Infinity) ? 1 : -1) * (orden.asc ? 1 : -1));
-  const th = { orden, setOrden };
+  const hoy = hoyColombia();
+  const [estado, setEstado] = useState('');
+  const [anio, setAnio] = useState(hoy.slice(0, 4));
+  const [mes, setMes] = useState(hoy.slice(5, 7));
+  const [orden, setOrden] = useState({ col: 'util', dir: 'desc' });
+  const anios = useAnios();
+  const filas = (eventos?.filas || []).filter((f) => !f.anulada).map((f) => {
+    // La fecha del evento se guarda con hora: se lee en Colombia (UTC-5).
+    const local = (v) => (v ? new Date(new Date(v).getTime() - 5 * 3600000).toISOString().slice(0, 10) : '');
+    const fecha = f.primeraFactura ? String(f.primeraFactura).slice(0, 10) : local(f.fechaEvento) || local(f.fechaSolicitud);
+    const util = Math.round((f.ingreso - f.costo) * 100) / 100;
+    return { ss: formatoSS(f.consecutivo), evento: f.evento || '', cliente: f.cliente || '', estado: ESTADOS_RENT[f.estado] || f.estado || '', fecha, ingreso: f.ingreso, costo: f.costo, util, margen: f.ingreso > 0 ? (util / f.ingreso) * 100 : null, id: f.id };
+  }).filter((f) => (!estado || f.estado === estado) && (!anio || f.fecha.slice(0, 4) === anio) && (!mes || f.fecha.slice(5, 7) === mes) && !(Math.abs(f.ingreso) < 0.5 && Math.abs(f.costo) < 0.5));
+  const dir = orden.dir === 'asc' ? 1 : -1;
+  filas.sort((a, b) => (TEXTO_RENT.includes(orden.col) ? dir * String(a[orden.col]).localeCompare(String(b[orden.col]), 'es') : dir * ((a[orden.col] ?? -Infinity) - (b[orden.col] ?? -Infinity))));
+  const ordenar = (col) => setOrden(orden.col === col ? { col, dir: orden.dir === 'asc' ? 'desc' : 'asc' } : { col, dir: TEXTO_RENT.includes(col) ? 'asc' : 'desc' });
+  const periodo = `${anio || 'todos los años'}${mes ? `-${mes}` : ''}${estado ? ` · ${estado}` : ''}`;
   return (
     <>
-      <div className="ui-table-wrap">
-        <table className="ui-table">
-          <thead><tr><Th {...th} campo="consecutivo">N.º</Th><Th {...th} campo="evento">Evento</Th><Th {...th} campo="cliente">Cliente</Th><Th {...th} campo="estado">Estado</Th><Th {...th} campo="ingreso" num>Ingreso</Th><Th {...th} campo="costo" num>Costo</Th><Th {...th} campo="resultado" num>Utilidad</Th><Th {...th} campo="margen" num>Margen</Th></tr></thead>
-          <tbody>
-            {filas.length === 0 && <tr><td colSpan="8" className="ui-table-empty">Todavía no hay eventos con ingresos o costos registrados.</td></tr>}
-            {filas.map((f) => (
-              <tr key={f.id}>
-                <td className="ui-cell-strong">{formatoSS(f.consecutivo)}</td><td>{f.evento}</td><td>{f.cliente}</td><td className="ui-cell-muted">{f.estado}</td>
-                <td className="ui-cell-num">{dinero(f.ingreso)}</td><td className="ui-cell-num">{dinero(f.costo)}</td><td className="ui-cell-num ui-cell-strong">{dinero(f.resultado)}</td>
-                <td className={`ui-cell-num ${f.margen === null || f.margen < 0 || f.margen >= 100 ? 'font-semibold text-brand-alert' : ''}`}>{f.margen === null ? 'Sin venta' : `${String(f.margen).replace('.', ',')} %`}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="mb-4 flex flex-wrap items-end gap-3 print:hidden">
+        <Filtro titulo="Estado" valor={estado} onChange={setEstado} todos="Todos los estados" opciones={Object.values(ESTADOS_RENT).map((e) => [e, e])} />
+        <Filtro titulo="Año" valor={anio} onChange={setAnio} todos="Todos los años" opciones={anios.some(([a]) => a === anio) || !anio ? anios : [[anio, anio], ...anios]} />
+        <Filtro titulo="Mes" valor={mes} onChange={setMes} todos="Todos los meses" opciones={MESES_RENT} />
+        <Imprimir />
       </div>
-      <p className="mt-3 text-xs text-text-muted">El margen es de contribución: ingreso menos costo directo del evento. Un margen del 100 % casi siempre son costos sin registrar; uno negativo, falta facturar o hay costos en el evento equivocado.</p>
+      {filas.length === 0 ? <p className="ui-table-empty" data-testid="tes-rent-vacio">Sin eventos con venta en {periodo}.</p> : (
+        <>
+          <div className="ui-table-wrap">
+            <table className="ui-table ui-table-dense">
+              <thead><tr>{COLS_RENT.map(([k, et]) => <th key={k} className={TEXTO_RENT.includes(k) ? '' : 'ui-cell-num'}><button type="button" className="uppercase tracking-wider" onClick={() => ordenar(k)}>{et}{orden.col === k ? (orden.dir === 'asc' ? ' ▲' : ' ▼') : ''}</button></th>)}</tr></thead>
+              <tbody>
+                {filas.map((f) => (
+                  <tr key={f.id}>
+                    <td className="ui-cell-strong">{f.ss}</td><td>{f.evento.slice(0, 32)}</td><td>{f.cliente.slice(0, 24)}</td><td>{f.estado}</td>
+                    <td className="ui-cell-num">{cifra(f.ingreso)}</td><td className="ui-cell-num">{cifra(f.costo)}</td><td className={`ui-cell-num ${f.util < -0.5 ? 'text-brand-alert' : ''}`}>{cifra(f.util)}</td><td className="ui-cell-num">{pct(f.margen)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-3 text-xs text-text-muted">Eventos con venta en {periodo} ({filas.length}). Clic en un encabezado para ordenar (AZ / ZA). Costo directo de servicio (6135) por evento.</p>
+        </>
+      )}
     </>
   );
 };
 
+// Retiros del dueño como en Qoda: por tipo, por beneficiario y cada movimiento.
 const Retiros = () => {
   const [datos, setDatos] = useState(null);
-  const [abierto, setAbierto] = useState(null);
+  const [anio, setAnio] = useState(hoyColombia().slice(0, 4));
+  const [cerrados, setCerrados] = useState({});
+  const [abiertos, setAbiertos] = useState({});
   useEffect(() => { api('informes/retiros').then(setDatos); }, []);
   if (!datos) return <p className="ui-table-empty">Calculando…</p>;
+  const anios = (datos.anios || []).map((a) => [String(a), String(a)]);
+  const movs = datos.movimientos.filter((m) => !anio || m.fecha.slice(0, 4) === anio);
+  const suma = (lista) => lista.reduce((s, m) => s + m.valor, 0);
+  const tipos = [...new Set(movs.map((m) => m.tipo))].sort();
+  const revisar = movs.filter((m) => m.revisar);
   return (
-    <div className="ui-table-wrap">
-      <table className="ui-table">
-        <thead><tr><th>Tipo</th><th>Beneficiario</th><th className="ui-cell-num">Movimientos</th><th className="ui-cell-num">Total</th></tr></thead>
-        <tbody>
-          {datos.grupos.length === 0 && <tr><td colSpan="4" className="ui-table-empty">No hay retiros registrados.</td></tr>}
-          {datos.grupos.flatMap((g) => {
-            const llave = `${g.tipo}|${g.beneficiario}`;
-            return [
-              <tr key={llave} className="cursor-pointer" onClick={() => setAbierto(abierto === llave ? null : llave)}>
-                <td className="ui-cell-muted">{g.tipo}</td><td className="ui-cell-strong">{g.beneficiario}</td><td className="ui-cell-num">{g.movimientos.length}</td><td className="ui-cell-num ui-cell-strong">{dinero(g.total)}</td>
-              </tr>,
-              ...(abierto === llave ? g.movimientos.map((m, i) => (
-                <tr key={`${llave}-${i}`} className="bg-background-light">
-                  <td className="pl-8">{fechaCorta(m.fecha)}</td>
-                  <td>{m.documento.tipo}-{String(m.documento.numero).padStart(4, '0')} <span className="ui-cell-muted">{m.detalle || ''}</span></td>
-                  <td className="ui-cell-num">{m.revisar && <StatusBadge tone="warn">REVISAR</StatusBadge>}</td>
-                  <td className="ui-cell-num">{dinero(m.valor)}</td>
-                </tr>
-              )) : [])
-            ];
-          })}
-          {datos.grupos.length > 0 && <tr><td colSpan="3" className="ui-cell-strong">Total retirado</td><td className="ui-cell-num ui-cell-strong">{dinero(datos.total)}</td></tr>}
-        </tbody>
-      </table>
-    </div>
+    <>
+      <div className="mb-4 flex flex-wrap items-end gap-3 print:hidden">
+        <Filtro titulo="Año" valor={anio} onChange={setAnio} todos="Todos los años" opciones={anios.some(([a]) => a === anio) || !anio ? anios : [[anio, anio], ...anios]} />
+        <Imprimir />
+      </div>
+      {movs.length === 0 ? <p className="ui-table-empty">{datos.movimientos.length === 0 ? 'No hay retiros registrados.' : `No hay retiros en ${anio}.`}</p> : (
+        <>
+          <div className="ui-table-wrap">
+            <table className="ui-table ui-table-dense" data-testid="tes-retiros">
+              <thead><tr><th>Concepto</th><th>Fuente</th><th className="ui-cell-num">Mov.</th><th className="ui-cell-num">Valor</th></tr></thead>
+              <tbody>
+                {tipos.flatMap((tipo) => {
+                  const delTipo = movs.filter((m) => m.tipo === tipo);
+                  const grupos = [...new Set(delTipo.map((m) => m.beneficiario || m.fuente))].map((g) => ({ g, items: delTipo.filter((m) => (m.beneficiario || m.fuente) === g).sort((a, b) => a.fecha.localeCompare(b.fecha)) })).sort((a, b) => suma(b.items) - suma(a.items));
+                  return [
+                    <tr key={tipo} className="cursor-pointer bg-background-light" onClick={() => setCerrados({ ...cerrados, [tipo]: !cerrados[tipo] })}>
+                      <td className="ui-cell-strong">{cerrados[tipo] ? '▸' : '▾'} {tipo}</td><td></td><td className="ui-cell-num ui-cell-strong">{delTipo.length}</td><td className="ui-cell-num ui-cell-strong">{cifra(suma(delTipo))}</td>
+                    </tr>,
+                    ...(cerrados[tipo] ? [] : grupos.flatMap(({ g, items }) => {
+                      const llave = `${tipo}|${g}`;
+                      return [
+                        <tr key={llave} className="cursor-pointer" onClick={() => setAbiertos({ ...abiertos, [llave]: !abiertos[llave] })}>
+                          <td className="pl-7 font-semibold">{abiertos[llave] ? '▾' : '▸'} {g}</td><td></td><td className="ui-cell-num">{items.length}</td><td className="ui-cell-num">{cifra(suma(items))}</td>
+                        </tr>,
+                        ...(abiertos[llave] ? items.map((m, i) => (
+                          <tr key={`${llave}-${i}`}>
+                            <td className="pl-11">{m.fecha}{m.revisar && <span className="ml-1"><StatusBadge tone="bad">REVISAR</StatusBadge></span>}{m.detalle && <span className="block text-xs text-text-muted">{m.detalle}</span>}</td>
+                            <td className="ui-cell-muted">{m.fuente}</td><td></td><td className={`ui-cell-num ${m.valor < 0 ? 'text-brand-alert' : ''}`}>{cifra(m.valor)}</td>
+                          </tr>
+                        )) : [])
+                      ];
+                    }))
+                  ];
+                })}
+                <tr className="bg-background-light"><td className="ui-cell-strong">TOTAL RETIRADO</td><td></td><td className="ui-cell-num ui-cell-strong">{movs.length}</td><td className="ui-cell-num ui-cell-strong">{cifra(suma(movs))}</td></tr>
+              </tbody>
+            </table>
+          </div>
+          {revisar.length > 0 && <p className="mt-3 rounded-lg border border-brand-alert bg-brand-alert/10 p-3 text-sm font-semibold">{revisar.length} movimiento(s) marcados <b>revisar</b>: valor negativo o FC con una imputación distinta de <i>dividendo</i> tocando la cuenta 1345.</p>}
+          <p className="mt-3 text-xs text-text-muted">Movimientos netos de la cuenta <b>1345 Dividendos anticipados</b> — los documentos editados se netean, así que un mismo retiro aparece UNA vez por su valor final. Hacé clic en un grupo para ver el detalle.<br />
+            <b>Depósito en cuenta personal:</b> un recaudo cayó en una cuenta del dueño y la regla de dividendo lo dispuso automáticamente — no hay beneficiario porque el dinero ya quedó en su bolsillo. <b>Giro a tercero contra dividendo:</b> la empresa pagó una obligación personal del dueño. Los retiros <b>no son gasto</b>: no afectan el resultado del ejercicio.</p>
+        </>
+      )}
+    </>
   );
 };
 
+// Balance de prueba a la fecha de corte del año elegido.
 const Balance = () => {
+  const [anio, setAnio] = useState(hoyColombia().slice(0, 4));
   const [datos, setDatos] = useState(null);
-  useEffect(() => { api('informes/balance').then(setDatos); }, []);
+  useEffect(() => { api(`informes/balance?anio=${anio}`).then(setDatos); }, [anio]);
   if (!datos) return <p className="ui-table-empty">Calculando…</p>;
   const cuadra = Math.abs(datos.diferencia) < 0.01;
+  const anios = (datos.anios || []).map((a) => [String(a), String(a)]);
   return (
     <>
-      <div className={`ui-card mb-4 flex items-center gap-3 p-4 ${cuadra ? '' : 'border-brand-alert'}`}>
-        <span className={`material-symbols-outlined ${cuadra ? 'text-primary' : 'text-brand-alert'}`}>{cuadra ? 'verified' : 'error'}</span>
-        <p className="font-semibold text-text-dark">Diferencia global: {dinero(datos.diferencia)}{cuadra ? '' : '. Hay un asiento descuadrado: revisa Salud contable.'}</p>
+      <div className="mb-4 flex flex-wrap items-end gap-3 print:hidden">
+        <Filtro titulo="Año" valor={anio} onChange={setAnio} opciones={anios.some(([a]) => a === anio) ? anios : [[anio, anio], ...anios]} />
+        <Imprimir />
       </div>
+      <p className={`mb-4 rounded-lg border p-3 text-sm font-semibold ${cuadra ? 'border-primary bg-background-light text-text-dark' : 'border-brand-alert bg-brand-alert/10 text-brand-alert'}`} data-testid="tes-balance-banner">
+        {cuadra ? '✓ La contabilidad CUADRA' : `✗ DESCUADRE de ${cifra(datos.diferencia)} — hay al menos un asiento corrupto`}{'  ·  '}Débitos {cifra(datos.debitos)}{'  =  '}Créditos {cifra(datos.creditos)}
+      </p>
       <div className="ui-table-wrap">
         <table className="ui-table ui-table-dense">
-          <thead><tr><th>Código</th><th>Cuenta</th><th className="ui-cell-num">Débitos</th><th className="ui-cell-num">Créditos</th><th className="ui-cell-num">Saldo</th></tr></thead>
+          <thead><tr><th>Cuenta</th><th className="ui-cell-num">Débitos</th><th className="ui-cell-num">Créditos</th><th className="ui-cell-num">Saldo</th></tr></thead>
           <tbody>
-            {datos.filas.map((f) => <tr key={f.codigo}><td className="ui-cell-strong">{f.codigo}</td><td>{f.nombre}</td><td className="ui-cell-num">{dinero(f.debito)}</td><td className="ui-cell-num">{dinero(f.credito)}</td><td className="ui-cell-num ui-cell-strong">{dinero(f.saldo)}</td></tr>)}
-            <tr><td colSpan="2" className="ui-cell-strong">Sumas</td><td className="ui-cell-num ui-cell-strong">{dinero(datos.debitos)}</td><td className="ui-cell-num ui-cell-strong">{dinero(datos.creditos)}</td><td></td></tr>
+            {datos.filas.map((f) => <tr key={f.codigo}><td>{f.codigo} · {f.nombre}</td><td className="ui-cell-num">{cifra(f.debito)}</td><td className="ui-cell-num">{cifra(f.credito)}</td><td className={`ui-cell-num ${f.saldo < -0.5 ? 'text-brand-alert' : ''}`}>{cifra(f.saldo)}</td></tr>)}
+            <tr className="bg-background-light"><td className="ui-cell-strong">Totales</td><td className="ui-cell-num ui-cell-strong">{cifra(datos.debitos)}</td><td className="ui-cell-num ui-cell-strong">{cifra(datos.creditos)}</td><td className="ui-cell-num ui-cell-strong">{cifra(datos.diferencia)}</td></tr>
           </tbody>
         </table>
       </div>
+      <p className="mt-3 text-xs text-text-muted">Saldos acumulados al {datos.corte}. Excluye documentos anulados.</p>
     </>
   );
 };

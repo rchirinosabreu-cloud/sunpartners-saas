@@ -102,42 +102,61 @@ const estadoResultados = async ({ vista = 'trimestral', anio, periodos: propios 
   };
 };
 
-const balancePrueba = async () => {
+const balancePrueba = async (anio) => {
+  const hoy = new Date(Date.now() - 5 * 3600000);
+  const year = Number(anio) || hoy.getUTCFullYear();
+  const corte = year === hoy.getUTCFullYear() ? hoy.toISOString().slice(0, 10) : `${year}-12-31`;
   const [cuentas, sumas] = await Promise.all([
-    prisma.cuentaContable.findMany({ orderBy: { codigo: 'asc' } }),
-    prisma.lineaAsiento.groupBy({ by: ['cuenta'], where: { documento: { anulado: false } }, _sum: { debito: true, credito: true } })
+    prisma.cuentaContable.findMany({ select: { codigo: true, nombre: true, naturaleza: true } }),
+    prisma.lineaAsiento.groupBy({ by: ['cuenta'], where: { documento: { anulado: false }, fecha: { lte: new Date(`${corte}T00:00:00Z`) } }, _sum: { debito: true, credito: true } })
   ]);
-  const porCuenta = new Map(sumas.map((s) => [s.cuenta, s._sum]));
-  const filas = cuentas.filter((c) => porCuenta.has(c.codigo)).map((c) => {
-    const debito = redondear(porCuenta.get(c.codigo).debito || 0);
-    const credito = redondear(porCuenta.get(c.codigo).credito || 0);
-    return { codigo: c.codigo, nombre: c.nombre, naturaleza: c.naturaleza, debito, credito, saldo: redondear(c.naturaleza === 'CREDITO' ? credito - debito : debito - credito) };
+  const catalogo = new Map(cuentas.map((c) => [c.codigo, c]));
+  const filas = sumas.sort((x, y) => (x.cuenta < y.cuenta ? -1 : 1)).map((s) => {
+    const c = catalogo.get(s.cuenta);
+    const debito = redondear(s._sum.debito || 0);
+    const credito = redondear(s._sum.credito || 0);
+    return { codigo: s.cuenta, nombre: c ? c.nombre : '(FUERA DEL PUC)', naturaleza: c?.naturaleza || 'DEBITO', debito, credito, saldo: redondear(c?.naturaleza === 'CREDITO' ? credito - debito : debito - credito) };
   });
   const debitos = redondear(filas.reduce((s, f) => s + f.debito, 0));
   const creditos = redondear(filas.reduce((s, f) => s + f.credito, 0));
-  return { filas, debitos, creditos, diferencia: redondear(debitos - creditos) };
+  return { anio: year, anios: await aniosDisponibles(), corte, filas, debitos, creditos, diferencia: redondear(debitos - creditos) };
 };
 
-// Todo lo que salió a título personal: lo que cayó en cuentas personales y lo que se giró a terceros.
+// Retiros del dueño como los arma Qoda: el neto de la cuenta 1345 de cada documento, por fecha.
+// Si el documento acredita una cuenta personal es un depósito allá; si no, un giro a un tercero.
 const retiros = async () => {
-  const lineas = await lineasVigentes({ cuenta: '1345' });
-  const terceros = await prisma.client.findMany({ where: { id: { in: [...new Set(lineas.map((l) => l.terceroId).filter(Boolean))] } }, select: { id: true, razon_social: true } });
-  const nombre = new Map(terceros.map((t) => [t.id, t.razon_social]));
-  const grupos = new Map();
-  for (const l of lineas) {
-    const personal = /^Dividendo anticipado \(/.test(l.descripcion || '');
-    const tipo = personal ? 'Depósito en cuenta personal' : 'Giro a tercero contra dividendo';
-    const beneficiario = personal ? (l.descripcion.match(/\((.+)\)/)?.[1] || 'Cuenta personal') : (nombre.get(l.terceroId) || 'Sin beneficiario');
-    const llave = `${tipo}|${beneficiario}`;
-    const g = grupos.get(llave) || { tipo, beneficiario, total: 0, movimientos: [] };
-    const valor = redondear(l.debito - l.credito);
-    g.total = redondear(g.total + valor);
-    g.movimientos.push({ fecha: l.fecha, documento: { id: l.documento.id, tipo: l.documento.tipo, numero: l.documento.numero }, detalle: l.documento.detalle, valor, revisar: valor < 0 || (l.documento.tipo === 'FC' && l.documento.tipoImputacion !== 'dividendo') });
-    grupos.set(llave, g);
+  const [docs, personales] = await Promise.all([
+    prisma.documentoContable.findMany({
+      where: { anulado: false, lineas: { some: { cuenta: '1345' } } },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true, tipo: true, numeroExterno: true, detalle: true, tipoImputacion: true, tercero: { select: { razon_social: true } }, lineas: { orderBy: { orden: 'asc' }, select: { cuenta: true, debito: true, credito: true, fecha: true } } }
+    }),
+    prisma.cuentaContable.findMany({ where: { personal: true }, select: { codigo: true, nombre: true } })
+  ]);
+  const nombrePersonal = new Map(personales.map((c) => [c.codigo, c.nombre]));
+  const movimientos = [];
+  for (const d of docs) {
+    let personal = '';
+    const neto = new Map();
+    for (const l of d.lineas) {
+      if (nombrePersonal.has(l.cuenta) && l.credito > 0.01) personal = l.cuenta;
+      if (l.cuenta !== '1345') continue;
+      const f = l.fecha.toISOString().slice(0, 10);
+      neto.set(f, (neto.get(f) || 0) + l.debito - l.credito);
+    }
+    for (const [fecha, bruto] of neto) {
+      const valor = redondear(bruto);
+      if (Math.abs(valor) < 0.01) continue;
+      movimientos.push({
+        documentoId: d.id, fecha, tipo: personal ? 'Depósito en cuenta personal' : 'Giro a tercero contra dividendo',
+        beneficiario: personal ? '' : (d.tercero?.razon_social || '—'),
+        fuente: personal ? nombrePersonal.get(personal) : `${d.tipo}${d.numeroExterno ? ` ${d.numeroExterno}` : ''}`,
+        detalle: String(d.detalle || '').replace(/\s*\n\s*/g, ' / '),
+        revisar: valor < 0 || (d.tipo === 'FC' && Boolean(d.tipoImputacion) && d.tipoImputacion !== 'dividendo'), valor
+      });
+    }
   }
-  const lista = [...grupos.values()].sort((a, b) => b.total - a.total);
-  for (const g of lista) g.movimientos.sort((a, b) => b.fecha - a.fecha);
-  return { grupos: lista, total: redondear(lista.reduce((s, g) => s + g.total, 0)) };
+  return { anios: await aniosDisponibles(), movimientos, total: redondear(movimientos.reduce((s, m) => s + m.valor, 0)) };
 };
 
 // Auditoría de los asientos: busca cosas rotas, no interpreta cifras. Sin hallazgos es lo normal.
@@ -223,4 +242,4 @@ const cuentasEnNegativo = async () => {
   return { tramos };
 };
 
-module.exports = { cuentasEnNegativo, cxpSemana, estadoResultados, balancePrueba, retiros, salud, periodosDe };
+module.exports = { aniosDisponibles, cuentasEnNegativo, cxpSemana, estadoResultados, balancePrueba, retiros, salud, periodosDe };

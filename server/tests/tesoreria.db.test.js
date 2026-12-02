@@ -238,7 +238,12 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     const tercero = await prisma.client.create({ data: { razon_social: `Retiro ${stamp}` } });
     await como(adminCookie, 'post', '/api/tesoreria/documentos').send({ tipo: 'DIV', fecha: '2026-12-09', terceroId: tercero.id, total: 90, cuentaCaja: banco });
     const retiros = (await como(adminCookie, 'get', '/api/tesoreria/informes/retiros')).body;
-    expect(retiros.grupos.find((g) => g.beneficiario === `Retiro ${stamp}`)).toMatchObject({ tipo: 'Giro a tercero contra dividendo', total: 90 });
+    expect(retiros.movimientos.find((m) => m.beneficiario === `Retiro ${stamp}`)).toMatchObject({ tipo: 'Giro a tercero contra dividendo', fecha: '2026-12-09', valor: 90, revisar: false });
+    // El balance de un año cerrado corta al 31 de diciembre y no cuenta lo posterior.
+    expect(balance.corte).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    const viejo = (await como(adminCookie, 'get', '/api/tesoreria/informes/balance?anio=2021')).body;
+    expect(viejo).toMatchObject({ corte: '2021-12-31', filas: [], debitos: 0 });
+    expect((await como(adminCookie, 'get', '/api/tesoreria/informes/anios')).body).toContain(2026);
 
     // 2026-12-08 es martes: el costo del evento de ese día entra en la semana del lunes 7.
     const semana = (await como(adminCookie, 'get', '/api/tesoreria/informes/cxp-semana?lunes=2026-12-09')).body;
