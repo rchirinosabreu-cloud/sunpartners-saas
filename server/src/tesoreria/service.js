@@ -394,13 +394,16 @@ const eventos = async () => {
   // Eventos de meses ya vencidos que siguen abiertos: el cierre de mes exige revisarlos.
   const hoy = new Date(Date.now() - 5 * 3600000);
   const inicioMes = new Date(Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth(), 1));
-  const sinCerrar = filas.filter((f) => f.estado !== 'CERRADO' && (f.ingreso || f.costo) && f.fechaEvento && f.fechaEvento < inicioMes).length;
+  const pendientes = filas.filter((f) => !f.anulada && f.estado !== 'CERRADO' && (f.ingreso || f.costo) && f.fechaEvento && f.fechaEvento < inicioMes);
+  for (const f of pendientes) f.sinCerrar = true;
+  const sinCerrar = pendientes.length;
+  const sinCerrarMeses = new Set(pendientes.map((f) => new Date(f.fechaEvento.getTime() - 5 * 3600000).toISOString().slice(0, 7))).size;
   // Las tarjetas miran el negocio entero: el costo incluye lo que no se cargó a ningún evento, el resultado
   // operativo descuenta administración, mantenimiento y comisiones, y las garantías son todas las vigentes.
   const globales = await sumasPorCuenta({ cuenta: { in: ['6135', '5105', '5145', '5205', '2430'] }, NOT: { documento: { ordenRef: { not: null }, quotationId: null } } });
   const deudorGlobal = (c) => redondear((globales.get(c)?.debito || 0) - (globales.get(c)?.credito || 0));
   const ingreso = suma('ingreso'); const costo = deudorGlobal('6135');
-  return { filas, sinCerrar, totales: { eventos: filas.filter((f) => f.enTesoreria).length, porAbrir: filas.filter((f) => !f.enTesoreria && !f.anulada).length, anuladas: filas.filter((f) => f.anulada).length, ingreso, costo, resultado: redondear(ingreso - costo - deudorGlobal('5105') - deudorGlobal('5145') - deudorGlobal('5205')), garantias: redondear(-deudorGlobal('2430')) } };
+  return { filas, sinCerrar, sinCerrarMeses, totales: { eventos: filas.filter((f) => f.enTesoreria).length, porAbrir: filas.filter((f) => !f.enTesoreria && !f.anulada).length, anuladas: filas.filter((f) => f.anulada).length, ingreso, costo, resultado: redondear(ingreso - costo - deudorGlobal('5105') - deudorGlobal('5145') - deudorGlobal('5205')), garantias: redondear(-deudorGlobal('2430')) } };
 };
 
 // Varios pagos a un mismo proveedor de una sola vez: un comprobante de egreso por cada evento.

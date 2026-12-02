@@ -327,9 +327,10 @@ const Eventos = ({ datos, busqueda, onDocumento, onCierre, onDetalle, onNueva, o
   const [mes, setMes] = useState('');
   const [pagina, setPagina] = useState(1);
   const [porAbrir, setPorAbrir] = useState(false);
+  const [soloSinCerrar, setSoloSinCerrar] = useState(false);
   if (!datos) return <p className="ui-table-empty">Cargando…</p>;
   // Un evento entra a tesorería con su primer documento; los aprobados que aún no tienen ninguno se ven aparte.
-  const filas = datos.filas.filter((f) => (estado === 'ANULADA' ? f.anulada : !f.anulada && (porAbrir ? !f.enTesoreria : f.enTesoreria)) && (!anio || diaLocal(f.fechaEvento).slice(0, 4) === anio) && (!mes || diaLocal(f.fechaEvento).slice(5, 7) === mes) && (!estado || estado === 'ANULADA' || f.estado === estado) && (!busqueda || matchesSearch(`${f.consecutivo} ${f.evento} ${f.cliente} ${f.vendedor}`, busqueda)));
+  const filas = datos.filas.filter((f) => (soloSinCerrar ? f.sinCerrar : estado === 'ANULADA' ? f.anulada : !f.anulada && (porAbrir ? !f.enTesoreria : f.enTesoreria)) && (!anio || diaLocal(f.fechaEvento).slice(0, 4) === anio) && (!mes || diaLocal(f.fechaEvento).slice(5, 7) === mes) && (!estado || estado === 'ANULADA' || f.estado === estado) && (!busqueda || matchesSearch(`${f.consecutivo} ${f.evento} ${f.cliente} ${f.vendedor}`, busqueda)));
   const anios = [...new Set(datos.filas.map((f) => diaLocal(f.fechaEvento).slice(0, 4)).filter(Boolean))].sort().reverse();
   const paginas = Math.max(1, Math.ceil(filas.length / POR_PAGINA));
   const actual = Math.min(pagina, paginas);
@@ -341,8 +342,9 @@ const Eventos = ({ datos, busqueda, onDocumento, onCierre, onDetalle, onNueva, o
           <span className="text-xl font-semibold text-brand-alert tabular-nums">{datos.sinCerrar}</span>
           <div>
             <p className="text-sm font-semibold text-text-dark">eventos sin cerrar de meses anteriores</p>
-            <p className="text-xs text-text-muted">El cierre de mes exige revisarlos. Fíltralos por estado para verlos.</p>
+            <p className="text-xs text-text-muted">En {datos.sinCerrarMeses} mes(es). El cierre de mes exige revisarlos.</p>
           </div>
+          <button type="button" className="ml-auto text-sm font-semibold text-text-dark underline" data-testid="tes-sin-cerrar" onClick={() => { setSoloSinCerrar(!soloSinCerrar); setEstado(''); setAnio(''); setMes(''); setPagina(1); }}>{soloSinCerrar ? 'Ver todos los eventos' : 'Ver listado'}</button>
         </div>
       )}
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
