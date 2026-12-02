@@ -37,6 +37,7 @@ router.post('/importar-qoda', authMiddleware, puede, ruta((req) => {
   return importarQoda(req.body, req.userId);
 }));
 router.post('/documentos', authMiddleware, puede, ruta((req) => tesoreria.crearDocumento(req.body || {}, req.userId)));
+router.post('/documentos/:id/fecha', authMiddleware, puede, ruta((req) => tesoreria.cambiarFechaDocumento(req.params.id, req.body?.fecha)));
 router.post('/documentos/:id/anular', authMiddleware, puede, ruta((req) => tesoreria.anularDocumento(req.params.id, req.body?.motivo)));
 router.post('/documentos/:id/reactivar', authMiddleware, puede, ruta((req) => tesoreria.reactivarDocumento(req.params.id)));
 router.post('/pagos-lote', authMiddleware, puede, ruta((req) => tesoreria.pagoEnLote(req.body || {}, req.userId)));
@@ -48,6 +49,7 @@ router.get('/informes/balance', authMiddleware, puede, ruta(() => informes.balan
 router.get('/informes/retiros', authMiddleware, puede, ruta(() => informes.retiros()));
 router.get('/informes/cxp-semana', authMiddleware, puede, ruta((req) => informes.cxpSemana(req.query.lunes)));
 router.get('/informes/salud', authMiddleware, puede, ruta(() => informes.salud()));
+router.get('/eventos/sin-cerrar', authMiddleware, puede, ruta(() => tesoreria.ordenesSinCerrar()));
 router.get('/eventos/:id', authMiddleware, puede, ruta((req) => evento.detalleEvento(req.params.id)));
 router.put('/eventos/:id', authMiddleware, puede, ruta((req) => evento.actualizarEvento(req.params.id, req.body || {})));
 router.post('/eventos', authMiddleware, puede, ruta((req) => evento.crearOrden(req.body || {})));

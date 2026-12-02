@@ -183,6 +183,35 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     expect(depositos.find((d) => d.terceroId === tercero.id)).toMatchObject({ garantias: 500, custodia: 0, total: 500 });
   });
 
+  it('editar la fecha de un documento la cambia también en sus asientos, y no toca nada más', async () => {
+    const doc = (await como(adminCookie, 'post', '/api/tesoreria/documentos').send({ tipo: 'FC', fecha: '2026-04-10', terceroId: cliente.id, subtotal: 700, iva: 0, tipoImputacion: 'proyecto' })).body;
+    const cambio = await como(adminCookie, 'post', `/api/tesoreria/documentos/${doc.id}/fecha`).send({ fecha: '2026-04-22' });
+    expect(cambio.status).toBe(201);
+    const guardado = await prisma.documentoContable.findUnique({ where: { id: doc.id }, include: { lineas: true } });
+    expect(guardado.fecha.toISOString().slice(0, 10)).toBe('2026-04-22');
+    expect(guardado.lineas).toHaveLength(doc.lineas.length);
+    expect(guardado.lineas.every((l) => l.fecha.toISOString().slice(0, 10) === '2026-04-22')).toBe(true);
+    expect(guardado).toMatchObject({ numero: doc.numero, total: 700 });
+    expect((await como(adminCookie, 'post', `/api/tesoreria/documentos/${doc.id}/fecha`).send({ fecha: 'mañana' })).status).toBe(400);
+    await como(adminCookie, 'post', `/api/tesoreria/documentos/${doc.id}/anular`).send({ motivo: 'Prueba' });
+    expect((await como(adminCookie, 'post', `/api/tesoreria/documentos/${doc.id}/fecha`).send({ fecha: '2026-04-23' })).status).toBe(400);
+  });
+
+  it('lista las órdenes de meses vencidos que siguen abiertas, con lo que le falta a cada una', async () => {
+    const tercero = await prisma.client.create({ data: { razon_social: `Abierta ${stamp}` } });
+    const dia = new Date('2026-01-10T15:00:00.000Z');
+    const cotizacion = await prisma.quotation.create({ data: {
+      nombre_evento: `Abierta ${stamp}`, clientId: tercero.id, consecutivo: 800000 + Math.floor(Math.random() * 90000), vlrNeto: 1000, vlrTotal: 1000, estado: 'APROBADA', ubicacion: 'Cartagena',
+      montaje_inicio: dia, montaje_fin: dia, evento_inicio: dia, evento_fin: dia, desmontaje_inicio: dia, desmontaje_fin: dia
+    } });
+    await como(adminCookie, 'post', '/api/tesoreria/documentos').send({ tipo: 'FV', terceroId: tercero.id, quotationId: cotizacion.id, fecha: '2026-01-10', subtotal: 1000, total: 1000, tipoCobro: 'R' });
+    const { body, status } = await como(adminCookie, 'get', '/api/tesoreria/eventos/sin-cerrar');
+    expect(status).toBe(200);
+    expect(body.find((o) => o.id === cotizacion.id)).toMatchObject({ evento: `Abierta ${stamp}`, cliente: `Abierta ${stamp}`, falta: ['Costos del evento', 'Cartera del cliente'], bloqueado: false });
+    // Van de la más vieja a la más nueva.
+    expect(body.map((o) => new Date(o.fechaEvento).getTime())).toEqual(body.map((o) => new Date(o.fechaEvento).getTime()).sort((a, b) => a - b));
+  });
+
   it('los informes salen de los asientos: resultados por periodo, balance cuadrado, retiros y salud', async () => {
     const resultados = (await como(adminCookie, 'get', '/api/tesoreria/informes/resultados?vista=mensual&anio=2026')).body;
     expect(resultados.periodos).toHaveLength(12);

@@ -98,22 +98,22 @@ const Terceros = ({ terceros, busqueda, onExtracto, onChanged }) => {
         <Tarjeta titulo="Activos" valor={terceros.filter((t) => t.activoTesoreria !== false).length} />
       </div>
       <div className="mb-4 flex flex-wrap items-end gap-3">
-        <div><label className="ui-field-label">Papel</label>
+        <div><label className="ui-field-label">Rol</label>
           <select className="ui-input min-w-40" value={rol} onChange={(e) => setRol(e.target.value)}>
-            <option value="">Todos</option>
+            <option value="">Todos los roles</option>
             {PAPELES.map(([clave, etiqueta]) => <option key={clave} value={clave}>{etiqueta}</option>)}
           </select></div>
         <div><label className="ui-field-label">Estado</label>
           <select className="ui-input min-w-40" value={estado} onChange={(e) => setEstado(e.target.value)}>
-            <option value="">Todos</option>
+            <option value="">Activos e inactivos</option>
             <option value="activos">Activos</option>
             <option value="inactivos">Inactivos</option>
           </select></div>
-        <button type="button" className="ui-btn ui-btn-primary ml-auto" data-testid="tes-tercero-nuevo" onClick={() => setFicha('nuevo')}><span className="material-symbols-outlined text-[18px]">add</span>Nuevo tercero</button>
+        <button type="button" className="ui-btn ui-btn-primary ml-auto" data-testid="tes-tercero-nuevo" onClick={() => setFicha('nuevo')}><span className="material-symbols-outlined text-[18px]">add</span>Nuevo Tercero</button>
       </div>
       <div className="ui-table-wrap">
         <table className="ui-table">
-          <thead><tr><Columna {...col} campo="nit_id">NIT / CC</Columna><Columna {...col} campo="razon_social">Razón social</Columna><th>Papeles</th><Columna {...col} campo="comisionPct" num>Comisión</Columna><th>Contacto</th><Columna {...col} campo="activo">Estado</Columna><Columna {...col} campo="porCobrar" num>Nos debe</Columna><Columna {...col} campo="porPagar" num>Le debemos</Columna><th></th></tr></thead>
+          <thead><tr><Columna {...col} campo="nit_id">NIT / CC</Columna><Columna {...col} campo="razon_social">Razón Social</Columna><th>Roles</th><Columna {...col} campo="comisionPct" num>Comisión</Columna><th>Contacto</th><Columna {...col} campo="activo">Estado</Columna><Columna {...col} campo="porCobrar" num>Nos debe</Columna><Columna {...col} campo="porPagar" num>Le debemos</Columna><th></th></tr></thead>
           <tbody>
             {filas.length === 0 && <tr><td colSpan="9" className="ui-table-empty">No hay terceros con ese filtro.</td></tr>}
             {filas.slice(0, 300).map((t) => (

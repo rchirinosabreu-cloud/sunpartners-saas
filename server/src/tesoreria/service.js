@@ -215,6 +215,19 @@ const editarDocumento = async (id, input) => {
   });
 };
 
+// "Editar fecha" de Qoda: cambia la fecha del documento y la de todos sus asientos, sin rehacer nada más.
+const cambiarFechaDocumento = async (id, fecha) => {
+  if (!FECHA.test(String(fecha || ''))) throw new TesoreriaError('La fecha debe tener el formato AAAA-MM-DD.');
+  const documento = await prisma.documentoContable.findUnique({ where: { id } });
+  if (!documento) throw new TesoreriaError('El documento no existe.', 404);
+  if (documento.anulado) throw new TesoreriaError('No se puede editar un documento anulado.');
+  const [actualizado] = await prisma.$transaction([
+    prisma.documentoContable.update({ where: { id }, data: { fecha: aFecha(fecha) } }),
+    prisma.lineaAsiento.updateMany({ where: { documentoId: id }, data: { fecha: aFecha(fecha) } })
+  ]);
+  return actualizado;
+};
+
 const anularDocumento = async (id, motivo) => {
   const razon = texto(motivo, 300);
   if (!razon) throw new TesoreriaError('Escribe el motivo de la anulación.');
@@ -437,12 +450,25 @@ const chequeoCierre = async (id) => {
     evento: { id: q.id, consecutivo: q.consecutivo, nombre: q.nombre_evento, tipoCobro, cerrado: q.tesoreriaCerrada, numeroFactura: q.numeroFactura },
     puntos: [
       { clave: 'factura', nombre: 'Factura de venta', clase: 'bloqueante', ok: cuantos('FV') > 0, mensaje: cuantos('FV') > 0 ? 'La venta está registrada.' : 'Sin factura de venta la venta no existe en el sistema.' },
-      { clave: 'numero', nombre: 'Número de factura', clase: 'bloqueante', ok: tipoCobro === 'R' || Boolean(q.numeroFactura), aplica: tipoCobro === 'F', mensaje: tipoCobro === 'R' ? 'Cobro por remisión: no se pide número.' : 'Con cobro por factura hay que escribir el número.' },
+      { clave: 'numero', nombre: 'Número de factura (cobro F)', clase: 'bloqueante', ok: tipoCobro === 'R' || Boolean(q.numeroFactura), aplica: tipoCobro === 'F', mensaje: tipoCobro === 'R' ? 'Cobro por remisión: no se pide número.' : 'Con cobro por factura hay que escribir el número.' },
       { clave: 'costos', nombre: 'Costos del evento', clase: 'declarable', ok: cuantos('FC') > 0, mensaje: cuantos('FC') > 0 ? `${cuantos('FC')} costos registrados.` : 'Confirmo que este evento no generó costos.' },
       { clave: 'cartera', nombre: 'Cartera del cliente', clase: 'declarable', ok: cartera <= 0.005, valor: cartera, mensaje: cartera <= 0.005 ? 'El cliente no debe nada de este evento.' : 'Confirmo que queda cartera pendiente de cobro.' },
       { clave: 'deuda', nombre: 'Deuda con proveedores', clase: 'declarable', ok: deuda <= 0.005, valor: deuda, mensaje: deuda <= 0.005 ? 'No se le debe a ningún proveedor de este evento.' : 'Confirmo que queda deuda pendiente de pago.' }
     ]
   };
+};
+
+// "Ver listado" de Qoda: las órdenes de meses vencidos que siguen abiertas y qué le falta a cada una.
+const ordenesSinCerrar = async () => {
+  const { filas } = await eventos();
+  const pendientes = filas.filter((f) => f.sinCerrar).sort((x, y) => new Date(x.fechaEvento) - new Date(y.fechaEvento) || x.consecutivo - y.consecutivo);
+  const salida = [];
+  for (const f of pendientes) {
+    const { puntos } = await chequeoCierre(f.id);
+    const faltan = puntos.filter((p) => !p.ok && p.aplica !== false);
+    salida.push({ id: f.id, consecutivo: f.consecutivo, evento: f.evento, cliente: f.cliente, fechaEvento: f.fechaEvento, falta: faltan.map((p) => p.nombre), bloqueado: faltan.some((p) => p.clase === 'bloqueante') });
+  }
+  return salida;
 };
 
 const cerrarOrden = async (id, input = {}) => {
@@ -599,11 +625,13 @@ module.exports = {
   verDocumento,
   crearDocumento,
   anularDocumento,
+  cambiarFechaDocumento,
   reactivarDocumento,
   editarDocumento,
   extractoTercero,
   pagoEnLote,
   chequeoCierre,
+  ordenesSinCerrar,
   cerrarOrden,
   reabrirOrden,
   depositos,
