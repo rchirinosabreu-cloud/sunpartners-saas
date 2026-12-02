@@ -2,6 +2,7 @@
 // no se guardan ni se corrigen; si algo se ve raro, se corrige el documento que lo produjo.
 const prisma = require('../db');
 const { redondear } = require('./asientos');
+const { fechaEventoDe, eventoEntre } = require('./eventoFecha');
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const clave = (fecha) => fecha.getUTCFullYear() * 12 + fecha.getUTCMonth();
@@ -20,7 +21,7 @@ const lineasVigentes = (where = {}) => prisma.lineaAsiento.findMany({
   where: { documento: { anulado: false }, ...where },
   select: {
     cuenta: true, debito: true, credito: true, fecha: true, terceroId: true, descripcion: true, quotationId: true,
-    documento: { select: { id: true, tipo: true, numero: true, iva: true, detalle: true, tipoImputacion: true, ordenRef: true, quotation: { select: { evento_inicio: true, vlrNeto: true, vlrTotal: true } } } }
+    documento: { select: { id: true, tipo: true, numero: true, iva: true, detalle: true, tipoImputacion: true, ordenRef: true, quotation: { select: { evento_inicio: true, tesoreriaFecha: true, vlrNeto: true, vlrTotal: true } } } }
   }
 });
 
@@ -35,9 +36,9 @@ const estadoResultados = async ({ vista = 'trimestral', anio, periodos: propios 
   for (const l of lineas) {
     // Venta o costo de una orden anulada: el documento sigue vivo pero no es resultado de ningún evento.
     if ((l.cuenta === '4135' || l.cuenta === '6135') && l.documento.ordenRef && !l.documento.quotation) continue;
-    const deEvento = (l.cuenta === '4135' || l.cuenta === '6135') && l.documento.quotation?.evento_inicio;
+    const deEvento = (l.cuenta === '4135' || l.cuenta === '6135') && fechaEventoDe(l.documento.quotation);
     // La fecha del evento se lee en hora de Colombia (UTC-5).
-    const fecha = deEvento ? new Date(l.documento.quotation.evento_inicio.getTime() - 5 * 3600000) : l.fecha;
+    const fecha = deEvento ? new Date(deEvento.getTime() - 5 * 3600000) : l.fecha;
     // Los periodos pueden solaparse (el mes y su año fiscal): la línea suma en todos los que la contienen.
     const deudor = l.debito - l.credito;
     for (let i = 0; i < periodos.length; i += 1) {
@@ -166,7 +167,7 @@ const cxpSemana = async (lunesTexto) => {
   const lineas = await prisma.lineaAsiento.findMany({
     where: { cuenta: '2335', terceroId: { not: null }, documento: { anulado: false } },
     orderBy: [{ fecha: 'asc' }, { id: 'asc' }],
-    select: { terceroId: true, debito: true, credito: true, fecha: true, documento: { select: { id: true, tipo: true, numero: true, detalle: true, tipoImputacion: true, quotation: { select: { id: true, consecutivo: true, nombre_evento: true, evento_inicio: true, tesoreriaCerrada: true } } } } }
+    select: { terceroId: true, debito: true, credito: true, fecha: true, documento: { select: { id: true, tipo: true, numero: true, detalle: true, tipoImputacion: true, quotation: { select: { id: true, consecutivo: true, nombre_evento: true, evento_inicio: true, tesoreriaFecha: true, tesoreriaCerrada: true } } } } }
   });
   const porTercero = new Map();
   for (const l of lineas) {
@@ -185,7 +186,7 @@ const cxpSemana = async (lunesTexto) => {
       const pagado = Math.min(porAplicar, c.valor);
       porAplicar -= pagado;
       const q = c.documento.quotation;
-      const fechaOperacion = q?.evento_inicio ? new Date(q.evento_inicio.getTime() - 5 * 3600000) : c.fecha;
+      const fechaOperacion = fechaEventoDe(q) ? new Date(fechaEventoDe(q).getTime() - 5 * 3600000) : c.fecha;
       const deLaSemana = enSemana(fechaOperacion) && (q || c.documento.tipoImputacion === 'mantenimiento');
       if (!deLaSemana) { if (fechaOperacion < lunes) arrastre += c.valor - pagado; continue; }
       cargos.push({ documentoId: c.documento.id, documento: `${c.documento.tipo}-${String(c.documento.numero).padStart(4, '0')}`, fecha: c.fecha, ss: q ? String(q.consecutivo) : SIGLAS[c.documento.tipoImputacion] || 'GA', evento: q?.nombre_evento || null, detalle: c.documento.detalle, causado: redondear(c.valor), pagado: redondear(pagado), saldo: redondear(c.valor - pagado) });

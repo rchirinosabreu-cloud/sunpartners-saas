@@ -415,7 +415,7 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     expect(primera.status).toBe(201);
     expect(primera.body).toMatchObject({ terceros: 3, tercerosNuevos: 3, ordenes: 1, ordenesEnlazadas: 0, ordenesHistoricas: 1, documentos: 4, anulados: 1, lineas: 9, movimientosBanco: 2, conciliaciones: 1, comprobacion: { coincide: true, debitosCargados: 2840 } });
     expect(primera.body.avisos.join(' ')).toMatch(/orden .* está anulada/);
-    expect(primera.body.avisos.join(' ')).toMatch(/quedó sin NIT/);
+    expect(primera.body.avisos.join(' ')).toMatch(/lo tenía una ficha borrada/);
 
     const evento = await prisma.quotation.findUnique({ where: { consecutivo: ss }, include: { client: true } });
     expect(evento).toMatchObject({ nombre_evento: 'EVENTO HISTORICO', tesoreriaCerrada: true, numeroFactura: '1516', vlrNeto: 1000, vlrTotal: 1190 });
@@ -443,5 +443,23 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     expect(await prisma.client.count({ where: { razon_social: `CLIENTE QODA ${stamp}` } })).toBe(1);
     const visto = await como(adminCookie, 'get', `/api/tesoreria/documentos/${(await prisma.documentoContable.findFirst({ where: { numeroExterno: '1516' } })).id}`);
     expect(visto.body.lineas).toHaveLength(3);
+    expect((await prisma.client.findFirst({ where: { razon_social: `TERCERO CON NIT DE BORRADO ${stamp}` } })).nit_id).toBe(nitBorrado);
+
+    // Qoda manda: una cotización aprobada sin número, del mismo cliente y día, es esa orden; y el mes y el cobro son los de Qoda.
+    const dia = new Date('2026-05-21T15:00:00.000Z');
+    const suelta = await prisma.quotation.create({ data: { nombre_evento: 'Cotización sin número', tipo_evento: 'Feria', montaje_inicio: dia, montaje_fin: dia, evento_inicio: dia, evento_fin: dia, desmontaje_inicio: dia, desmontaje_fin: dia, ubicacion: 'x', estado: 'APROBADA', vlrNeto: 1000, vlrTotal: 1000, clientId: evento.client.id } });
+    const sinMovimiento = await prisma.quotation.create({ data: { nombre_evento: 'Aprobada que no está en Qoda', tipo_evento: 'Feria', montaje_inicio: dia, montaje_fin: dia, evento_inicio: new Date('2026-07-21T15:00:00.000Z'), evento_fin: dia, desmontaje_inicio: dia, desmontaje_fin: dia, ubicacion: 'x', estado: 'APROBADA', vlrNeto: 1, vlrTotal: 1, clientId: evento.client.id } });
+    const tercera = await como(adminCookie, 'post', url).send(archivo);
+    expect(tercera.body).toMatchObject({ ordenesEnlazadas: 1, ordenesHistoricas: 0, documentos: 4 });
+    expect(tercera.body.avisos.join(' ')).toMatch(/quedó unida a la cotización "Cotización sin número"/);
+    expect(await prisma.quotation.findUnique({ where: { id: evento.id } })).toBeNull();
+    const unida = await prisma.quotation.findUnique({ where: { id: suelta.id } });
+    expect(unida).toMatchObject({ consecutivo: ss, tesoreriaTipoCobro: 'F', tesoreriaCerrada: true });
+    expect(unida.tesoreriaFecha.toISOString()).toBe('2026-05-20T05:00:00.000Z');
+    const lista = (await como(adminCookie, 'get', '/api/tesoreria/eventos')).body;
+    expect(lista.filas.find((x) => x.id === suelta.id)).toMatchObject({ enTesoreria: true, tipoCobro: 'F', ingreso: 1000 });
+    expect(lista.filas.find((x) => x.id === sinMovimiento.id)).toMatchObject({ enTesoreria: false });
+    expect(lista.totales.eventos).toBe(lista.filas.filter((x) => x.enTesoreria).length);
+    expect(lista.totales.porAbrir).toBeGreaterThanOrEqual(1);
   });
 });

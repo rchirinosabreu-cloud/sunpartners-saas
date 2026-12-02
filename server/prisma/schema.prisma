@@ -163,6 +163,9 @@ model Quotation {
   // Cierre de tesorería: declara que la venta, los costos y el dinero del evento quedaron revisados.
   tesoreriaCerrada     Boolean             @default(false)
   tesoreriaCerradaAt   DateTime?
+  // Fecha del evento y tipo de cobro (F o R) según tesorería, cuando difieren de la cotización.
+  tesoreriaFecha       DateTime?
+  tesoreriaTipoCobro   String?
   numeroFactura        String?
   consecutivo          Int?                @unique
   archivedAt           DateTime?

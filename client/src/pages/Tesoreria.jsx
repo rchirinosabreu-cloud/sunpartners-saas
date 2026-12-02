@@ -298,8 +298,10 @@ const CierreOrden = ({ eventoId, onClose, onChanged }) => {
 const Eventos = ({ datos, busqueda, onDocumento, onCierre }) => {
   const [estado, setEstado] = useState('');
   const [pagina, setPagina] = useState(1);
+  const [porAbrir, setPorAbrir] = useState(false);
   if (!datos) return <p className="ui-table-empty">Cargando…</p>;
-  const filas = datos.filas.filter((f) => (!estado || f.estado === estado) && (!busqueda || matchesSearch(`${f.consecutivo} ${f.evento} ${f.cliente}`, busqueda)));
+  // Un evento entra a tesorería con su primer documento; los aprobados que aún no tienen ninguno se ven aparte.
+  const filas = datos.filas.filter((f) => (porAbrir ? !f.enTesoreria : f.enTesoreria) && (!estado || f.estado === estado) && (!busqueda || matchesSearch(`${f.consecutivo} ${f.evento} ${f.cliente}`, busqueda)));
   const paginas = Math.max(1, Math.ceil(filas.length / POR_PAGINA));
   const actual = Math.min(pagina, paginas);
   const t = datos.totales;
@@ -328,6 +330,12 @@ const Eventos = ({ datos, busqueda, onDocumento, onCierre }) => {
           <option value="EN PRODUCCIÓN">En producción</option>
           <option value="CERRADO">Cerrado</option>
         </select></div>
+      {t.porAbrir > 0 && (
+        <label className="mb-4 flex items-center gap-2 text-sm text-text-muted">
+          <input type="checkbox" checked={porAbrir} onChange={(e) => { setPorAbrir(e.target.checked); setPagina(1); }} />
+          Ver los {t.porAbrir} aprobados que todavía no tienen documentos
+        </label>
+      )}
       <div className="ui-table-wrap">
         <table className="ui-table ui-table-dense">
           <thead><tr><th>N.º</th><th>Cliente</th><th>Evento</th><th>Estado</th><th>Fecha</th><th>Cobro</th><th className="ui-cell-num">Ingreso</th><th className="ui-cell-num">Costo</th><th className="ui-cell-num">Resultado</th><th className="ui-cell-num">Por cobrar</th><th className="ui-cell-num">Por pagar</th><th></th></tr></thead>

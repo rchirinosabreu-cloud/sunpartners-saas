@@ -3,6 +3,7 @@
 // primero lo más viejo y conciliación mirando el extracto solo hasta el corte.
 const prisma = require('../db');
 const { redondear } = require('./asientos');
+const { fechaEventoDe, eventoEntre } = require('./eventoFecha');
 const { TesoreriaError } = require('./errores');
 const { cartera } = require('./service');
 const { estadoResultados, cuentasEnNegativo, salud } = require('./informes');
@@ -41,7 +42,7 @@ const cierreMes = async (mesTexto) => {
     cuentasEnNegativo(),
     salud(),
     cajaMenor.analisis().catch(() => ({ configurada: false })),
-    prisma.quotation.findMany({ where: { tesoreriaCerrada: false, estado: { in: ESTADOS_VIVOS }, evento_inicio: { lt: new Date(corte.getTime() + 29 * 3600000) }, lineasAsiento: { some: { documento: { anulado: false } } } }, orderBy: { evento_inicio: 'asc' }, select: { id: true, consecutivo: true, nombre_evento: true, evento_inicio: true } }),
+    prisma.quotation.findMany({ where: { tesoreriaCerrada: false, estado: { in: ESTADOS_VIVOS }, ...eventoEntre({ lt: new Date(corte.getTime() + 29 * 3600000) }), lineasAsiento: { some: { documento: { anulado: false } } } }, orderBy: { evento_inicio: 'asc' }, select: { id: true, consecutivo: true, nombre_evento: true, evento_inicio: true, tesoreriaFecha: true } }),
     prisma.documentoContable.findMany({ where: { anulado: false, origen: null, fecha: { gte: inicio, lte: corte }, createdAt: { gt: new Date(corte.getTime() + 29 * 3600000) } }, orderBy: { createdAt: 'desc' }, take: 200, select: { id: true, tipo: true, numero: true, fecha: true, createdAt: true, total: true } }),
     prisma.movimientoBanco.findMany({ where: { cuenta: { in: bancos.map((b) => b.codigo) } }, orderBy: [{ fecha: 'asc' }, { createdAt: 'asc' }, { orden: 'asc' }], select: { cuenta: true, fecha: true, valor: true, saldo: true, conciliacionId: true } }),
     prisma.conciliacionDocumento.findMany({ select: { documentoId: true, cuenta: true } })
@@ -94,7 +95,7 @@ const cierreMes = async (mesTexto) => {
 
   // ── Eventos del mes ──
   const delMes = await prisma.lineaAsiento.findMany({
-    where: { documento: { anulado: false }, cuenta: { in: ['4135', '6135'] }, quotation: { evento_inicio: { gte: new Date(inicio.getTime() + 5 * 3600000), lt: new Date(corte.getTime() + 29 * 3600000) } } },
+    where: { documento: { anulado: false }, cuenta: { in: ['4135', '6135'] }, quotation: eventoEntre({ gte: new Date(inicio.getTime() + 5 * 3600000), lt: new Date(corte.getTime() + 29 * 3600000) }) },
     select: { cuenta: true, debito: true, credito: true, quotation: { select: { id: true, consecutivo: true, nombre_evento: true, tesoreriaCerrada: true, client: { select: { razon_social: true } } } } }
   });
   const eventos = new Map();
@@ -141,7 +142,7 @@ const cierreMes = async (mesTexto) => {
     conciliacion,
     eventos: listaEventos,
     clientes: [...porCliente.entries()].map(([cliente, venta]) => ({ cliente, venta, parte: ventaMes ? Math.round((venta / ventaMes) * 1000) / 10 : 0 })).sort((a, b) => b.venta - a.venta).slice(0, 10),
-    sinCerrar: sinCerrar.slice(0, 50).map((q) => ({ id: q.id, consecutivo: q.consecutivo, evento: q.nombre_evento, fecha: q.evento_inicio })),
+    sinCerrar: sinCerrar.slice(0, 50).map((q) => ({ id: q.id, consecutivo: q.consecutivo, evento: q.nombre_evento, fecha: fechaEventoDe(q) })),
     tardios: tardios.map((d) => ({ id: d.id, documento: `${d.tipo}-${String(d.numero).padStart(4, '0')}`, fecha: d.fecha, registrado: d.createdAt, total: d.total }))
   };
 };

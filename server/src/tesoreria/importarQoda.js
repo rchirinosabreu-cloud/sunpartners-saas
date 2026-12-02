@@ -45,9 +45,24 @@ const importarQoda = async (entrada, userId) => {
     const porNit = new Map(); const porNombre = new Map();
     for (const c of clientes) { if (soloDigitos(c.nit_id).length >= 5) porNit.set(soloDigitos(c.nit_id), c); if (!porNombre.has(normal(c.razon_social))) porNombre.set(normal(c.razon_social), c); }
     const tercero = new Map();
+    // El NIT es único en la base y también lo ocupan las fichas borradas, que las consultas normales no muestran.
     const todosLosNits = await tx.$queryRaw`SELECT nit_id, "deletedAt" FROM "Client" WHERE nit_id IS NOT NULL`;
-    const nitsUsados = new Set(); const nitsBorrados = new Set();
-    for (const f of todosLosNits) { nitsUsados.add(f.nit_id); nitsUsados.add(soloDigitos(f.nit_id)); if (f.deletedAt) { nitsBorrados.add(f.nit_id); nitsBorrados.add(soloDigitos(f.nit_id)); } }
+    const nitsVivos = new Set(); const nitsBorrados = new Map();
+    for (const f of todosLosNits) {
+      if (f.deletedAt) nitsBorrados.set(soloDigitos(f.nit_id), [...(nitsBorrados.get(soloDigitos(f.nit_id)) || []), f.nit_id]);
+      else { nitsVivos.add(f.nit_id); nitsVivos.add(soloDigitos(f.nit_id)); }
+    }
+    // Qoda manda: si el NIT lo retiene una ficha borrada, se le quita a esa y pasa al tercero.
+    const tomarNit = async (t, nombre) => {
+      const nit = soloDigitos(t.NitCC); const escrito = texto(t.NitCC, 40);
+      if (nit.length < 5 || nitsVivos.has(nit) || nitsVivos.has(escrito)) return null;
+      for (const retenido of new Set([...(nitsBorrados.get(nit) || []), escrito])) {
+        const liberadas = await tx.$executeRaw`UPDATE "Client" SET nit_id = NULL WHERE "deletedAt" IS NOT NULL AND nit_id = ${retenido}`;
+        if (liberadas) avisos.push(`El NIT ${retenido} lo tenía una ficha borrada: se le quitó y quedó en ${nombre}.`);
+      }
+      nitsBorrados.delete(nit); nitsVivos.add(nit); nitsVivos.add(escrito);
+      return escrito;
+    };
     let tercerosNuevos = 0;
     for (const t of d.terceros) {
       const nit = soloDigitos(t.NitCC);
@@ -57,15 +72,11 @@ const importarQoda = async (entrada, userId) => {
       if (ficha) {
         // A una ficha que ya existía solo se le suman papeles; nunca se le quitan.
         const suma = { esCliente: ficha.esCliente || papeles.esCliente, esProveedor: ficha.esProveedor || papeles.esProveedor, esVendedor: ficha.esVendedor || papeles.esVendedor, esComunidad: ficha.esComunidad || papeles.esComunidad };
-        if (Object.keys(suma).some((k) => suma[k] !== ficha[k])) await tx.client.update({ where: { id: ficha.id }, data: suma });
+        // Si la ficha no tiene NIT y Qoda sí, se le pone el de Qoda.
+        if (!ficha.nit_id) { const suyo = await tomarNit(t, nombre); if (suyo) { suma.nit_id = suyo; porNit.set(nit, ficha); } }
+        if (Object.keys(suma).some((k) => suma[k] !== ficha[k])) { await tx.client.update({ where: { id: ficha.id }, data: suma }); Object.assign(ficha, suma); }
       } else {
-        // El NIT es único en la base y también lo ocupan las fichas borradas, que las consultas normales no muestran.
-        let nitLibre = nit.length >= 5 ? texto(t.NitCC, 40) : null;
-        if (nitLibre && (nitsUsados.has(nitLibre) || nitsUsados.has(nit))) {
-          if (nitsBorrados.has(nitLibre) || nitsBorrados.has(nit)) avisos.push(`${nombre} quedó sin NIT porque el ${nitLibre} lo tiene una ficha borrada de la base de datos.`);
-          nitLibre = null;
-        }
-        if (nitLibre) { nitsUsados.add(nitLibre); nitsUsados.add(nit); }
+        const nitLibre = await tomarNit(t, nombre);
         ficha = await tx.client.create({ data: { razon_social: nombre, nit_id: nitLibre, documentType: 'NIT', telefono: texto(t.Telefono, 40), ...papeles, comisionPct: Number(t.ComisionPct) > 0 ? Number(t.ComisionPct) : null, observaciones: 'Traído de la tesorería anterior (Qoda).' }, select: { id: true, nit_id: true, razon_social: true, esCliente: true, esProveedor: true, esVendedor: true, esComunidad: true } });
         tercerosNuevos += 1;
         if (nitLibre) porNit.set(nit, ficha);
@@ -81,6 +92,20 @@ const importarQoda = async (entrada, userId) => {
     const cotizaciones = new Map(yaEstan.map((q) => [q.consecutivo, q.id]));
     const datosCotizacion = new Map(yaEstan.map((q) => [q.consecutivo, q]));
     const otroMes = []; const otroCobro = [];
+    // Una cotización aprobada sin número que es del mismo cliente y del mismo día que una orden de Qoda es esa orden.
+    const sinNumero = await tx.quotation.findMany({ where: { consecutivo: null, estado: { in: ['APROBADA', 'EJECUCION', 'CONFIRMED', 'ACCEPTED_PENDING_OC'] } }, select: { id: true, clientId: true, nombre_evento: true, vlrNeto: true, vlrTotal: true, evento_inicio: true, tipo_evento: true } });
+    for (const o of vivas) {
+      const ss = Number(o.SS); const dia = diaDe(o.FechaEvento); const clienteId = tercero.get(String(o.ClienteID));
+      const actual = datosCotizacion.get(ss);
+      if (!dia || !clienteId || !Number.isInteger(ss) || (actual && actual.tipo_evento !== 'Histórico de tesorería')) continue;
+      const candidatas = sinNumero.filter((q) => !q.usada && q.clientId === clienteId && Math.abs(q.evento_inicio.getTime() - 5 * 3600000 - dia.getTime()) <= 36 * 3600000);
+      if (candidatas.length !== 1) continue;
+      if (actual) await tx.quotation.delete({ where: { id: actual.id } });
+      const q = candidatas[0]; q.usada = true;
+      await tx.quotation.update({ where: { id: q.id }, data: { consecutivo: ss } });
+      cotizaciones.set(ss, q.id); datosCotizacion.set(ss, { ...q, consecutivo: ss });
+      avisos.push(`La orden ${ss} de Qoda quedó unida a la cotización "${q.nombre_evento}", que no tenía número.`);
+    }
     const facturado = new Map();
     for (const doc of d.documentos) {
       if (doc.Tipo !== 'FV' || doc.Estado === 'anulado' || doc.OrdenServicioID === '') continue;
@@ -96,10 +121,13 @@ const importarQoda = async (entrada, userId) => {
       const cierre = { tesoreriaCerrada: o.Estado === 'Cerrado', tesoreriaCerradaAt: o.Estado === 'Cerrado' ? new Date() : null, numeroFactura: f?.numeros.length ? f.numeros.join(', ').slice(0, 120) : null };
       let id = cotizaciones.get(ss);
       if (id) {
-        await tx.quotation.update({ where: { id }, data: cierre }); enlazadas += 1;
         const q = datosCotizacion.get(ss);
+        const enQoda = diaDe(o.FechaEvento);
+        // Qoda manda en el mes del evento y en si se cobra con factura o remisión.
+        const segunQoda = q.tipo_evento === 'Histórico de tesorería' ? {} : { tesoreriaFecha: enQoda ? new Date(enQoda.getTime() + 5 * 3600000) : null, tesoreriaTipoCobro: ['F', 'R'].includes(o.TipoCobro) ? o.TipoCobro : null };
+        await tx.quotation.update({ where: { id }, data: { ...cierre, ...segunQoda } }); enlazadas += 1;
         if (q.tipo_evento !== 'Histórico de tesorería') {
-          const enQoda = diaDe(o.FechaEvento); const enSuite = new Date(q.evento_inicio.getTime() - 5 * 3600000);
+          const enSuite = new Date(q.evento_inicio.getTime() - 5 * 3600000);
           if (enQoda && (enQoda.getUTCFullYear() !== enSuite.getUTCFullYear() || enQoda.getUTCMonth() !== enSuite.getUTCMonth())) otroMes.push(ss);
           if ((q.vlrTotal > q.vlrNeto + 0.5 ? 'F' : 'R') !== o.TipoCobro) otroCobro.push(ss);
         }
@@ -116,8 +144,8 @@ const importarQoda = async (entrada, userId) => {
       }
       cotizacionDeSS.set(String(ss), id); cotizacionDeOrden.set(String(o.ID), id);
     }
-    if (otroMes.length) avisos.push(`${otroMes.length} evento(s) tienen en EventSuite un mes distinto al de Qoda, y sus resultados caerán en el mes de EventSuite: ${otroMes.slice(0, 40).join(', ')}.`);
-    if (otroCobro.length) avisos.push(`${otroCobro.length} evento(s) figuran en Qoda con un tipo de cobro (factura o remisión) distinto al de su cotización: ${otroCobro.slice(0, 40).join(', ')}.`);
+    if (otroMes.length) avisos.push(`${otroMes.length} evento(s) tienen en EventSuite otro mes: en tesorería cuentan en el mes de Qoda (${otroMes.slice(0, 40).join(', ')}).`);
+    if (otroCobro.length) avisos.push(`${otroCobro.length} evento(s) tienen en su cotización otro tipo de cobro: en tesorería queda el de Qoda (${otroCobro.slice(0, 40).join(', ')}).`);
     // Un documento vigente de una orden anulada queda sin evento y con el número de la orden como
     // referencia: así no entra a los resultados, igual que en la tesorería anterior.
     const ssDeOrden = new Map(ordenes.map((o) => [String(o.ID), String(Number(o.SS))]));

@@ -15,7 +15,9 @@ const numero = (valor, campo) => {
 };
 
 // Una cotización con IVA se cobra con factura (F); sin IVA, por remisión (R).
-const tipoCobroDe = (quotation) => (quotation && quotation.vlrTotal > quotation.vlrNeto + 0.5 ? 'F' : 'R');
+// Tesorería puede fijar el tipo de cobro y la fecha del evento; si no lo hace, valen los de la cotización.
+const tipoCobroDe = (quotation) => quotation?.tesoreriaTipoCobro || (quotation && quotation.vlrTotal > quotation.vlrNeto + 0.5 ? 'F' : 'R');
+const { fechaEventoDe, eventoEntre } = require('./eventoFecha');
 
 // Saldo de una cuenta según su naturaleza: las de débito suben con débitos y las de crédito con créditos.
 const saldoSegunNaturaleza = (naturaleza, debito, credito) => redondear(naturaleza === 'CREDITO' ? credito - debito : debito - credito);
@@ -340,7 +342,7 @@ const eventos = async () => {
     where: { OR: [{ id: { in: [...porEvento.keys()] } }, { estado: { in: ['APROBADA', 'EJECUCION', 'CONFIRMED', 'ACCEPTED_PENDING_OC'] } }] },
     orderBy: { consecutivo: 'desc' },
     take: 800,
-    select: { id: true, consecutivo: true, nombre_evento: true, estado: true, vlrNeto: true, vlrTotal: true, evento_inicio: true, tesoreriaCerrada: true, numeroFactura: true, client: { select: { id: true, razon_social: true } } }
+    select: { id: true, consecutivo: true, nombre_evento: true, estado: true, vlrNeto: true, vlrTotal: true, evento_inicio: true, tesoreriaFecha: true, tesoreriaTipoCobro: true, tesoreriaCerrada: true, numeroFactura: true, client: { select: { id: true, razon_social: true } } }
   });
   const filas = cotizaciones.map((q) => {
     const e = porEvento.get(q.id) || {};
@@ -350,7 +352,7 @@ const eventos = async () => {
     const costo = deudor('6135');
     return {
       id: q.id, consecutivo: q.consecutivo, evento: q.nombre_evento, cliente: q.client?.razon_social || '', clienteId: q.client?.id || null,
-      estadoCotizacion: q.estado, fechaEvento: q.evento_inicio, tipoCobro: tipoCobroDe(q), cotizado: q.vlrNeto,
+      estadoCotizacion: q.estado, fechaEvento: fechaEventoDe(q), enTesoreria: q.tesoreriaCerrada || porEvento.has(q.id), tipoCobro: tipoCobroDe(q), cotizado: q.vlrNeto,
       estado: q.tesoreriaCerrada ? 'CERRADO' : conCosto.has(q.id) ? 'EN PRODUCCIÓN' : 'CONTRATADO',
       numeroFactura: q.numeroFactura,
       facturado: Boolean(e['4135']), ingreso, costo, resultado: redondear(ingreso - costo),
@@ -367,7 +369,7 @@ const eventos = async () => {
   const globales = await sumasPorCuenta({ cuenta: { in: ['6135', '5105', '5145', '5205', '2430'] }, NOT: { documento: { ordenRef: { not: null }, quotationId: null } } });
   const deudorGlobal = (c) => redondear((globales.get(c)?.debito || 0) - (globales.get(c)?.credito || 0));
   const ingreso = suma('ingreso'); const costo = deudorGlobal('6135');
-  return { filas, sinCerrar, totales: { eventos: filas.length, ingreso, costo, resultado: redondear(ingreso - costo - deudorGlobal('5105') - deudorGlobal('5145') - deudorGlobal('5205')), garantias: redondear(-deudorGlobal('2430')) } };
+  return { filas, sinCerrar, totales: { eventos: filas.filter((f) => f.enTesoreria).length, porAbrir: filas.filter((f) => !f.enTesoreria).length, ingreso, costo, resultado: redondear(ingreso - costo - deudorGlobal('5105') - deudorGlobal('5145') - deudorGlobal('5205')), garantias: redondear(-deudorGlobal('2430')) } };
 };
 
 // Varios pagos a un mismo proveedor de una sola vez: un comprobante de egreso por cada evento.
@@ -385,7 +387,7 @@ const pagoEnLote = async (input, userId) => {
 
 // Los cinco puntos que se revisan antes de cerrar un evento. Dos bloquean; tres se declaran.
 const chequeoCierre = async (id) => {
-  const q = await prisma.quotation.findFirst({ where: { id }, select: { id: true, consecutivo: true, nombre_evento: true, vlrNeto: true, vlrTotal: true, tesoreriaCerrada: true, numeroFactura: true } });
+  const q = await prisma.quotation.findFirst({ where: { id }, select: { id: true, consecutivo: true, nombre_evento: true, vlrNeto: true, vlrTotal: true, tesoreriaTipoCobro: true, tesoreriaCerrada: true, numeroFactura: true } });
   if (!q) throw new TesoreriaError('El evento no existe.', 404);
   const [documentos, sumas] = await Promise.all([
     prisma.documentoContable.groupBy({ by: ['tipo'], where: { quotationId: id, anulado: false }, _count: true }),
@@ -448,7 +450,7 @@ const listarOrdenes = async () => {
     where: { consecutivo: { not: null } },
     orderBy: { consecutivo: 'desc' },
     take: 800,
-    select: { id: true, consecutivo: true, nombre_evento: true, estado: true, vlrNeto: true, vlrTotal: true, clientId: true, client: { select: { razon_social: true } } }
+    select: { id: true, consecutivo: true, nombre_evento: true, estado: true, vlrNeto: true, vlrTotal: true, tesoreriaTipoCobro: true, clientId: true, client: { select: { razon_social: true } } }
   });
   return filas.map((q) => ({ id: q.id, consecutivo: q.consecutivo, evento: q.nombre_evento, estado: q.estado, clienteId: q.clientId, cliente: q.client?.razon_social || '', tipoCobro: tipoCobroDe(q), subtotal: q.vlrNeto, total: q.vlrTotal }));
 };
@@ -542,5 +544,7 @@ module.exports = {
   listarTerceros,
   actualizarPapeles,
   resumen,
-  tipoCobroDe
+  tipoCobroDe,
+  fechaEventoDe,
+  eventoEntre
 };
