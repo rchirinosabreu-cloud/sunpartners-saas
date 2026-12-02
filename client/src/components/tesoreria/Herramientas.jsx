@@ -71,7 +71,7 @@ export const CuentasNegativo = ({ onClose }) => {
   const [datos, setDatos] = useState(null);
   useEffect(() => { axios.get('/api/tesoreria/cuentas-en-negativo', { withCredentials: true }).then((r) => setDatos(r.data)); }, []);
   return (
-    <Dialog onClose={onClose} title="Cuentas en negativo" subtitle="Un banco real no puede estar sobregirado: cada tramo señala ingresos sin registrar, o egresos con la fecha o la cuenta equivocada." icon="trending_down" size="lg"
+    <Dialog onClose={onClose} title="Cuentas en negativo" subtitle="Un banco real no puede estar sobregirado. Cada tramo indica ingresos sin registrar, o egresos con fecha o cuenta equivocada. Ordenados por profundidad del descubierto." icon="trending_down" size="lg"
       footer={<button type="button" className="ui-btn ui-btn-secondary" onClick={onClose}>Cerrar</button>}>
       {!datos && <p className="ui-table-empty">Recorriendo los saldos día por día…</p>}
       {datos && datos.tramos.length === 0 && <p className="ui-table-empty">Ninguna cuenta de caja o banco queda bajo cero en ninguna fecha.</p>}
@@ -82,10 +82,10 @@ export const CuentasNegativo = ({ onClose }) => {
             <tbody>
               {datos.tramos.map((t) => (
                 <tr key={`${t.codigo}-${t.desde}`}>
-                  <td className="ui-cell-strong">{t.cuenta}</td>
+                  <td className="ui-cell-strong">{t.codigo} — {t.cuenta}</td>
                   <td className="whitespace-nowrap">{fechaCorta(t.desde)}</td>
-                  <td className="whitespace-nowrap">{t.abierto ? <span className="font-semibold text-brand-alert">Sigue en negativo</span> : fechaCorta(t.hasta)}</td>
-                  <td className="ui-cell-num font-semibold text-brand-alert">−{dinero(Math.abs(t.peor))}</td>
+                  <td className="whitespace-nowrap">{t.abierto ? <span className="font-semibold text-brand-alert">sigue abierto</span> : fechaCorta(t.hasta)}</td>
+                  <td className="ui-cell-num font-semibold text-brand-alert">{dinero(t.peor)}</td>
                   <td className="whitespace-nowrap">{fechaCorta(t.peorFecha)}</td>
                 </tr>
               ))}
@@ -93,7 +93,7 @@ export const CuentasNegativo = ({ onClose }) => {
           </table>
         </div>
       )}
-      <p className="mt-3 text-xs text-text-muted">Ordenados del descubierto más profundo al menor. Es un detector, no un bloqueo: los documentos se pueden guardar igual.</p>
+      {datos && datos.tramos.length > 0 && <p className="mt-3 text-xs text-text-muted">{datos.tramos.length} tramo(s) en descubierto.</p>}
     </Dialog>
   );
 };
