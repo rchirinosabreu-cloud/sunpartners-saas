@@ -31,7 +31,9 @@ const PEOPLE = {
   'consultor con lo de su rol': { role: 'CONSULTOR', modulePermissions: null },
   'consultor sin ninguna casilla': { role: 'CONSULTOR', modulePermissions: all(false) },
   'consultor con todas las casillas': { role: 'CONSULTOR', modulePermissions: all(true) },
-  'editor solo con cotizaciones': { role: 'EDITOR', modulePermissions: { ...all(false), cotizaciones: true } }
+  'editor solo con cotizaciones': { role: 'EDITOR', modulePermissions: { ...all(false), cotizaciones: true } },
+  'consultor que solo consulta tesorería': { role: 'CONSULTOR', modulePermissions: { ...all(false), tesoreria: true } },
+  'consultor que registra en tesorería pero no anula': { role: 'CONSULTOR', modulePermissions: { ...all(false), tesoreria: true, 'tesoreria-registrar': true } }
 };
 
 const routes = routeInventory();

@@ -63,6 +63,18 @@ const prisma = prismaClient.$extends({
         return result;
       }
     },
+    quotation: {
+      // El CRM sigue a la cotización: al cambiar su estado, las oportunidades enlazadas avanzan de etapa.
+      // Un fallo aquí nunca debe impedir guardar la cotización.
+      async update({ args, query }) {
+        const result = await query(args);
+        if (args?.data && Object.hasOwn(args.data, 'estado')) {
+          await require('./crm/service').alCambiarCotizacion(result, prismaClient)
+            .catch((error) => console.error('CRM: no se pudo seguir el cambio de la cotización:', error.message));
+        }
+        return result;
+      }
+    },
     $allModels: {
       async findMany({ model, operation, args, query }) {
         const modelsWithSoftDelete = ['User', 'Client', 'ClientContact', 'Inventory_Bodega', 'Inventory_Commercial', 'Quotation', 'QuotationItem', 'QuotationService', 'Task', 'Announcement'];

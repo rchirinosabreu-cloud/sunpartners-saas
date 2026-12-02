@@ -12,6 +12,8 @@ const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Inventory = lazy(() => import('./pages/Inventory'));
 const InventoryCommercial = lazy(() => import('./pages/InventoryCommercial'));
 const Clients = lazy(() => import('./pages/Clients'));
+const Tesoreria = lazy(() => import('./pages/Tesoreria'));
+const Crm = lazy(() => import('./pages/Crm'));
 const QuotationList = lazy(() => import('./pages/QuotationList'));
 const QuotationDetail = lazy(() => import('./pages/QuotationDetail'));
 const Planner = lazy(() => import('./pages/Planner'));
@@ -73,6 +75,8 @@ const App = () => {
             <Route path="inventario" element={<ProtectedRoute permission="inventario"><Inventory /></ProtectedRoute>} />
             <Route path="comercial" element={<ProtectedRoute permission="comercial"><InventoryCommercial /></ProtectedRoute>} />
             <Route path="clientes" element={<ProtectedRoute permission="clientes"><Clients /></ProtectedRoute>} />
+            <Route path="tesoreria" element={<ProtectedRoute permission="tesoreria"><Tesoreria /></ProtectedRoute>} />
+            <Route path="crm" element={<ProtectedRoute permission="crm"><Crm /></ProtectedRoute>} />
             <Route
               path="cotizaciones"
               element={

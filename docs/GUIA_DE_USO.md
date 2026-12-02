@@ -68,6 +68,37 @@ Lo que se elige con «+ Equipo» en una cotización sale de aquí.
 
 Directorio de clientes con empresa, NIT o identificación, contacto principal y estado. Cada cliente puede tener varios contactos. La plataforma no deja repetir un NIT ni un correo. Borrar un cliente pide confirmación y la casilla «Borrar clientes».
 
+## CRM
+
+Aquí se anota a cada persona o empresa que pregunta por un evento, desde el primer mensaje hasta que su cotización queda aprobada. Lo ve quien tenga la casilla «CRM» en Equipo.
+
+- **Nueva oportunidad.** Basta el nombre del contacto o de la empresa. Lo demás (teléfono, tipo de evento, fecha, valor estimado) se completa cuando se sepa.
+- **Tablero.** Los números del día y una columna por etapa. Una tarjeta se arrastra a otra columna para cambiarla de etapa, o a «Ganado», «Perdido» o «Descartado» para cerrarla. Perder pide escribir el motivo.
+- **Ficha.** Se abre al tocar una oportunidad. En «Registrar gestión» se anota cada llamada, mensaje o visita, y qué sigue y para cuándo. Todo queda en la bitácora y no se borra.
+- **Semáforo.** Se calcula solo: rojo si el seguimiento lleva más de 7 días vencido, si pasan 21 días sin gestión o si van 3 gestiones seguidas sin respuesta; verde si el cliente respondió en la última semana; amarillo en lo demás. Se puede fijar a mano escribiendo el motivo.
+- **Seguimientos.** La lista de trabajo del día: vencidos, hoy, esta semana y sin fecha.
+- **Convertir en cliente.** Crea la ficha en Clientes con los datos de la oportunidad, sin volver a escribirlos y sin exigir NIT. Si el correo ya es de un cliente, ofrece enlazarla a ese cliente.
+- **Crear cotización.** Abre el constructor con el cliente y el nombre del evento ya puestos. Al guardar, la cotización queda enlazada y la oportunidad avanza sola: a «Cotización enviada» cuando se envía al portal, a «Aprobada» cuando el cliente la aprueba y a «Ganado» cuando queda confirmada.
+- **Archivar.** Saca la oportunidad del tablero sin borrarla. En Oportunidades, «Ver archivadas» las muestra y permite recuperarlas.
+
+## Tesorería
+
+Las cifras de Tesorería son confidenciales: solo las ve quien tenga marcada la casilla «Tesorería» en Equipo, y no aparecen en el inicio ni en pantallas de todo el equipo. Dentro hay tres niveles:
+
+- **Solo consultar**: con la casilla «Tesorería» sola, la persona ve órdenes, documentos, carteras, bancos, caja menor e informes, pero no encuentra botones para registrar ni anular. Un aviso arriba se lo recuerda.
+- **Registrar y editar**: la casilla «Registrar y editar en Tesorería» deja crear y corregir documentos, órdenes, terceros y cuentas, recaudar, pagar, cargar extractos y conciliar.
+- **Anular, cerrar y deshacer**: la casilla «Anular, cerrar y deshacer en Tesorería» deja anular o reactivar documentos y órdenes, cerrar o reabrir órdenes, deshacer conciliaciones y eliminar un mes cargado.
+
+El servidor aplica lo mismo: aunque alguien llegue a un botón que no le corresponde, la operación se rechaza. Un administrador puede todo.
+
+Una cotización aprobada aparece sola en la lista de Eventos como orden **Contratado**, con su número, cliente, evento y fechas, sin digitarla otra vez. Mientras no tenga documentos lleva la marca «sin documentos». Por eso la lista tiene más órdenes que la tesorería anterior.
+
+El detalle de cada orden trae además una sección de **Logística**: el renglón «Remisión» dice cuántos renglones y unidades salen al evento según su Mesa de trabajo, y al abrirlo muestra la lista por bloques, igual que la remisión impresa, sin costos. Desde ahí se salta a la Mesa de trabajo. Las órdenes viejas traídas de la tesorería anterior no tienen esta sección.
+
+La **campana** de arriba avisa, solo a quien tiene Tesorería, tres pendientes: clientes con cartera de más de 60 días, órdenes de meses vencidos que siguen abiertas y el reembolso de caja menor cuando venció su plazo o el fondo llegó al tope. Los avisos cuentan y no muestran valores; cada uno lleva a la vista donde se resuelve. A quien no tiene Tesorería la campana no le muestra nada de esto.
+
+En el detalle de una cotización con orden, quien tiene Tesorería ve una tarjeta con lo facturado, lo que falta por cobrar, los costos y el resultado. Si además puede registrar y queda valor por facturar, la tarjeta ofrece «Registrar factura de venta» con los datos ya puestos.
+
 ## Equipo
 
 Solo para quien tiene el módulo Equipo. Aquí se crean las personas, se les asigna rol y se activan o desactivan.

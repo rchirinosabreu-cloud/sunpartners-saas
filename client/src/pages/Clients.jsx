@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { can } from '../lib/permissions';
 import Modal from '../components/ui/Modal';
 import NewClientModal from '../components/modals/NewClientModal';
+import ExtractoTercero from '../components/tesoreria/ExtractoTercero';
 import { toTitleCase, matchesSearch } from '../utils/formatters';
 
 const Clients = () => {
@@ -25,6 +26,8 @@ const Clients = () => {
   const [isClientModalOpen, setIsClientModalOpen] = useState(false);
   const [editingClient, setEditingClient] = useState(null);
   const [clientToDelete, setClientToDelete] = useState(null);
+  // Extracto de tesorería del cliente: solo para quien tiene el módulo de Tesorería.
+  const [extractoDe, setExtractoDe] = useState(null);
   const { user } = useAuth();
 
   const fetchClients = async () => {
@@ -98,6 +101,7 @@ const Clients = () => {
         ¿Estás seguro de eliminar a <span className="font-semibold text-zinc-900">{clientToDelete?.razon_social}</span>? Esta acción no se puede deshacer y el registro será archivado.
       </Modal>
 
+      {extractoDe && <ExtractoTercero terceroId={extractoDe} onClose={() => setExtractoDe(null)} />}
       <NewClientModal
         isOpen={isClientModalOpen}
         onClose={() => { setIsClientModalOpen(false); setEditingClient(null); }}
@@ -163,6 +167,16 @@ const Clients = () => {
                   </td>
                   <td className="ui-cell-num">
                     <div className="flex items-center justify-end gap-2">
+                      {can(user, 'tesoreria') && (
+                        <button
+                          onClick={(e) => { e.stopPropagation(); setExtractoDe(client.id); }}
+                          className="ui-icon-btn"
+                          title="Ver extracto de tesorería"
+                          data-testid="cliente-extracto"
+                        >
+                          <span className="material-symbols-outlined">receipt_long</span>
+                        </button>
+                      )}
                       <button
                         onClick={(e) => {
                           e.stopPropagation();

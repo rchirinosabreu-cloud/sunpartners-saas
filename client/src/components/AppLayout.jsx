@@ -7,6 +7,7 @@ import axios from 'axios';
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import SharedUserAvatar from './SharedUserAvatar';
+import Avisos from './Avisos';
 import { toTitleCase } from '../utils/formatters';
 
 function cn(...inputs) {
@@ -124,7 +125,9 @@ const AppLayout = () => {
     { to: '/tasks', icon: 'view_kanban', label: 'Tasks', permission: 'tareas' },
     { to: '/inventario', icon: 'warehouse', label: 'Bodega', permission: 'inventario' },
     { to: '/comercial', icon: 'shopping_cart', label: 'Catálogo', permission: 'comercial' },
+    { to: '/crm', icon: 'target', label: 'CRM', permission: 'crm' },
     { to: '/clientes', icon: 'group', label: 'Clientes', permission: 'clientes' },
+    { to: '/tesoreria', icon: 'account_balance', label: 'Tesorería', permission: 'tesoreria' },
     { to: '/equipo', icon: 'badge', label: 'Equipo', permission: 'equipo' },
   ];
 
@@ -252,10 +255,7 @@ const AppLayout = () => {
               })}
             </span>
             <div className="hidden sm:block h-6 w-px bg-zinc-200"></div>
-            <button aria-label="Notificaciones" title="Notificaciones" className="flex size-11 lg:size-9 items-center justify-center rounded border border-zinc-200 text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900 transition-colors relative">
-              <span className="material-symbols-outlined text-[20px]">notifications</span>
-              <span className="absolute top-2 right-2 size-2 rounded-full bg-alert"></span>
-            </button>
+            <Avisos />
           </div>
         </header>
 

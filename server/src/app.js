@@ -11,6 +11,8 @@ const userRoutes = require('./routes/users');
 const taskRoutes = require('./routes/tasks');
 const announcementRoutes = require('./routes/announcements');
 const settingRoutes = require('./routes/settings');
+const crmRoutes = require('./routes/crm');
+const tesoreriaRoutes = require('./routes/tesoreria');
 const bootstrapAdmin = require('./bootstrap');
 const prisma = require('./db');
 const { corsOptions, securityHeaders, errorHandler } = require('./security');
@@ -28,6 +30,8 @@ app.disable('x-powered-by');
 
 app.use(securityHeaders());
 app.use(cors(corsOptions()));
+// La carga de la tesorería anterior es un solo archivo grande; el resto de la API conserva el límite normal.
+app.use('/api/tesoreria/importar-qoda', express.json({ limit: '40mb' }));
 app.use(express.json());
 app.use(cookieParser());
 app.use('/uploads', express.static('uploads'));
@@ -46,6 +50,8 @@ app.use('/api/users', userRoutes);
 app.use('/api/tasks', taskRoutes);
 app.use('/api/announcements', announcementRoutes);
 app.use('/api/settings', settingRoutes);
+app.use('/api/tesoreria', tesoreriaRoutes);
+app.use('/api/crm', crmRoutes);
 
 // Chequeo de salud: responde bien solo si el servidor puede consultar la base de datos.
 // Lo usan Railway (para pasar el tráfico a una versión nueva) y el vigilante externo.
