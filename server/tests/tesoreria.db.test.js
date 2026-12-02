@@ -624,7 +624,12 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     expect(unida.tesoreriaFecha.toISOString()).toBe('2026-05-20T05:00:00.000Z');
     const lista = (await como(adminCookie, 'get', '/api/tesoreria/eventos')).body;
     expect(lista.filas.find((x) => x.id === suelta.id)).toMatchObject({ enTesoreria: true, tipoCobro: 'F', ingreso: 1000 });
-    expect(lista.filas.find((x) => x.id === sinMovimiento.id)).toMatchObject({ enTesoreria: false });
+    // Una aprobada con su número ya es una orden contratada aunque no tenga documentos; sin número todavía no.
+    const conNumero = await prisma.quotation.create({ data: { nombre_evento: `Aprobada con número ${stamp}`, tipo_evento: 'Feria', montaje_inicio: dia, montaje_fin: dia, evento_inicio: dia, evento_fin: dia, desmontaje_inicio: dia, desmontaje_fin: dia, ubicacion: 'x', estado: 'APROBADA', vlrNeto: 1, vlrTotal: 1, clientId: unida.clientId, consecutivo: 700000 + Math.floor(Math.random() * 90000) } });
+    const otraVez = (await como(adminCookie, 'get', '/api/tesoreria/eventos')).body;
+    expect(otraVez.filas.find((x) => x.id === conNumero.id)).toMatchObject({ enTesoreria: true, sinDocumentos: true, estado: 'CONTRATADO', ingreso: 0 });
+    expect(otraVez.totales.eventos).toBe(lista.totales.eventos + 1);
+    expect(lista.filas.find((x) => x.id === sinMovimiento.id)).toMatchObject({ enTesoreria: false, sinDocumentos: true });
     expect(lista.totales.eventos).toBe(lista.filas.filter((x) => x.enTesoreria).length);
     const conVenta = lista.filas.find((x) => x.ingreso > 0 && x.propio);
     expect(conVenta.propio).toEqual(expect.objectContaining({ ingreso: expect.any(Number), costo: expect.any(Number), gastos: expect.any(Number), garantias: expect.any(Number) }));

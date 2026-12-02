@@ -288,7 +288,7 @@ const Eventos = ({ datos, busqueda, verAnulados, onDetalle, onNueva, onAnular })
   const [listado, setListado] = useState(false);
   const [orden, setOrden] = useState({ campo: 'consecutivo', asc: false });
   if (!datos) return <p className="ui-table-empty">Cargando…</p>;
-  // Un evento entra a tesorería con su primer documento; los aprobados que aún no tienen ninguno se ven aparte.
+  // Una cotización aprobada con su número ya es una orden; las aprobadas que aún no tienen número se ven aparte.
   const filtradas = datos.filas.filter((f) => (f.anulada ? verAnulados && !porAbrir : porAbrir ? !f.enTesoreria : f.enTesoreria) && (!anio || diaLocal(f.fechaEvento).slice(0, 4) === anio) && (!mes || diaLocal(f.fechaEvento).slice(5, 7) === mes) && (!estado || f.estado === estado) && (!busqueda || matchesSearch(`${f.consecutivo} ${formatoSS(f.consecutivo)} ${f.evento} ${f.cliente}`, busqueda)));
   const filas = ordenarFilas(filtradas, orden);
   const ordenar = (campo) => { setOrden(siguienteOrden(orden, campo)); setPagina(1); };
@@ -342,7 +342,7 @@ const Eventos = ({ datos, busqueda, verAnulados, onDetalle, onNueva, onAnular })
       {t.porAbrir > 0 && (
         <label className="mb-4 flex items-center gap-2 text-sm text-text-muted">
           <input type="checkbox" checked={porAbrir} onChange={(e) => { setPorAbrir(e.target.checked); setPagina(1); }} />
-          Ver los {t.porAbrir} aprobados que todavía no tienen documentos
+          Ver los {t.porAbrir} aprobados que todavía no tienen número de orden
         </label>
       )}
       <div className="ui-table-wrap">
@@ -359,7 +359,7 @@ const Eventos = ({ datos, busqueda, verAnulados, onDetalle, onNueva, onAnular })
                 <td className="ui-cell-strong"><button type="button" className="hover:underline" data-testid="tes-evento" onClick={() => onDetalle(f.id)}>{formatoSS(f.consecutivo)}</button></td>
                 <td>{f.cliente}</td>
                 <td><button type="button" className="text-left hover:underline" onClick={() => onDetalle(f.id)}>{f.evento}</button></td>
-                <td><StatusBadge tone={ESTADOS_EVENTO[f.estado]}>{f.estado}</StatusBadge></td>
+                <td><StatusBadge tone={ESTADOS_EVENTO[f.estado]}>{f.estado}</StatusBadge>{f.sinDocumentos && !f.anulada && f.estado !== 'CERRADO' && <span className="ml-1 whitespace-nowrap text-xs text-text-muted" data-testid="tes-sin-documentos">sin documentos</span>}</td>
                 <td className="whitespace-nowrap">{fechaCorta(f.fechaEvento)}</td>
                 <td className="whitespace-nowrap ui-cell-muted">{fechaCorta(f.fechaSolicitud)}</td>
                 <td>{f.tipoCobro}</td>

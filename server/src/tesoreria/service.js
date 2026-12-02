@@ -410,6 +410,9 @@ const extractoTercero = async (id) => {
 };
 
 // Resultado de cada evento: lo que se vendió, lo que costó y lo que falta por cobrar y por pagar.
+// Una cotización aprobada con su número ya es una orden contratada en Tesorería, aunque no tenga documentos.
+// (Decisión del dueño, 2026-12-02: por eso la lista tiene más órdenes que la tesorería anterior.)
+const APROBADAS = ['APROBADA', 'EJECUCION', 'CONFIRMED', 'ACCEPTED_PENDING_OC'];
 const eventos = async () => {
   const [sumas, primerCosto, primeraVenta] = await Promise.all([
     prisma.lineaAsiento.groupBy({ by: ['quotationId', 'cuenta'], where: { quotationId: { not: null }, documento: { anulado: false } }, _sum: { debito: true, credito: true } }),
@@ -425,7 +428,7 @@ const eventos = async () => {
     porEvento.set(f.quotationId, e);
   }
   const cotizaciones = await prisma.quotation.findMany({
-    where: { OR: [{ id: { in: [...porEvento.keys()] } }, { tesoreriaAnulada: true }, { estado: { in: ['APROBADA', 'EJECUCION', 'CONFIRMED', 'ACCEPTED_PENDING_OC'] } }] },
+    where: { OR: [{ id: { in: [...porEvento.keys()] } }, { tesoreriaAnulada: true }, { estado: { in: APROBADAS } }] },
     orderBy: { consecutivo: 'desc' },
     take: 800,
     select: { id: true, consecutivo: true, nombre_evento: true, estado: true, vlrNeto: true, vlrTotal: true, evento_inicio: true, tesoreriaFecha: true, tesoreriaTipoCobro: true, tesoreriaSolicitud: true, createdAt: true, tesoreriaAnulada: true, tesoreriaSS: true, tesoreriaCerrada: true, numeroFactura: true, client: { select: { id: true, razon_social: true } }, tesoreriaVendedor: { select: { razon_social: true } } }
@@ -447,7 +450,7 @@ const eventos = async () => {
     const costo = deudor('6135');
     return {
       id: q.id, anulada: q.tesoreriaAnulada, consecutivo: q.consecutivo ?? q.tesoreriaSS, evento: q.nombre_evento, cliente: q.client?.razon_social || '', clienteId: q.client?.id || null,
-      estadoCotizacion: q.estado, fechaEvento: fechaEventoDe(q), fechaSolicitud: q.tesoreriaSolicitud || q.createdAt, vendedor: q.tesoreriaVendedor?.razon_social || '', enTesoreria: !q.tesoreriaAnulada && (q.tesoreriaCerrada || porEvento.has(q.id)), tipoCobro: tipoCobroDe(q), cotizado: q.vlrNeto,
+      estadoCotizacion: q.estado, fechaEvento: fechaEventoDe(q), fechaSolicitud: q.tesoreriaSolicitud || q.createdAt, vendedor: q.tesoreriaVendedor?.razon_social || '', enTesoreria: !q.tesoreriaAnulada && (q.tesoreriaCerrada || porEvento.has(q.id) || (APROBADAS.includes(q.estado) && q.consecutivo != null)), sinDocumentos: !porEvento.has(q.id), tipoCobro: tipoCobroDe(q), cotizado: q.vlrNeto,
       estado: q.tesoreriaCerrada ? 'CERRADO' : conCosto.has(q.id) ? 'EN PRODUCCIÓN' : 'CONTRATADO',
       numeroFactura: q.numeroFactura, primeraFactura: fechaVenta.get(q.id) || null,
       facturado: Boolean(e['4135']), ingreso, costo, resultado: redondear(ingreso - costo),
