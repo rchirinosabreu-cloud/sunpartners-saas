@@ -86,12 +86,23 @@ const CajaMenor = ({ onDocumento, version }) => {
         </div>
       )}
 
-      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Tarjeta titulo="Fondo autorizado" valor={dinero(datos.fondoAutorizado)} nota={datos.cuenta.nombre} />
         <Tarjeta titulo="En la billetera" valor={dinero(datos.billetera)} alerta={datos.billetera < 0} />
         <Tarjeta titulo="Pendiente de reembolso" valor={dinero(datos.pendienteReembolso)} nota={datos.solicitado ? `${dinero(datos.solicitado)} ya solicitados` : null} />
-        <Tarjeta titulo="Diferencia del arqueo" valor={dinero(datos.diferencia)} alerta={Math.abs(datos.diferencia) > 0.5} nota="Fondo menos billetera y pendiente" />
+        <Tarjeta titulo="Anticipos por legalizar" valor={dinero(datos.anticiposValor)} nota={datos.anticipos.length ? `${datos.anticipos.length} anticipo(s)` : null} />
+        <Tarjeta titulo="Diferencia del fondo" valor={dinero(datos.diferencia)} alerta={Math.abs(datos.diferencia) > 0.5} nota="Billetera, pendiente y anticipos, menos el fondo" />
       </div>
+      {datos.componentes.length > 0 && (
+        <div className="ui-card mb-5 p-4" data-testid="cm-diferencia">
+          <p className="ui-label mb-2">Qué explica la diferencia</p>
+          {datos.componentes.map((c) => (
+            <div key={`${c.nombre}-${c.clave}`} className="flex justify-between border-b border-border-color py-1.5 text-sm last:border-b-0">
+              <span className="text-text-dark">{c.nombre}</span><span className="tabular-nums text-text-dark">{dinero(c.monto)}</span>
+            </div>
+          ))}
+        </div>
+      )}
 
       {vista === 'ciclo' && (
         <>
@@ -168,6 +179,24 @@ const CajaMenor = ({ onDocumento, version }) => {
                     <td className="ui-cell-num">{h.monto === null ? '' : dinero(h.monto)}</td>
                     <td>{h.aclaracion || <StatusBadge tone="warn">SIN ACLARAR</StatusBadge>}</td>
                     <td className="ui-cell-num"><button type="button" className="ui-icon-btn" title="Aclarar" onClick={() => setAclarando(h)}><span className="material-symbols-outlined">rate_review</span></button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <h3 className="ui-section-title mb-3">Reembolsos</h3>
+          <div className="ui-table-wrap mb-8">
+            <table className="ui-table ui-table-dense">
+              <thead><tr><th>N.º</th><th>Traslado</th><th>Fecha</th><th>Origen</th><th className="ui-cell-num">Egresos</th><th className="ui-cell-num">Cubierto</th><th className="ui-cell-num">Trasladado</th><th className="ui-cell-num">Diferencia</th><th>Oportunidad</th></tr></thead>
+              <tbody>
+                {datos.reembolsos.length === 0 && <tr><td colSpan="9" className="ui-table-empty">Todavía no se ha repuesto el fondo.</td></tr>}
+                {datos.reembolsos.map((r) => (
+                  <tr key={r.numero}>
+                    <td className="ui-cell-strong">{r.numero}</td><td>{r.documento}</td><td className="whitespace-nowrap">{fechaCorta(r.fecha)}</td>
+                    <td className="ui-cell-muted">{r.origen === 'solicitud' ? `Solicitud ${r.solicitud}` : 'Sin solicitud'}</td>
+                    <td className="ui-cell-num">{r.egresos}</td><td className="ui-cell-num">{dinero(r.cubierto)}</td><td className="ui-cell-num">{dinero(r.monto)}</td>
+                    <td className="ui-cell-num">{r.diferencia === null ? '' : dinero(r.diferencia)}</td>
+                    <td>{r.diasTarde === null ? '' : r.diasTarde > 0 ? <StatusBadge tone="warn">{`${r.diasTarde} DÍAS TARDE`}</StatusBadge> : <StatusBadge tone="ok">A TIEMPO</StatusBadge>}</td>
                   </tr>
                 ))}
               </tbody>
