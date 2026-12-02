@@ -41,7 +41,7 @@ const importarQoda = async (entrada, userId) => {
     const cuentas = new Map((await tx.cuentaContable.findMany()).map((c) => [c.codigo, c]));
 
     // ── Terceros: se reconocen por NIT o cédula y, si no tienen, por el nombre ──
-    const clientes = await tx.client.findMany({ select: { id: true, nit_id: true, razon_social: true, esCliente: true, esProveedor: true, esVendedor: true, esComunidad: true, deletedAt: true } });
+    const clientes = await tx.client.findMany({ select: { id: true, nit_id: true, email: true, razon_social: true, activoTesoreria: true, esCliente: true, esProveedor: true, esVendedor: true, esComunidad: true, deletedAt: true } });
     const porNit = new Map(); const porNombre = new Map();
     for (const c of clientes) { if (soloDigitos(c.nit_id).length >= 5) porNit.set(soloDigitos(c.nit_id), c); if (!porNombre.has(normal(c.razon_social))) porNombre.set(normal(c.razon_social), c); }
     const tercero = new Map();
@@ -53,6 +53,13 @@ const importarQoda = async (entrada, userId) => {
       else { nitsVivos.add(f.nit_id); nitsVivos.add(soloDigitos(f.nit_id)); }
     }
     // Qoda manda: si el NIT lo retiene una ficha borrada, se le quita a esa y pasa al tercero.
+    const correosUsados = new Set((await tx.$queryRaw`SELECT lower(email) AS email FROM "Client" WHERE email IS NOT NULL`).map((f) => f.email));
+    const tomarCorreo = (t) => {
+      const correo = texto(t.Correo, 120)?.toLowerCase();
+      if (!correo || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo) || correosUsados.has(correo)) return null;
+      correosUsados.add(correo);
+      return correo;
+    };
     const tomarNit = async (t, nombre) => {
       const nit = soloDigitos(t.NitCC); const escrito = texto(t.NitCC, 40);
       if (nit.length < 5 || nitsVivos.has(nit) || nitsVivos.has(escrito)) return null;
@@ -67,17 +74,18 @@ const importarQoda = async (entrada, userId) => {
     for (const t of d.terceros) {
       const nit = soloDigitos(t.NitCC);
       const nombre = texto(t.RazonSocial, 200) || `Tercero ${t.ID}`;
-      const papeles = { esCliente: t.EsCliente === true, esProveedor: t.EsProveedor === true, esVendedor: t.EsVendedor === true, esComunidad: t.EsComunidad === true };
+      const papeles = { activoTesoreria: t.Activo !== false, esCliente: t.EsCliente === true, esProveedor: t.EsProveedor === true, esVendedor: t.EsVendedor === true, esComunidad: t.EsComunidad === true };
       let ficha = (nit.length >= 5 && porNit.get(nit)) || porNombre.get(normal(nombre));
       if (ficha) {
         // A una ficha que ya existía solo se le suman papeles; nunca se le quitan.
-        const suma = { esCliente: ficha.esCliente || papeles.esCliente, esProveedor: ficha.esProveedor || papeles.esProveedor, esVendedor: ficha.esVendedor || papeles.esVendedor, esComunidad: ficha.esComunidad || papeles.esComunidad };
+        const suma = { activoTesoreria: papeles.activoTesoreria, esCliente: ficha.esCliente || papeles.esCliente, esProveedor: ficha.esProveedor || papeles.esProveedor, esVendedor: ficha.esVendedor || papeles.esVendedor, esComunidad: ficha.esComunidad || papeles.esComunidad };
         // Si la ficha no tiene NIT y Qoda sí, se le pone el de Qoda.
+        if (!ficha.email) { const correo = tomarCorreo(t); if (correo) suma.email = correo; }
         if (!ficha.nit_id) { const suyo = await tomarNit(t, nombre); if (suyo) { suma.nit_id = suyo; porNit.set(nit, ficha); } }
         if (Object.keys(suma).some((k) => suma[k] !== ficha[k])) { await tx.client.update({ where: { id: ficha.id }, data: suma }); Object.assign(ficha, suma); }
       } else {
         const nitLibre = await tomarNit(t, nombre);
-        ficha = await tx.client.create({ data: { razon_social: nombre, nit_id: nitLibre, documentType: 'NIT', telefono: texto(t.Telefono, 40), ...papeles, comisionPct: Number(t.ComisionPct) > 0 ? Number(t.ComisionPct) : null, observaciones: 'Traído de la tesorería anterior (Qoda).' }, select: { id: true, nit_id: true, razon_social: true, esCliente: true, esProveedor: true, esVendedor: true, esComunidad: true } });
+        ficha = await tx.client.create({ data: { razon_social: nombre, nit_id: nitLibre, email: tomarCorreo(t), documentType: 'NIT', telefono: texto(t.Telefono, 40), ...papeles, comisionPct: Number(t.ComisionPct) > 0 ? Number(t.ComisionPct) : null, observaciones: 'Traído de la tesorería anterior (Qoda).' }, select: { id: true, nit_id: true, email: true, razon_social: true, activoTesoreria: true, esCliente: true, esProveedor: true, esVendedor: true, esComunidad: true } });
         tercerosNuevos += 1;
         if (nitLibre) porNit.set(nit, ficha);
         porNombre.set(normal(nombre), ficha);
@@ -118,7 +126,8 @@ const importarQoda = async (entrada, userId) => {
     for (const o of vivas) {
       const ss = Number(o.SS);
       const f = facturado.get(String(o.ID));
-      const cierre = { tesoreriaCerrada: o.Estado === 'Cerrado', tesoreriaCerradaAt: o.Estado === 'Cerrado' ? new Date() : null, numeroFactura: f?.numeros.length ? f.numeros.join(', ').slice(0, 120) : null };
+      const solicitud = diaDe(o.FechaSolicitud);
+      const cierre = { tesoreriaSolicitud: solicitud ? new Date(solicitud.getTime() + 5 * 3600000) : null, tesoreriaVendedorId: tercero.get(String(o.VendedorID)) || null, tesoreriaCerrada: o.Estado === 'Cerrado', tesoreriaCerradaAt: o.Estado === 'Cerrado' ? new Date() : null, numeroFactura: f?.numeros.length ? f.numeros.join(', ').slice(0, 120) : null };
       let id = cotizaciones.get(ss);
       if (id) {
         const q = datosCotizacion.get(ss);

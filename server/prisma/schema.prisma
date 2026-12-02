@@ -61,6 +61,8 @@ model Client {
   esVendedor           Boolean             @default(false)
   esComunidad          Boolean             @default(false)
   comisionPct          Float?
+  // Un tercero inactivo ya no se ofrece al registrar documentos, pero conserva su historia.
+  activoTesoreria      Boolean             @default(true)
   createdAt            DateTime            @default(now())
   updatedAt            DateTime            @updatedAt
   deletedAt            DateTime?
@@ -70,6 +72,7 @@ model Client {
   contacts             ClientContact[]
   documentosContables  DocumentoContable[]
   lineasAsiento        LineaAsiento[]
+  eventosVendidos      Quotation[]         @relation("VendedorTesoreria")
 }
 
 model ClientContact {
@@ -166,6 +169,9 @@ model Quotation {
   // Fecha del evento y tipo de cobro (F o R) según tesorería, cuando difieren de la cotización.
   tesoreriaFecha       DateTime?
   tesoreriaTipoCobro   String?
+  // Fecha en que se pidió el servicio y vendedor que comisiona, para tesorería.
+  tesoreriaSolicitud   DateTime?
+  tesoreriaVendedorId  String?
   numeroFactura        String?
   consecutivo          Int?                @unique
   archivedAt           DateTime?
@@ -179,6 +185,7 @@ model Quotation {
   client               Client              @relation(fields: [clientId], references: [id])
   clientContact        ClientContact?      @relation(fields: [clientContactId], references: [id])
   consultant           User?               @relation(fields: [consultantId], references: [id])
+  tesoreriaVendedor    Client?             @relation("VendedorTesoreria", fields: [tesoreriaVendedorId], references: [id])
   items                QuotationItem[]
   services             QuotationService[]
   documentosContables  DocumentoContable[]

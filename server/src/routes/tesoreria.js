@@ -8,6 +8,7 @@ const { cierreMes } = require('../tesoreria/cierreMes');
 const { importarQoda } = require('../tesoreria/importarQoda');
 const cajaMenor = require('../tesoreria/cajaMenor');
 const informes = require('../tesoreria/informes');
+const evento = require('../tesoreria/evento');
 const { NOMBRES_TIPO, IMPUTACIONES } = require('../tesoreria/asientos');
 
 const puede = requirePermission('tesoreria');
@@ -45,6 +46,8 @@ router.get('/informes/balance', authMiddleware, puede, ruta(() => informes.balan
 router.get('/informes/retiros', authMiddleware, puede, ruta(() => informes.retiros()));
 router.get('/informes/cxp-semana', authMiddleware, puede, ruta((req) => informes.cxpSemana(req.query.lunes)));
 router.get('/informes/salud', authMiddleware, puede, ruta(() => informes.salud()));
+router.get('/eventos/:id', authMiddleware, puede, ruta((req) => evento.detalleEvento(req.params.id)));
+router.put('/eventos/:id', authMiddleware, puede, ruta((req) => evento.actualizarEvento(req.params.id, req.body || {})));
 router.get('/eventos/:id/cierre', authMiddleware, puede, ruta((req) => tesoreria.chequeoCierre(req.params.id)));
 router.post('/eventos/:id/cerrar', authMiddleware, puede, ruta((req) => tesoreria.cerrarOrden(req.params.id, req.body || {})));
 router.post('/eventos/:id/reabrir', authMiddleware, puede, ruta((req) => tesoreria.reabrirOrden(req.params.id)));
@@ -67,6 +70,7 @@ router.get('/cartera/:lado', authMiddleware, puede, ruta((req) => tesoreria.cart
 router.get('/cuentas/:codigo/movimientos', authMiddleware, puede, ruta((req) => tesoreria.movimientosCuenta(req.params.codigo)));
 router.get('/ordenes', authMiddleware, puede, ruta(() => tesoreria.listarOrdenes()));
 router.get('/terceros', authMiddleware, puede, ruta(() => tesoreria.listarTerceros()));
+router.post('/terceros', authMiddleware, puede, ruta((req) => tesoreria.crearTercero(req.body || {})));
 router.put('/terceros/:id', authMiddleware, puede, ruta((req) => tesoreria.actualizarPapeles(req.params.id, req.body || {})));
 
 module.exports = router;

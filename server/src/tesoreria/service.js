@@ -342,7 +342,7 @@ const eventos = async () => {
     where: { OR: [{ id: { in: [...porEvento.keys()] } }, { estado: { in: ['APROBADA', 'EJECUCION', 'CONFIRMED', 'ACCEPTED_PENDING_OC'] } }] },
     orderBy: { consecutivo: 'desc' },
     take: 800,
-    select: { id: true, consecutivo: true, nombre_evento: true, estado: true, vlrNeto: true, vlrTotal: true, evento_inicio: true, tesoreriaFecha: true, tesoreriaTipoCobro: true, tesoreriaCerrada: true, numeroFactura: true, client: { select: { id: true, razon_social: true } } }
+    select: { id: true, consecutivo: true, nombre_evento: true, estado: true, vlrNeto: true, vlrTotal: true, evento_inicio: true, tesoreriaFecha: true, tesoreriaTipoCobro: true, tesoreriaSolicitud: true, createdAt: true, tesoreriaCerrada: true, numeroFactura: true, client: { select: { id: true, razon_social: true } }, tesoreriaVendedor: { select: { razon_social: true } } }
   });
   const filas = cotizaciones.map((q) => {
     const e = porEvento.get(q.id) || {};
@@ -352,7 +352,7 @@ const eventos = async () => {
     const costo = deudor('6135');
     return {
       id: q.id, consecutivo: q.consecutivo, evento: q.nombre_evento, cliente: q.client?.razon_social || '', clienteId: q.client?.id || null,
-      estadoCotizacion: q.estado, fechaEvento: fechaEventoDe(q), enTesoreria: q.tesoreriaCerrada || porEvento.has(q.id), tipoCobro: tipoCobroDe(q), cotizado: q.vlrNeto,
+      estadoCotizacion: q.estado, fechaEvento: fechaEventoDe(q), fechaSolicitud: q.tesoreriaSolicitud || q.createdAt, vendedor: q.tesoreriaVendedor?.razon_social || '', enTesoreria: q.tesoreriaCerrada || porEvento.has(q.id), tipoCobro: tipoCobroDe(q), cotizado: q.vlrNeto,
       estado: q.tesoreriaCerrada ? 'CERRADO' : conCosto.has(q.id) ? 'EN PRODUCCIÓN' : 'CONTRATADO',
       numeroFactura: q.numeroFactura,
       facturado: Boolean(e['4135']), ingreso, costo, resultado: redondear(ingreso - costo),
@@ -460,7 +460,7 @@ const listarTerceros = async () => {
   const [clientes, filas] = await Promise.all([
     prisma.client.findMany({
       orderBy: { razon_social: 'asc' },
-      select: { id: true, razon_social: true, nit_id: true, email: true, telefono: true, esCliente: true, esProveedor: true, esVendedor: true, esComunidad: true, comisionPct: true }
+      select: { id: true, razon_social: true, nit_id: true, email: true, telefono: true, esCliente: true, esProveedor: true, esVendedor: true, esComunidad: true, comisionPct: true, activoTesoreria: true }
     }),
     prisma.lineaAsiento.groupBy({
       by: ['terceroId', 'cuenta'],
@@ -478,15 +478,50 @@ const listarTerceros = async () => {
   return clientes.map((c) => ({ ...c, ...(saldos.get(c.id) || { porCobrar: 0, porPagar: 0 }) }));
 };
 
-const actualizarPapeles = async (id, input) => {
+// Datos del tercero que maneja tesorería. El NIT y el correo son únicos: se avisa en vez de fallar.
+const datosTercero = async (input, id = null) => {
   const data = {};
   for (const campo of ['esCliente', 'esProveedor', 'esVendedor', 'esComunidad']) {
     if (typeof input[campo] === 'boolean') data[campo] = input[campo];
   }
-  if (input.comisionPct !== undefined) data.comisionPct = input.comisionPct === null || input.comisionPct === '' ? null : numero(input.comisionPct, 'La comisión');
+  if (typeof input.activo === 'boolean') data.activoTesoreria = input.activo;
+  if (input.comisionPct !== undefined) {
+    data.comisionPct = input.comisionPct === null || input.comisionPct === '' ? null : numero(input.comisionPct, 'La comisión');
+    if (data.comisionPct !== null && (data.comisionPct < 0 || data.comisionPct > 100)) throw new TesoreriaError('La comisión va de 0 a 100.');
+  }
+  if (input.razon_social !== undefined) {
+    data.razon_social = String(input.razon_social || '').trim().slice(0, 200);
+    if (!data.razon_social) throw new TesoreriaError('La razón social es obligatoria.');
+  }
+  if (input.telefono !== undefined) data.telefono = String(input.telefono || '').trim().slice(0, 40) || null;
+  for (const [campo, columna, nombre] of [['nit_id', 'nit_id', 'NIT o cédula'], ['email', 'email', 'correo']]) {
+    if (input[campo] === undefined) continue;
+    const valor = String(input[campo] || '').trim().slice(0, 120) || null;
+    if (campo === 'email' && valor && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(valor)) throw new TesoreriaError('El correo no es válido.');
+    if (valor) {
+      // Las fichas borradas también ocupan el valor, y las consultas normales no las muestran.
+      const duenas = await prisma.$queryRawUnsafe(`SELECT id, razon_social, "deletedAt" FROM "Client" WHERE "${columna}" = $1`, valor);
+      const otra = duenas.find((d) => d.id !== id);
+      if (otra) throw new TesoreriaError(`Ese ${nombre} ya lo tiene ${otra.deletedAt ? 'una ficha borrada' : otra.razon_social}.`);
+    }
+    data[campo] = valor;
+  }
+  return data;
+};
+
+const actualizarPapeles = async (id, input) => {
   const existe = await prisma.client.findFirst({ where: { id }, select: { id: true } });
   if (!existe) throw new TesoreriaError('El tercero no existe.', 404);
-  return prisma.client.update({ where: { id }, data });
+  // El nombre, el NIT y el contacto se corrigen en Clientes: desde aquí solo papeles, comisión y si está activo.
+  const { esCliente, esProveedor, esVendedor, esComunidad, comisionPct, activo } = input;
+  return prisma.client.update({ where: { id }, data: await datosTercero({ esCliente, esProveedor, esVendedor, esComunidad, comisionPct, activo }, id) });
+};
+
+const crearTercero = async (input) => {
+  const data = await datosTercero({ esCliente: false, ...input });
+  if (!data.razon_social) throw new TesoreriaError('La razón social es obligatoria.');
+  if (!data.esCliente && !data.esProveedor && !data.esVendedor && !data.esComunidad) throw new TesoreriaError('Marca al menos un papel: cliente, proveedor, vendedor o comunidad.');
+  return prisma.client.create({ data: { documentType: 'NIT', ...data } });
 };
 
 // Lo que se ve al entrar: dónde está la plata, lo que deben y lo que se debe, y el resultado del mes.
@@ -543,6 +578,7 @@ module.exports = {
   listarOrdenes,
   listarTerceros,
   actualizarPapeles,
+  crearTercero,
   resumen,
   tipoCobroDe,
   fechaEventoDe,

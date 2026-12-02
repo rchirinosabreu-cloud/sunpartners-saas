@@ -462,4 +462,37 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     expect(lista.totales.eventos).toBe(lista.filas.filter((x) => x.enTesoreria).length);
     expect(lista.totales.porAbrir).toBeGreaterThanOrEqual(1);
   });
+
+  it('el evento en tesorería: resumen de su plata, y vendedor, fechas y cobro que se corrigen sin tocar la cotización', async () => {
+    const dia = new Date('2026-08-10T15:00:00.000Z');
+    const q = await prisma.quotation.create({ data: { nombre_evento: 'Evento con detalle', tipo_evento: 'Feria', montaje_inicio: dia, montaje_fin: dia, evento_inicio: dia, evento_fin: dia, desmontaje_inicio: dia, desmontaje_fin: dia, ubicacion: 'x', estado: 'APROBADA', vlrNeto: 1000, vlrTotal: 1190, clientId: cliente.id, consecutivo: 700000 + Math.floor(Math.random() * 90000) } });
+    const nuevo = (cuerpo) => como(adminCookie, 'post', '/api/tesoreria/documentos').send({ fecha: '2026-08-11', quotationId: q.id, ...cuerpo });
+    expect((await nuevo({ tipo: 'FV', terceroId: cliente.id, subtotal: 1000 })).status).toBe(201);
+    expect((await nuevo({ tipo: 'CI', terceroId: cliente.id, total: 500, cuentaCaja: banco })).status).toBe(201);
+    expect((await nuevo({ tipo: 'FC', terceroId: cliente.id, subtotal: 300, tipoImputacion: 'proyecto' })).status).toBe(201);
+    expect((await nuevo({ tipo: 'FC', terceroId: cliente.id, subtotal: 50, tipoImputacion: 'comision' })).status).toBe(201);
+    expect((await nuevo({ tipo: 'FC', terceroId: cliente.id, subtotal: 200, tipoImputacion: 'inversion' })).status).toBe(201);
+
+    const url = `/api/tesoreria/eventos/${q.id}`;
+    const detalle = (await como(adminCookie, 'get', url)).body;
+    expect(detalle.evento).toMatchObject({ nombre: 'Evento con detalle', tipoCobro: 'F', estado: 'EN PRODUCCIÓN', vendedor: '' });
+    expect(detalle.resumen).toMatchObject({ facturado: 1000, cartera: 500, costos: 300, porPagar: 550, resultado: 700, comision: 50, inversion: 200, despuesDeInversion: 500 });
+    expect(detalle.documentos).toHaveLength(5);
+
+    // Solo un tercero marcado como vendedor puede quedar de vendedor.
+    expect((await como(adminCookie, 'put', url).send({ vendedorId: cliente.id })).status).toBe(400);
+    const vendedor = await como(adminCookie, 'post', '/api/tesoreria/terceros').send({ razon_social: `Vendedora ${stamp}`, nit_id: `55${Date.now()}`, esVendedor: true, comisionPct: 5, telefono: '300', email: `vend-${stamp}@prueba.test` });
+    expect(vendedor.status).toBe(201);
+    expect((await como(adminCookie, 'post', '/api/tesoreria/terceros').send({ razon_social: 'Otro', nit_id: vendedor.body.nit_id, esProveedor: true })).body.error).toMatch(/ya lo tiene/);
+    expect((await como(adminCookie, 'post', '/api/tesoreria/terceros').send({ razon_social: 'Sin papel' })).status).toBe(400);
+    const cambiado = await como(adminCookie, 'put', url).send({ vendedorId: vendedor.body.id, fechaEvento: '2026-09-02', fechaSolicitud: '2026-07-30', tipoCobro: 'R' });
+    expect(cambiado.body.evento).toMatchObject({ vendedor: `Vendedora ${stamp}`, comisionPct: 5, tipoCobro: 'R' });
+    expect(cambiado.body.evento.fechaEvento).toBe('2026-09-02T05:00:00.000Z');
+    expect((await prisma.quotation.findUnique({ where: { id: q.id } })).evento_inicio.toISOString()).toBe(dia.toISOString());
+    const fila = (await como(adminCookie, 'get', '/api/tesoreria/eventos')).body.filas.find((x) => x.id === q.id);
+    expect(fila).toMatchObject({ vendedor: `Vendedora ${stamp}`, fechaSolicitud: '2026-07-30T05:00:00.000Z', tipoCobro: 'R' });
+
+    const inactivo = await como(adminCookie, 'put', `/api/tesoreria/terceros/${vendedor.body.id}`).send({ activo: false, comisionPct: 7 });
+    expect(inactivo.body).toMatchObject({ activoTesoreria: false, comisionPct: 7 });
+  });
 });

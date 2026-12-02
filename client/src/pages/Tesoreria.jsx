@@ -11,6 +11,8 @@ import { AplicarBono, PagoEnLote } from '../components/tesoreria/AccionesTercero
 import Conciliacion from '../components/tesoreria/Conciliacion';
 import CajaMenor from '../components/tesoreria/CajaMenor';
 import Informes from '../components/tesoreria/Informes';
+import DetalleEvento from '../components/tesoreria/DetalleEvento';
+import Terceros from '../components/tesoreria/Terceros';
 import NuevoDocumento from '../components/tesoreria/NuevoDocumento';
 import { dinero, fechaCorta, numeroDocumento, formularioDe } from '../components/tesoreria/formato';
 import { matchesSearch, toTitleCase } from '../utils/formatters';
@@ -28,6 +30,8 @@ const PESTANAS = [
 ];
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 const POR_PAGINA = 15;
+// Día en hora de Colombia, como texto AAAA-MM-DD.
+const diaLocal = (valor) => (valor ? new Date(new Date(valor).getTime() - 5 * 3600000).toISOString().slice(0, 10) : '');
 const api = (url) => axios.get(`/api/tesoreria/${url}`, { withCredentials: true }).then((r) => r.data);
 
 const Tarjeta = ({ titulo, valor, nota, alerta }) => (
@@ -295,13 +299,16 @@ const CierreOrden = ({ eventoId, onClose, onChanged }) => {
   );
 };
 
-const Eventos = ({ datos, busqueda, onDocumento, onCierre }) => {
+const Eventos = ({ datos, busqueda, onDocumento, onCierre, onDetalle }) => {
   const [estado, setEstado] = useState('');
+  const [anio, setAnio] = useState('');
+  const [mes, setMes] = useState('');
   const [pagina, setPagina] = useState(1);
   const [porAbrir, setPorAbrir] = useState(false);
   if (!datos) return <p className="ui-table-empty">Cargando…</p>;
   // Un evento entra a tesorería con su primer documento; los aprobados que aún no tienen ninguno se ven aparte.
-  const filas = datos.filas.filter((f) => (porAbrir ? !f.enTesoreria : f.enTesoreria) && (!estado || f.estado === estado) && (!busqueda || matchesSearch(`${f.consecutivo} ${f.evento} ${f.cliente}`, busqueda)));
+  const filas = datos.filas.filter((f) => (porAbrir ? !f.enTesoreria : f.enTesoreria) && (!anio || diaLocal(f.fechaEvento).slice(0, 4) === anio) && (!mes || diaLocal(f.fechaEvento).slice(5, 7) === mes) && (!estado || f.estado === estado) && (!busqueda || matchesSearch(`${f.consecutivo} ${f.evento} ${f.cliente} ${f.vendedor}`, busqueda)));
+  const anios = [...new Set(datos.filas.map((f) => diaLocal(f.fechaEvento).slice(0, 4)).filter(Boolean))].sort().reverse();
   const paginas = Math.max(1, Math.ceil(filas.length / POR_PAGINA));
   const actual = Math.min(pagina, paginas);
   const t = datos.totales;
@@ -323,13 +330,25 @@ const Eventos = ({ datos, busqueda, onDocumento, onCierre }) => {
         <Tarjeta titulo="Resultado operativo" valor={dinero(t.resultado)} alerta={t.resultado < 0} />
         <Tarjeta titulo="Garantías vigentes" valor={dinero(t.garantias)} />
       </div>
-      <div className="mb-4 max-w-xs"><label className="ui-field-label">Estado</label>
-        <select className="ui-input" value={estado} onChange={(e) => setEstado(e.target.value)}>
-          <option value="">Todos los estados</option>
-          <option value="CONTRATADO">Contratado</option>
-          <option value="EN PRODUCCIÓN">En producción</option>
-          <option value="CERRADO">Cerrado</option>
-        </select></div>
+      <div className="mb-4 flex flex-wrap gap-3">
+        <div><label className="ui-field-label">Estado</label>
+          <select className="ui-input min-w-44" value={estado} onChange={(e) => { setEstado(e.target.value); setPagina(1); }}>
+            <option value="">Todos los estados</option>
+            <option value="CONTRATADO">Contratado</option>
+            <option value="EN PRODUCCIÓN">En producción</option>
+            <option value="CERRADO">Cerrado</option>
+          </select></div>
+        <div><label className="ui-field-label">Año</label>
+          <select className="ui-input" value={anio} onChange={(e) => { setAnio(e.target.value); setPagina(1); }}>
+            <option value="">Todos los años</option>
+            {anios.map((a) => <option key={a}>{a}</option>)}
+          </select></div>
+        <div><label className="ui-field-label">Mes</label>
+          <select className="ui-input" value={mes} onChange={(e) => { setMes(e.target.value); setPagina(1); }}>
+            <option value="">Todos los meses</option>
+            {MESES.map((m, i) => <option key={m} value={String(i + 1).padStart(2, '0')}>{m}</option>)}
+          </select></div>
+      </div>
       {t.porAbrir > 0 && (
         <label className="mb-4 flex items-center gap-2 text-sm text-text-muted">
           <input type="checkbox" checked={porAbrir} onChange={(e) => { setPorAbrir(e.target.checked); setPagina(1); }} />
@@ -338,17 +357,19 @@ const Eventos = ({ datos, busqueda, onDocumento, onCierre }) => {
       )}
       <div className="ui-table-wrap">
         <table className="ui-table ui-table-dense">
-          <thead><tr><th>N.º</th><th>Cliente</th><th>Evento</th><th>Estado</th><th>Fecha</th><th>Cobro</th><th className="ui-cell-num">Ingreso</th><th className="ui-cell-num">Costo</th><th className="ui-cell-num">Resultado</th><th className="ui-cell-num">Por cobrar</th><th className="ui-cell-num">Por pagar</th><th></th></tr></thead>
+          <thead><tr><th>N.º</th><th>Cliente</th><th>Evento</th><th>Estado</th><th>Fecha evento</th><th>Solicitado</th><th>Cobro</th><th>Vendedor</th><th className="ui-cell-num">Ingreso</th><th className="ui-cell-num">Costo</th><th className="ui-cell-num">Resultado</th><th className="ui-cell-num">Por cobrar</th><th className="ui-cell-num">Por pagar</th><th></th></tr></thead>
           <tbody>
-            {filas.length === 0 && <tr><td colSpan="12" className="ui-table-empty">Aquí aparecen las cotizaciones aprobadas y las que ya tienen documentos.</td></tr>}
+            {filas.length === 0 && <tr><td colSpan="14" className="ui-table-empty">Aquí aparecen las cotizaciones aprobadas y las que ya tienen documentos.</td></tr>}
             {filas.slice((actual - 1) * POR_PAGINA, actual * POR_PAGINA).map((f) => (
               <tr key={f.id}>
-                <td className="ui-cell-strong">{f.consecutivo}</td>
+                <td className="ui-cell-strong"><button type="button" className="hover:underline" data-testid="tes-evento" onClick={() => onDetalle(f.id)}>{f.consecutivo}</button></td>
                 <td>{toTitleCase(f.cliente)}</td>
-                <td>{f.evento}</td>
+                <td><button type="button" className="text-left hover:underline" onClick={() => onDetalle(f.id)}>{f.evento}</button></td>
                 <td><StatusBadge tone={ESTADOS_EVENTO[f.estado]}>{f.estado}</StatusBadge></td>
                 <td className="whitespace-nowrap">{fechaCorta(f.fechaEvento)}</td>
+                <td className="whitespace-nowrap ui-cell-muted">{fechaCorta(f.fechaSolicitud)}</td>
                 <td>{f.tipoCobro}</td>
+                <td className="ui-cell-muted">{toTitleCase(f.vendedor)}</td>
                 <td className="ui-cell-num">{f.ingreso ? dinero(f.ingreso) : ''}</td>
                 <td className="ui-cell-num">{f.costo ? dinero(f.costo) : ''}</td>
                 <td className="ui-cell-num ui-cell-strong">{f.ingreso || f.costo ? dinero(f.resultado) : ''}</td>
@@ -476,8 +497,6 @@ const NuevaCuenta = ({ onClose, onSaved }) => {
   );
 };
 
-const PAPELES = [['esCliente', 'Cliente'], ['esProveedor', 'Proveedor'], ['esVendedor', 'Vendedor'], ['esComunidad', 'Comunidad']];
-
 const Tesoreria = () => {
   const [pestana, setPestana] = useState('eventos');
   const [datos, setDatos] = useState({ documentos: [], cuentas: [], terceros: [], ordenes: [], tipos: {}, resumen: null, cobrar: null, pagar: null, eventos: null, depositos: [] });
@@ -488,11 +507,11 @@ const Tesoreria = () => {
   const [nuevo, setNuevo] = useState(null);
   const [extracto, setExtracto] = useState(null);
   const [cierre, setCierre] = useState(null);
+  const [detalle, setDetalle] = useState(null);
   const [abierto, setAbierto] = useState(null);
   const [nuevaCuenta, setNuevaCuenta] = useState(false);
   const [importando, setImportando] = useState(false);
   const { user } = useAuth();
-  const [rol, setRol] = useState('');
 
   const cargar = useCallback(async () => {
     const [documentos, cuentas, terceros, ordenes, tipos, resumen, cobrar, pagar, eventos, depositos] = await Promise.all([
@@ -518,15 +537,11 @@ const Tesoreria = () => {
   const paginaReal = Math.min(pagina, paginas);
   const visibles = documentos.slice((paginaReal - 1) * POR_PAGINA, paginaReal * POR_PAGINA);
 
-  const terceros = useMemo(() => datos.terceros.filter((t) => (!rol || t[rol]) && (!busqueda || matchesSearch(`${t.razon_social} ${t.nit_id || ''}`, busqueda))), [datos.terceros, rol, busqueda]);
-  const cambiarPapel = async (tercero, campo) => {
-    await axios.put(`/api/tesoreria/terceros/${tercero.id}`, { [campo]: !tercero[campo] }, { withCredentials: true });
-    setDatos((actual) => ({ ...actual, terceros: actual.terceros.map((t) => (t.id === tercero.id ? { ...t, [campo]: !t[campo] } : t)) }));
-  };
   const r = datos.resumen;
 
   return (
     <main className="flex-1 flex flex-col h-full bg-background-light overflow-hidden font-body">
+      {detalle && <DetalleEvento eventoId={detalle} vendedores={datos.terceros.filter((t) => t.esVendedor)} onClose={() => setDetalle(null)} onChanged={cargar} onCierre={(id) => { setDetalle(null); setCierre(id); }} onDocumento={(inicial) => { setDetalle(null); setNuevo({ inicial }); }} onAbrirDocumento={(d) => { setDetalle(null); abrir(d); }} />}
       {cierre && <CierreOrden eventoId={cierre} onClose={() => setCierre(null)} onChanged={() => { setCierre(null); cargar(); }} />}
       {extracto && <ExtractoTercero terceroId={extracto} cuentas={datos.cuentas} onChanged={() => { setExtracto(null); cargar(); }} onClose={() => setExtracto(null)} onDocumento={(inicial) => { setExtracto(null); setNuevo({ inicial }); }} />}
       {abierto && <DetalleDocumento doc={abierto} cuentas={datos.cuentas} onClose={() => setAbierto(null)} onChanged={() => { setAbierto(null); cargar(); }} onEditar={() => { setNuevo({ inicial: formularioDe(abierto), editarId: abierto.id }); setAbierto(null); }} />}
@@ -614,42 +629,13 @@ const Tesoreria = () => {
           </>
         )}
 
-        {pestana === 'eventos' && <Eventos datos={datos.eventos} busqueda={busqueda} onDocumento={(inicial) => setNuevo({ inicial })} onCierre={setCierre} />}
+        {pestana === 'eventos' && <Eventos datos={datos.eventos} busqueda={busqueda} onDocumento={(inicial) => setNuevo({ inicial })} onCierre={setCierre} onDetalle={setDetalle} />}
         {pestana === 'cobrar' && <Cartera lado="cobrar" datos={datos.cobrar} onAbrir={setExtracto} />}
         {pestana === 'pagar' && <Cartera lado="pagar" datos={datos.pagar} onAbrir={setExtracto} depositos={datos.depositos} />}
         {pestana === 'bancos' && <Bancos cuentas={datos.cuentas} resumen={r} onNuevaCuenta={() => setNuevaCuenta(true)} onChanged={cargar} />}
 
         {pestana === 'terceros' && (
-          <>
-            <div className="mb-4 max-w-xs"><label className="ui-field-label">Papel</label>
-              <select className="ui-input" value={rol} onChange={(e) => setRol(e.target.value)}>
-                <option value="">Todos</option>
-                {PAPELES.map(([clave, etiqueta]) => <option key={clave} value={clave}>{etiqueta}</option>)}
-              </select></div>
-            <div className="ui-table-wrap">
-              <table className="ui-table">
-                <thead><tr><th>Razón social</th><th>NIT / CC</th><th>Papeles</th><th className="ui-cell-num">Nos debe</th><th className="ui-cell-num">Le debemos</th></tr></thead>
-                <tbody>
-                  {terceros.length === 0 && <tr><td colSpan="5" className="ui-table-empty">No hay terceros con ese filtro.</td></tr>}
-                  {terceros.slice(0, 300).map((t) => (
-                    <tr key={t.id}>
-                      <td className="ui-cell-strong"><button type="button" className="text-left hover:underline" onClick={() => setExtracto(t.id)}>{toTitleCase(t.razon_social)}</button></td>
-                      <td className="ui-cell-muted">{t.nit_id || ''}</td>
-                      <td>
-                        <div className="flex flex-wrap gap-1.5">
-                          {PAPELES.map(([clave, etiqueta]) => (
-                            <button key={clave} type="button" onClick={() => cambiarPapel(t, clave)} aria-pressed={t[clave]} className={`ui-badge ${t[clave] ? 'ui-badge-info' : 'ui-badge-off opacity-60'}`}>{etiqueta}</button>
-                          ))}
-                        </div>
-                      </td>
-                      <td className="ui-cell-num">{t.porCobrar ? dinero(t.porCobrar) : ''}</td>
-                      <td className="ui-cell-num">{t.porPagar ? dinero(t.porPagar) : ''}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
+          <Terceros terceros={datos.terceros} busqueda={busqueda} onExtracto={setExtracto} onChanged={cargar} />
         )}
 
         {pestana === 'caja' && <CajaMenor version={datos.documentos} onDocumento={(inicial) => setNuevo({ inicial })} />}
