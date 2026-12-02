@@ -20,6 +20,7 @@ Este documento se genera solo (`npm run permisos:matriz`) a partir de `server/sr
 | Bodega | `inventario` | Sí | Sí | Sí |
 | Catálogo | `comercial` | Sí | Sí | Sí |
 | Clientes | `clientes` | Sí | Sí | Sí |
+| CRM | `crm` | Sí | No | No |
 | Equipo | `equipo` | Sí | Sí | No |
 | Editar y archivar cotizaciones de cualquier persona | `cotizaciones-todas` | Sí | No | No |
 | Borrar productos de bodega y catálogo | `inventario-borrar` | Sí | Sí | No |
@@ -33,7 +34,7 @@ Este documento se genera solo (`npm run permisos:matriz`) a partir de `server/sr
 - **Foto de perfil.** Cada persona cambia la suya; la de otra persona, solo un administrador.
 - **Rol propio.** Un administrador no puede quitarse a sí mismo el rol de administrador.
 
-## Rutas de la API (54)
+## Rutas de la API (67)
 
 `a o b`: basta una de las dos casillas. `a + b`: hacen falta las dos.
 
@@ -52,6 +53,19 @@ Este documento se genera solo (`npm run permisos:matriz`) a partir de `server/sr
 | PUT | `/api/clients/:id` | `clientes` |
 | GET | `/api/clients/check-duplicates` | `clientes` o `cotizaciones` |
 | POST | `/api/clients/cleanup` | Solo administrador |
+| GET | `/api/crm/catalogos` | `crm` |
+| GET | `/api/crm/oportunidades` | `crm` |
+| POST | `/api/crm/oportunidades` | `crm` |
+| GET | `/api/crm/oportunidades/:id` | `crm` |
+| PUT | `/api/crm/oportunidades/:id` | `crm` |
+| POST | `/api/crm/oportunidades/:id/archivar` | `crm` |
+| POST | `/api/crm/oportunidades/:id/cliente` | `crm` |
+| POST | `/api/crm/oportunidades/:id/cotizacion` | `crm` |
+| POST | `/api/crm/oportunidades/:id/etapa` | `crm` |
+| POST | `/api/crm/oportunidades/:id/gestiones` | `crm` |
+| POST | `/api/crm/oportunidades/:id/semaforo` | `crm` |
+| GET | `/api/crm/seguimientos` | `crm` |
+| GET | `/api/crm/tablero` | `crm` |
 | GET | `/api/inventory` | `comercial` o `cotizaciones` |
 | DELETE | `/api/inventory/:id` | `inventario-borrar` |
 | GET | `/api/inventory/alerts` | Todo el equipo |
@@ -94,4 +108,4 @@ Este documento se genera solo (`npm run permisos:matriz`) a partir de `server/sr
 | GET | `/api/users/permission-catalog` | Todo el equipo |
 | POST | `/api/users/profile-picture` | Todo el equipo |
 
-Las casillas se llaman así en pantalla: `cotizaciones` = Cotizaciones; `tareas` = Tasks; `inventario` = Bodega; `comercial` = Catálogo; `clientes` = Clientes; `equipo` = Equipo; `cotizaciones-todas` = Editar y archivar cotizaciones de cualquier persona; `inventario-borrar` = Borrar productos de bodega y catálogo; `clientes-borrar` = Borrar clientes; `tareas-borrar` = Borrar tareas.
+Las casillas se llaman así en pantalla: `cotizaciones` = Cotizaciones; `tareas` = Tasks; `inventario` = Bodega; `comercial` = Catálogo; `clientes` = Clientes; `crm` = CRM; `equipo` = Equipo; `cotizaciones-todas` = Editar y archivar cotizaciones de cualquier persona; `inventario-borrar` = Borrar productos de bodega y catálogo; `clientes-borrar` = Borrar clientes; `tareas-borrar` = Borrar tareas.
