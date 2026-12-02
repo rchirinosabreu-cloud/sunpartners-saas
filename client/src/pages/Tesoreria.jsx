@@ -8,7 +8,6 @@ import StatusBadge from '../components/ui/StatusBadge';
 import Dialog from '../components/ui/Dialog';
 import { confirmDialog } from '../components/ui/ConfirmDialog';
 import { AplicarBono, PagoEnLote } from '../components/tesoreria/AccionesTercero';
-import Conciliacion from '../components/tesoreria/Conciliacion';
 import CajaMenor from '../components/tesoreria/CajaMenor';
 import Informes from '../components/tesoreria/Informes';
 import DetalleEvento from '../components/tesoreria/DetalleEvento';

@@ -40,7 +40,7 @@ const verificarExtracto = (cabecera, renglones) => {
   return pruebas;
 };
 
-const cargarExtracto = async (codigo, renglones, cabecera) => {
+const cargarExtracto = async (codigo, renglones, cabecera, archivo) => {
   const cuenta = await cuentaDeBanco(codigo);
   if (!Array.isArray(renglones) || !renglones.length) throw new TesoreriaError('El archivo no trae movimientos.');
   if (renglones.length > 3000) throw new TesoreriaError('El archivo trae demasiados movimientos; cárgalo por meses.');
@@ -55,7 +55,7 @@ const cargarExtracto = async (codigo, renglones, cabecera) => {
     const orden = repetidosEnArchivo.get(base) || 0;
     repetidosEnArchivo.set(base, orden + 1);
     const saldo = r.saldo === null || r.saldo === undefined || r.saldo === '' || !Number.isFinite(Number(r.saldo)) ? null : redondear(Number(r.saldo));
-    return { cuenta: cuenta.codigo, fecha: new Date(`${fecha}T00:00:00Z`), descripcion, valor, saldo, orden: i, huella: crypto.createHash('sha1').update(`${base}|${orden}`).digest('hex') };
+    return { cuenta: cuenta.codigo, fecha: new Date(`${fecha}T00:00:00Z`), descripcion, valor, saldo, orden: i, archivo: archivo ? String(archivo).slice(0, 200) : null, huella: crypto.createHash('sha1').update(`${base}|${orden}`).digest('hex') };
   });
   const pruebas = verificarExtracto(cabecera, datos);
   const fallas = pruebas.filter((p) => !p.ok);
@@ -64,33 +64,39 @@ const cargarExtracto = async (codigo, renglones, cabecera) => {
   return { nuevos: count, repetidos: datos.length - count, pruebas };
 };
 
-// Efecto neto de cada documento vigente sobre la cuenta.
+// Efecto neto de cada documento vigente sobre la cuenta. Como en Qoda, el corte y la fecha del documento
+// salen de sus asientos en esa cuenta: la fecha es la del primero.
 const documentosDeLaCuenta = async (codigo, hasta) => {
   const lineas = await prisma.lineaAsiento.findMany({
     where: { cuenta: codigo, documento: { anulado: false }, ...(hasta ? { fecha: { lte: hasta } } : {}) },
-    select: { debito: true, credito: true, documento: { select: { id: true, tipo: true, numero: true, fecha: true, detalle: true, tercero: { select: { razon_social: true } } } } }
+    select: { debito: true, credito: true, fecha: true, documento: { select: { id: true, tipo: true, numero: true, numeroExterno: true, detalle: true, tercero: { select: { razon_social: true } } } } }
   });
   const netos = new Map();
   for (const l of lineas) {
-    const d = netos.get(l.documento.id) || { id: l.documento.id, documento: etiqueta(l.documento), fecha: l.documento.fecha, detalle: l.documento.detalle, tercero: l.documento.tercero?.razon_social || null, valor: 0 };
-    d.valor = redondear(d.valor + l.debito - l.credito);
+    const d = netos.get(l.documento.id) || { id: l.documento.id, documento: etiqueta(l.documento), tipo: l.documento.tipo, numero: l.documento.numeroExterno || String(l.documento.numero), fecha: l.fecha, detalle: l.documento.detalle, tercero: l.documento.tercero?.razon_social || null, valor: 0 };
+    d.valor += l.debito - l.credito;
+    if (l.fecha < d.fecha) d.fecha = l.fecha;
     netos.set(d.id, d);
   }
-  return [...netos.values()].filter((d) => Math.abs(d.valor) > 0.005);
+  return [...netos.values()].map((d) => ({ ...d, valor: redondear(d.valor) })).filter((d) => Math.abs(d.valor) >= 0.01);
 };
 
-const estado = async (codigo) => {
+const dia = (textoFecha) => (FECHA.test(textoFecha || '') ? new Date(`${textoFecha}T00:00:00Z`) : null);
+
+const estado = async (codigo, filtro = {}) => {
   const cuenta = await cuentaDeBanco(codigo);
+  const desde = dia(filtro.desde); const hasta = dia(filtro.hasta);
   const [movimientos, documentos, enlaces, hechas] = await Promise.all([
-    prisma.movimientoBanco.findMany({ where: { cuenta: cuenta.codigo }, orderBy: [{ fecha: 'desc' }, { createdAt: 'desc' }, { orden: 'desc' }] }),
-    documentosDeLaCuenta(cuenta.codigo),
+    prisma.movimientoBanco.findMany({ where: { cuenta: cuenta.codigo }, orderBy: [{ fecha: 'asc' }, { createdAt: 'asc' }, { orden: 'asc' }] }),
+    documentosDeLaCuenta(cuenta.codigo, hasta),
     prisma.conciliacionDocumento.findMany({ where: { cuenta: cuenta.codigo }, select: { documentoId: true, conciliacionId: true } }),
     prisma.conciliacion.findMany({ where: { cuenta: cuenta.codigo }, orderBy: { createdAt: 'desc' }, take: 200, include: { movimientos: { select: { id: true, fecha: true, descripcion: true, valor: true } }, documentos: { select: { documentoId: true } } } })
   ]);
   const conciliados = new Set(enlaces.map((e) => e.documentoId));
   const porId = new Map(documentos.map((d) => [d.id, d]));
-  const sinConciliar = movimientos.filter((m) => !m.conciliacionId);
-  const pendientes = documentos.filter((d) => !conciliados.has(d.id)).sort((a, b) => b.fecha - a.fecha);
+  const sinConciliar = movimientos.filter((m) => !m.conciliacionId && (!desde || m.fecha >= desde) && (!hasta || m.fecha <= hasta));
+  // Como en Qoda: del más viejo al más nuevo y, en el mismo día, primero el de mayor valor.
+  const pendientes = documentos.filter((d) => !conciliados.has(d.id) && (!desde || d.fecha >= desde)).sort((a, b) => a.fecha - b.fecha || Math.abs(b.valor) - Math.abs(a.valor));
   const meses = [...movimientos.reduce((mapa, m) => {
     const mes = m.fecha.toISOString().slice(0, 7);
     const actual = mapa.get(mes) || { mes, movimientos: 0, conciliados: 0 };
@@ -102,7 +108,7 @@ const estado = async (codigo) => {
     paso: movimientos.length === 0 ? 'cargar' : sinConciliar.some((m) => cuentaSugerida(m.descripcion)) ? 'imputar' : sinConciliar.length ? 'conciliar' : 'al-dia',
     cargosSinImputar: sinConciliar.filter((m) => cuentaSugerida(m.descripcion)).length,
     // El saldo del banco es el que publica el último renglón; sin ese dato, la suma de lo cargado.
-    saldoExtracto: movimientos[0] && movimientos[0].saldo !== null ? movimientos[0].saldo : redondear(movimientos.reduce((s, m) => s + m.valor, 0)),
+    saldoExtracto: movimientos.length && movimientos[movimientos.length - 1].saldo !== null ? movimientos[movimientos.length - 1].saldo : redondear(movimientos.reduce((s, m) => s + m.valor, 0)),
     saldoLibros: redondear(documentos.reduce((s, d) => s + d.valor, 0)),
     movimientos: sinConciliar.map((m) => ({ id: m.id, fecha: m.fecha, descripcion: m.descripcion, valor: m.valor })),
     documentos: pendientes,
@@ -158,15 +164,18 @@ const eliminarMes = async (codigo, mes) => {
 // no, y lo que el sistema tiene y el banco no.
 const tablero = async (codigo, hastaTexto) => {
   const cuenta = await cuentaDeBanco(codigo);
-  const hasta = FECHA.test(hastaTexto || '') ? new Date(`${hastaTexto}T00:00:00Z`) : new Date(Date.now() - 5 * 3600000);
+  // Sin fecha, el corte es el último día con extracto de cualquier cuenta; si no hay ninguno, hoy.
+  const ultimaCargada = dia(hastaTexto) ? null : await prisma.movimientoBanco.findFirst({ orderBy: { fecha: 'desc' }, select: { fecha: true } });
+  const hasta = dia(hastaTexto) || ultimaCargada?.fecha || new Date(new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10));
   const todos = await prisma.movimientoBanco.findMany({ where: { cuenta: cuenta.codigo }, orderBy: [{ fecha: 'asc' }, { createdAt: 'asc' }, { orden: 'asc' }] });
   if (!todos.length) return { cuenta: { codigo: cuenta.codigo, nombre: cuenta.nombre }, hasta: hasta.toISOString().slice(0, 10), sinExtracto: true };
   const desde = todos[0].fecha;
   const alCorte = todos.filter((m) => m.fecha <= hasta);
   const ultimo = alCorte[alCorte.length - 1];
   const traeSaldo = todos[0].saldo !== null;
-  const aperturaBanco = traeSaldo ? redondear(todos[0].saldo - todos[0].valor) : null;
-  const saldoBanco = traeSaldo && ultimo && ultimo.saldo !== null ? ultimo.saldo : null;
+  // Como Qoda: un renglón sin saldo cuenta como cero, y sin renglones hasta el corte no hay saldo del banco.
+  const aperturaBanco = redondear((Number(todos[0].saldo) || 0) - todos[0].valor);
+  const saldoBanco = ultimo ? Number(ultimo.saldo) || 0 : null;
   const [documentos, enlaces] = await Promise.all([
     documentosDeLaCuenta(cuenta.codigo, hasta),
     prisma.conciliacionDocumento.findMany({ where: { cuenta: cuenta.codigo }, select: { documentoId: true } })
@@ -215,17 +224,17 @@ function cuentaSugerida(descripcion) {
 
 const cargosPendientes = async (codigo) => {
   const cuenta = await cuentaDeBanco(codigo);
-  const movimientos = await prisma.movimientoBanco.findMany({ where: { cuenta: cuenta.codigo, conciliacionId: null }, select: { descripcion: true, valor: true } });
+  const movimientos = await prisma.movimientoBanco.findMany({ where: { cuenta: cuenta.codigo, conciliacionId: null }, orderBy: [{ createdAt: 'asc' }, { orden: 'asc' }], select: { descripcion: true, valor: true, fecha: true } });
   const grupos = new Map();
   for (const m of movimientos) {
     const d = concepto(m.descripcion);
-    const g = grupos.get(d) || { descripcion: d, movimientos: 0, total: 0, sugerida: cuentaSugerida(d) };
-    g.movimientos += 1; g.total = redondear(g.total + m.valor);
+    const g = grupos.get(d) || { descripcion: d, movimientos: 0, total: 0, sugerida: cuentaSugerida(d), dias: [] };
+    g.movimientos += 1; const f = m.fecha.toISOString().slice(0, 10); if (!g.dias.includes(f)) g.dias.push(f); g.total = redondear(g.total + m.valor);
     grupos.set(d, g);
   }
   const cuentas = await prisma.cuentaContable.findMany({ where: { activa: true, esPadre: false }, orderBy: { codigo: 'asc' }, select: { codigo: true, nombre: true } });
   return {
-    conceptos: [...grupos.values()].sort((a, b) => Number(Boolean(b.sugerida)) - Number(Boolean(a.sugerida)) || b.movimientos - a.movimientos),
+    conceptos: [...grupos.values()].sort((a, b) => b.movimientos - a.movimientos),
     cuentas: cuentas.filter((c) => !esCuentaCaja(c.codigo))
   };
 };
@@ -270,4 +279,40 @@ const imputarCargos = async (codigo, reglas, userId) => {
   return { movimientos: pendientes.length, comprobantes };
 };
 
-module.exports = { cargarExtracto, verificarExtracto, estado, conciliar, deshacer, eliminarMes, tablero, cuentaSugerida, cargosPendientes, imputarCargos };
+// Todas las conciliaciones hechas a mano, de todas las cuentas, de la más reciente a la más vieja.
+const hechasTodas = async () => {
+  const lista = await prisma.conciliacion.findMany({ orderBy: [{ orden: 'asc' }, { createdAt: 'asc' }], select: { id: true, cuenta: true, createdAt: true, movimientos: { select: { valor: true } }, _count: { select: { documentos: true } } } });
+  // Como en Qoda: por día, la más reciente arriba; dentro del día, en el orden en que se hicieron.
+  // Las traídas de Qoda guardan solo el día (medianoche UTC); las hechas aquí, la hora real.
+  const diaDe = (c) => (c.createdAt.getTime() % 86400000 === 0 ? c.createdAt : new Date(c.createdAt.getTime() - 5 * 3600000)).toISOString().slice(0, 10);
+  lista.sort((a, b) => diaDe(b).localeCompare(diaDe(a)));
+  return lista.map((c) => ({ id: c.id, cuenta: c.cuenta, fecha: diaDe(c), movimientos: c.movimientos.length, documentos: c._count.documentos, valor: redondear(c.movimientos.reduce((s, m) => s + m.valor, 0)) }));
+};
+
+// Qué hay cargado por cuenta y mes, con el archivo del que salió y si parece cargado más de una vez.
+const controlCargue = async () => {
+  const [movimientos, cuentas] = await Promise.all([
+    prisma.movimientoBanco.findMany({ select: { cuenta: true, fecha: true, valor: true, descripcion: true, archivo: true, conciliacionId: true } }),
+    prisma.cuentaContable.findMany({ select: { codigo: true, nombre: true } })
+  ]);
+  const nombre = new Map(cuentas.map((c) => [c.codigo, c.nombre]));
+  const grupos = new Map();
+  for (const m of movimientos) {
+    const mes = m.fecha.toISOString().slice(0, 7);
+    const k = `${m.cuenta}|${mes}`;
+    const g = grupos.get(k) || { cuenta: m.cuenta, nombre: nombre.get(m.cuenta) || m.cuenta, mes, movimientos: 0, conciliados: 0, neto: 0, archivos: [], iguales: new Map() };
+    g.movimientos += 1; g.neto += m.valor; if (m.conciliacionId) g.conciliados += 1;
+    if (m.archivo && !g.archivos.includes(m.archivo)) g.archivos.push(m.archivo);
+    const igual = `${m.fecha.toISOString().slice(0, 10)}|${m.valor.toFixed(2)}|${String(m.descripcion || '').trim().toUpperCase()}`;
+    g.iguales.set(igual, (g.iguales.get(igual) || 0) + 1);
+    grupos.set(k, g);
+  }
+  return [...grupos.values()].sort((a, b) => a.cuenta.localeCompare(b.cuenta) || a.mes.localeCompare(b.mes)).map(({ iguales, ...g }) => {
+    // Si todos los renglones del mes aparecen el mismo número de veces (dos o más), el mes entró repetido.
+    const veces = [...iguales.values()];
+    const repetido = veces.length >= 2 && veces[0] >= 2 && veces.every((v) => v === veces[0]) ? veces[0] : 0;
+    return { ...g, neto: redondear(g.neto), veces: repetido };
+  });
+};
+
+module.exports = { hechasTodas, controlCargue, cargarExtracto, verificarExtracto, estado, conciliar, deshacer, eliminarMes, tablero, cuentaSugerida, cargosPendientes, imputarCargos };

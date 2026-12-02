@@ -537,6 +537,8 @@ model MovimientoBanco {
   // Posición del renglón dentro del archivo: el último del día es el saldo con que cierra el día.
   orden          Int           @default(0)
   huella         String
+  // Nombre del archivo del banco del que salió el renglón.
+  archivo        String?
   conciliacionId String?
   createdAt      DateTime      @default(now())
   conciliacion   Conciliacion? @relation(fields: [conciliacionId], references: [id], onDelete: SetNull)
@@ -550,6 +552,8 @@ model Conciliacion {
   id          String                  @id @default(uuid())
   cuenta      String
   valor       Float
+  // Posición en la hoja de Qoda: desempata las hechas el mismo día.
+  orden       Int                     @default(0)
   createdById String?
   createdAt   DateTime                @default(now())
   movimientos MovimientoBanco[]

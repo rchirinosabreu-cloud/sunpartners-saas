@@ -240,7 +240,7 @@ const importarQoda = async (entrada, userId) => {
     for (const c of d.conciliaciones || []) grupoDeMov.set(String(c.MovBancoID), String(c.GrupoID));
     const grupos = new Map();
     for (const c of d.conciliaciones || []) {
-      const g = grupos.get(String(c.GrupoID)) || { id: crypto.randomUUID(), cuenta: String(c.Cuenta), fecha: diaDe(c.Fecha) || new Date(), documentos: new Set(), valor: 0 };
+      const g = grupos.get(String(c.GrupoID)) || { id: crypto.randomUUID(), cuenta: String(c.Cuenta), fecha: diaDe(c.Fecha) || new Date(), documentos: new Set(), valor: 0, orden: grupos.size };
       if (idNuevo.has(String(c.DocumentoID))) g.documentos.add(idNuevo.get(String(c.DocumentoID)));
       grupos.set(String(c.GrupoID), g);
     }
@@ -259,11 +259,11 @@ const importarQoda = async (entrada, userId) => {
       const grupo = grupos.get(grupoDeMov.get(String(m.ID)));
       if (grupo) grupo.valor = redondear(grupo.valor + valor);
       const id = crypto.randomUUID(); movNuevo.set(String(m.ID), id);
-      movimientos.push({ id, cuenta, fecha, descripcion, valor, saldo: m.SaldoBanco === '' || m.SaldoBanco === null || m.SaldoBanco === undefined ? null : numero(m.SaldoBanco), orden: i, huella, conciliacionId: grupo ? grupo.id : null });
+      movimientos.push({ id, cuenta, fecha, descripcion, valor, saldo: m.SaldoBanco === '' || m.SaldoBanco === null || m.SaldoBanco === undefined ? null : numero(m.SaldoBanco), orden: i, huella, archivo: texto(m.Archivo, 200) || null, conciliacionId: grupo ? grupo.id : null });
     });
     const enlaces = []; const vistos = new Set();
     for (const g of grupos.values()) for (const documentoId of g.documentos) { const k = `${documentoId}|${g.cuenta}`; if (!vistos.has(k)) { vistos.add(k); enlaces.push({ conciliacionId: g.id, documentoId, cuenta: g.cuenta }); } }
-    await porLotes([...grupos.values()].map((g) => ({ id: g.id, cuenta: g.cuenta, valor: g.valor, createdAt: g.fecha, createdById: userId || null })), 1000, (lote) => tx.conciliacion.createMany({ data: lote }));
+    await porLotes([...grupos.values()].map((g) => ({ id: g.id, cuenta: g.cuenta, valor: g.valor, orden: g.orden, createdAt: g.fecha, createdById: userId || null })), 1000, (lote) => tx.conciliacion.createMany({ data: lote }));
     await porLotes(movimientos, 2000, (lote) => tx.movimientoBanco.createMany({ data: lote }));
     await porLotes(enlaces, 2000, (lote) => tx.conciliacionDocumento.createMany({ data: lote }));
 

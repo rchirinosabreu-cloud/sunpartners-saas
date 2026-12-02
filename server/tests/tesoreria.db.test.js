@@ -357,6 +357,13 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     expect(e.movimientos).toHaveLength(2);
     expect(e.documentos).toHaveLength(0);
     expect(e.hechas).toHaveLength(2);
+    // Las ventanas generales, como en Qoda: conciliaciones hechas de todas las cuentas y control de cargue por mes.
+    const hechas = (await como(adminCookie, 'get', '/api/tesoreria/conciliaciones')).body.filter((g) => g.cuenta === cuenta);
+    expect(hechas.map((g) => [g.movimientos, g.documentos, g.valor])).toEqual([[1, 2, -350], [1, 1, 900]]);
+    const cargue = (await como(adminCookie, 'get', '/api/tesoreria/conciliaciones/cargue')).body.filter((f) => f.cuenta === cuenta);
+    expect(cargue).toMatchObject([{ mes: '2026-12', movimientos: 4, conciliados: 2, neto: 526, nombre: `Conciliar ${stamp}` }]);
+    // Con rango de fechas solo quedan los pendientes de esos días, del más viejo al más nuevo.
+    expect((await como(adminCookie, 'get', `${url}?desde=2026-12-22`)).body.movimientos).toHaveLength(0);
     expect((await como(adminCookie, 'post', `${url}/eliminar-mes`).send({ mes: '2026-12' })).status).toBe(400);
     expect((await como(adminCookie, 'post', `/api/tesoreria/conciliaciones/${hecha.body.id}/deshacer`)).status).toBe(201);
     e = (await como(adminCookie, 'get', url)).body;

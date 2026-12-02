@@ -6,8 +6,8 @@ import { dinero, fechaCorta, formatoSS, hoyColombia } from './formato';
 
 const api = (url) => axios.get(`/api/tesoreria/${url}`, { withCredentials: true }).then((r) => r.data);
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
-const MAS = [['cargue', 'Cargar otro mes'], ['cargue', 'Control de cargue'], ['tablero', 'Tablero de conciliación'], ['hechas', 'Conciliaciones hechas']];
-const VISTA_DEL_PASO = { cargar: 'cargue', imputar: 'cargos', conciliar: 'conciliar', listo: 'tablero' };
+const MAS = [['cargar', 'Cargar otro mes'], ['cargue', 'Control de cargue'], ['tablero', 'Tablero de conciliación'], ['hechas', 'Conciliaciones hechas']];
+const VISTA_DEL_PASO = { cargar: 'cargar', imputar: 'cargos', conciliar: 'conciliar', listo: 'tablero' };
 
 // Tarjeta de la cuenta elegida: lo que dice el banco, lo que dice el sistema y el paso que sigue.
 const TarjetaConciliacion = ({ cuenta, onAbrir }) => {
@@ -76,7 +76,7 @@ const Bancos = ({ version, onNuevaCuenta, onChanged }) => {
 
   return (
     <div data-testid="tes-bancos">
-      {conciliando && <Conciliacion cuenta={conciliando.cuenta} vistaInicial={conciliando.vista} onClose={() => setConciliando(null)} onChanged={onChanged} />}
+      {conciliando && <Conciliacion cuenta={conciliando.cuenta} cuentas={panel.cuentas.filter((c) => !c.personal && c.codigo !== '1105')} vistaInicial={conciliando.vista} onClose={() => setConciliando(null)} onChanged={onChanged} />}
       {negativos && <CuentasNegativo onClose={() => setNegativos(false)} />}
       <div className="mb-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <div className="ui-card overflow-hidden">
