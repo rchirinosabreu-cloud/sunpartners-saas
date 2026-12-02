@@ -1,9 +1,13 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
 import StatusBadge from '../ui/StatusBadge';
 import { dinero } from './formato';
-import { finanzasDeLaCotizacion } from './finanzasCotizacion';
+import { finanzasDeLaCotizacion, facturaDesdeCotizacion } from './finanzasCotizacion';
+
+// El formulario de documentos es grande: solo se descarga si alguien pulsa el botón.
+const NuevoDocumento = lazy(() => import('./NuevoDocumento'));
+const api = (ruta) => axios.get(`/api/tesoreria/${ruta}`, { withCredentials: true }).then((r) => r.data);
 
 const Renglon = ({ nombre, valor, fuerte, alerta }) => (
   <div className="flex items-baseline justify-between gap-4 border-b border-border-color py-2 text-sm last:border-b-0">
@@ -14,15 +18,22 @@ const Renglon = ({ nombre, valor, fuerte, alerta }) => (
 
 // Tarjeta de la cotización con su plata según Tesorería: lo facturado, lo que falta por cobrar, los costos
 // y el resultado. Solo la ve quien tiene el módulo de Tesorería; las cifras son las mismas de la orden allá.
-const FinanzasCotizacion = ({ quotationId }) => {
-  const [finanzas, setFinanzas] = useState(null);
-  useEffect(() => {
-    let vigente = true;
-    axios.get(`/api/tesoreria/eventos/${quotationId}`, { withCredentials: true })
-      .then(({ data }) => { if (vigente) setFinanzas(finanzasDeLaCotizacion(data)); })
-      .catch(() => { if (vigente) setFinanzas(null); });
-    return () => { vigente = false; };
-  }, [quotationId]);
+const FinanzasCotizacion = ({ quotationId, estado }) => {
+  const [detalle, setDetalle] = useState(null);
+  const [factura, setFactura] = useState(null); // { inicial, cuentas, terceros, ordenes }
+  const [abriendo, setAbriendo] = useState(false);
+  const cargar = useCallback(() => api(`eventos/${quotationId}`).then(setDetalle).catch(() => setDetalle(null)), [quotationId]);
+  useEffect(() => { cargar(); }, [cargar]);
+  const finanzas = finanzasDeLaCotizacion(detalle);
+  const inicial = facturaDesdeCotizacion(detalle, estado);
+
+  const facturar = async () => {
+    setAbriendo(true);
+    try {
+      const [cuentas, terceros, ordenes] = await Promise.all([api('cuentas'), api('terceros'), api('ordenes')]);
+      setFactura({ inicial, cuentas, terceros, ordenes });
+    } finally { setAbriendo(false); }
+  };
   if (!finanzas) return null;
 
   return (
@@ -43,6 +54,18 @@ const FinanzasCotizacion = ({ quotationId }) => {
           {finanzas.porPagar !== 0 && <Renglon nombre="Por pagar" valor={dinero(finanzas.porPagar)} />}
           <Renglon nombre="Resultado" valor={`${dinero(finanzas.resultado)}${finanzas.margen === null ? '' : ` · ${String(finanzas.margen).replace('.', ',')} %`}`} fuerte alerta={finanzas.resultado < 0} />
         </dl>
+      )}
+      {inicial && (
+        <button type="button" className="ui-btn ui-btn-secondary mt-4 w-full" onClick={facturar} disabled={abriendo} data-testid="cotizacion-facturar">
+          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">receipt</span>
+          {abriendo ? 'Abriendo…' : 'Registrar factura de venta'}
+        </button>
+      )}
+      {factura && (
+        <Suspense fallback={null}>
+          <NuevoDocumento inicial={factura.inicial} cuentas={factura.cuentas} terceros={factura.terceros} ordenes={factura.ordenes}
+            onClose={() => setFactura(null)} onSaved={() => { setFactura(null); cargar(); }} />
+        </Suspense>
       )}
       <Link to="/tesoreria" className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
         Abrir Tesorería<span className="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>

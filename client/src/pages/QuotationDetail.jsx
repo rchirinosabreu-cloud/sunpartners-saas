@@ -505,7 +505,7 @@ const QuotationDetail = () => {
                 </div>
               </div>
 
-              {can(user, 'tesoreria') && <FinanzasCotizacion quotationId={quotation.id} />}
+              {can(user, 'tesoreria') && <FinanzasCotizacion quotationId={quotation.id} estado={quotation.estado} />}
 
               <div className="bg-white border border-zinc-200 rounded p-6">
                 <h3 className="text-xs font-semibold  tracking-widest text-zinc-500 mb-6 flex items-center gap-2">

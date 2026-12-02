@@ -21,3 +21,17 @@ export const finanzasDeLaCotizacion = (detalle) => {
     margen: facturado > 0 ? Math.round((resumen.resultado / facturado) * 1000) / 10 : null
   };
 };
+
+// Estados de la cotización en los que ya hay algo que facturar.
+const APROBADAS = ['APROBADA', 'ACCEPTED_PENDING_OC', 'CONFIRMED', 'EJECUCION'];
+
+// Datos con los que se abre la factura de venta desde la cotización, para no digitarla: la orden, el cliente
+// y lo que falta por facturar. null cuando no corresponde facturar (sin aprobar, anulada, cerrada o ya facturada).
+export const facturaDesdeCotizacion = (detalle, estadoCotizacion) => {
+  const finanzas = finanzasDeLaCotizacion(detalle);
+  const evento = detalle?.evento;
+  if (!finanzas || !evento?.id || evento.consecutivo === null || evento.consecutivo === undefined) return null;
+  if (evento.anulada || evento.cerrado || finanzas.porFacturar <= 0) return null;
+  if (!APROBADAS.includes(estadoCotizacion) && !finanzas.hayMovimientos) return null;
+  return { tipo: 'FV', quotationId: evento.id, terceroId: evento.clienteId || '', subtotal: String(finanzas.porFacturar), detalle: evento.nombre || '' };
+};
