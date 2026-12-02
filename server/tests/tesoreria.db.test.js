@@ -367,7 +367,7 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     const f = (dia) => `2026-05-${dia}T05:00:00.000Z`;
     const archivo = { ok: true, data: {
       terceros: [
-        { ID: 1, NitCC: `9${stamp}`.replace(/\D/g, '5').padEnd(9, '7'), RazonSocial: `CLIENTE QODA ${stamp}`, EsCliente: true, EsProveedor: false, EsVendedor: false, EsComunidad: false, ComisionPct: '', Telefono: '', Correo: '', Activo: true },
+        { ID: 1, NitCC: `77${Date.now()}`, RazonSocial: `CLIENTE QODA ${stamp}`, EsCliente: true, EsProveedor: false, EsVendedor: false, EsComunidad: false, ComisionPct: '', Telefono: '', Correo: '', Activo: true },
         { ID: 2, NitCC: '', RazonSocial: `PROVEEDOR QODA ${stamp}`, EsCliente: false, EsProveedor: true, EsVendedor: false, EsComunidad: false, ComisionPct: '', Telefono: '', Correo: '', Activo: true }
       ],
       cuentasPuc: [{ Codigo: 5905, Nombre: 'Gastos diversos', Naturaleza: 'debito', PadreID: '', Activa: false }],
