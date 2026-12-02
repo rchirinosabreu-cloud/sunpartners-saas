@@ -45,6 +45,9 @@ const importarQoda = async (entrada, userId) => {
     const porNit = new Map(); const porNombre = new Map();
     for (const c of clientes) { if (soloDigitos(c.nit_id).length >= 5) porNit.set(soloDigitos(c.nit_id), c); if (!porNombre.has(normal(c.razon_social))) porNombre.set(normal(c.razon_social), c); }
     const tercero = new Map();
+    const todosLosNits = await tx.$queryRaw`SELECT nit_id, "deletedAt" FROM "Client" WHERE nit_id IS NOT NULL`;
+    const nitsUsados = new Set(); const nitsBorrados = new Set();
+    for (const f of todosLosNits) { nitsUsados.add(f.nit_id); nitsUsados.add(soloDigitos(f.nit_id)); if (f.deletedAt) { nitsBorrados.add(f.nit_id); nitsBorrados.add(soloDigitos(f.nit_id)); } }
     let tercerosNuevos = 0;
     for (const t of d.terceros) {
       const nit = soloDigitos(t.NitCC);
@@ -56,7 +59,13 @@ const importarQoda = async (entrada, userId) => {
         const suma = { esCliente: ficha.esCliente || papeles.esCliente, esProveedor: ficha.esProveedor || papeles.esProveedor, esVendedor: ficha.esVendedor || papeles.esVendedor, esComunidad: ficha.esComunidad || papeles.esComunidad };
         if (Object.keys(suma).some((k) => suma[k] !== ficha[k])) await tx.client.update({ where: { id: ficha.id }, data: suma });
       } else {
-        const nitLibre = nit.length >= 5 && !porNit.has(nit) ? texto(t.NitCC, 40) : null;
+        // El NIT es único en la base y también lo ocupan las fichas borradas, que las consultas normales no muestran.
+        let nitLibre = nit.length >= 5 ? texto(t.NitCC, 40) : null;
+        if (nitLibre && (nitsUsados.has(nitLibre) || nitsUsados.has(nit))) {
+          if (nitsBorrados.has(nitLibre) || nitsBorrados.has(nit)) avisos.push(`${nombre} quedó sin NIT porque el ${nitLibre} lo tiene una ficha borrada de la base de datos.`);
+          nitLibre = null;
+        }
+        if (nitLibre) { nitsUsados.add(nitLibre); nitsUsados.add(nit); }
         ficha = await tx.client.create({ data: { razon_social: nombre, nit_id: nitLibre, documentType: 'NIT', telefono: texto(t.Telefono, 40), ...papeles, comisionPct: Number(t.ComisionPct) > 0 ? Number(t.ComisionPct) : null, observaciones: 'Traído de la tesorería anterior (Qoda).' }, select: { id: true, nit_id: true, razon_social: true, esCliente: true, esProveedor: true, esVendedor: true, esComunidad: true } });
         tercerosNuevos += 1;
         if (nitLibre) porNit.set(nit, ficha);

@@ -365,10 +365,14 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
   it('trae los datos de Qoda tal como están, une cada orden a su cotización y se puede repetir', async () => {
     const ss = 900000 + Math.floor(Math.random() * 90000);
     const f = (dia) => `2026-05-${dia}T05:00:00.000Z`;
+    // Una ficha borrada sigue ocupando su NIT aunque las consultas normales no la muestren.
+    const nitBorrado = `88${Date.now()}`;
+    await prisma.client.create({ data: { razon_social: `Ficha borrada ${stamp}`, nit_id: nitBorrado, deletedAt: new Date() } });
     const archivo = { ok: true, data: {
       terceros: [
         { ID: 1, NitCC: `77${Date.now()}`, RazonSocial: `CLIENTE QODA ${stamp}`, EsCliente: true, EsProveedor: false, EsVendedor: false, EsComunidad: false, ComisionPct: '', Telefono: '', Correo: '', Activo: true },
-        { ID: 2, NitCC: '', RazonSocial: `PROVEEDOR QODA ${stamp}`, EsCliente: false, EsProveedor: true, EsVendedor: false, EsComunidad: false, ComisionPct: '', Telefono: '', Correo: '', Activo: true }
+        { ID: 2, NitCC: '', RazonSocial: `PROVEEDOR QODA ${stamp}`, EsCliente: false, EsProveedor: true, EsVendedor: false, EsComunidad: false, ComisionPct: '', Telefono: '', Correo: '', Activo: true },
+        { ID: 3, NitCC: nitBorrado, RazonSocial: `TERCERO CON NIT DE BORRADO ${stamp}`, EsCliente: false, EsProveedor: true, EsVendedor: false, EsComunidad: false, ComisionPct: '', Telefono: '', Correo: '', Activo: true }
       ],
       cuentasPuc: [{ Codigo: 5905, Nombre: 'Gastos diversos', Naturaleza: 'debito', PadreID: '', Activa: false }],
       ordenesServicio: [
@@ -409,8 +413,9 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     await prisma.documentoContable.deleteMany({});
     const primera = await como(adminCookie, 'post', url).send(archivo);
     expect(primera.status).toBe(201);
-    expect(primera.body).toMatchObject({ terceros: 2, tercerosNuevos: 2, ordenes: 1, ordenesEnlazadas: 0, ordenesHistoricas: 1, documentos: 4, anulados: 1, lineas: 9, movimientosBanco: 2, conciliaciones: 1, comprobacion: { coincide: true, debitosCargados: 2840 } });
+    expect(primera.body).toMatchObject({ terceros: 3, tercerosNuevos: 3, ordenes: 1, ordenesEnlazadas: 0, ordenesHistoricas: 1, documentos: 4, anulados: 1, lineas: 9, movimientosBanco: 2, conciliaciones: 1, comprobacion: { coincide: true, debitosCargados: 2840 } });
     expect(primera.body.avisos.join(' ')).toMatch(/orden .* está anulada/);
+    expect(primera.body.avisos.join(' ')).toMatch(/quedó sin NIT/);
 
     const evento = await prisma.quotation.findUnique({ where: { consecutivo: ss }, include: { client: true } });
     expect(evento).toMatchObject({ nombre_evento: 'EVENTO HISTORICO', tesoreriaCerrada: true, numeroFactura: '1516', vlrNeto: 1000, vlrTotal: 1190 });
