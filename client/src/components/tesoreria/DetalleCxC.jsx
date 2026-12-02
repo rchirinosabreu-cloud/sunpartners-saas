@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import Dialog from '../ui/Dialog';
 import StatusBadge from '../ui/StatusBadge';
-import { AplicarBono } from './AccionesTercero';
+import { AplicarBono, CruceCuentas } from './AccionesTercero';
 import { dinero, fechaCorta, formatoSS } from './formato';
 
 const Dato = ({ etiqueta, valor, tono = '' }) => (
@@ -80,6 +80,7 @@ const DetalleCxC = ({ terceroId, onClose, onChanged, onDocumento }) => {
         </>
       )}>
       {ventana === 'recaudos' && <Recaudos terceroId={terceroId} onClose={() => setVentana(null)} />}
+      {ventana === 'cruce' && <CruceCuentas terceroId={terceroId} onClose={() => setVentana(null)} onSaved={onChanged} />}
       {ventana === 'bono' && <AplicarBono terceroId={terceroId} eventos={datos.porEvento} onClose={() => setVentana(null)} onSaved={onChanged} />}
       {!datos && <p className="ui-table-empty">Cargando…</p>}
       {datos && (
@@ -92,7 +93,7 @@ const DetalleCxC = ({ terceroId, onClose, onChanged, onDocumento }) => {
             {datos.bono > 0.01 && <Dato etiqueta="Saldo a favor (bono)" valor={dinero(datos.bono)} tono="font-semibold text-primary" />}
           </div>
           <button type="button" className={boton} onClick={() => setVentana('recaudos')} data-testid="tes-cxc-recaudos">Ver recaudos registrados</button>
-          {datos.porPagar > 0.01 && <button type="button" className={boton} onClick={() => onDocumento({ tipo: 'CC', terceroId, total: String(Math.min(datos.total, datos.porPagar)) })}>Cruzar cuentas (CxP {dinero(datos.porPagar)})</button>}
+          {datos.porPagar > 0.01 && <button type="button" className={boton} onClick={() => setVentana('cruce')} data-testid="tes-cxc-cruzar">Cruzar cuentas (CxP {dinero(datos.porPagar)})</button>}
           {datos.bono > 0.01 && <button type="button" className={boton} onClick={() => setVentana('bono')}>Aplicar bono ({dinero(datos.bono)})</button>}
           {datos.reembolsable > 0.01 && <button type="button" className={boton} onClick={() => onDocumento({ tipo: 'CI', imputacion: 'reembolsable', terceroId, total: String(Math.round(datos.reembolsable)), detalle: 'Cobro reembolsable' })}>Registrar cobro reembolsable ({dinero(datos.reembolsable)})</button>}
           {grupos.length === 0 && datos.reembolsable <= 0.01 && <p className="ui-table-empty">Sin cartera pendiente para este cliente.</p>}

@@ -704,6 +704,32 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     expect(inactivo.body).toMatchObject({ activoTesoreria: false, comisionPct: 7 });
   });
 
+  it('cruce de cuentas: compensa lo que debe un cliente en una orden con lo que se le debe en otra, sin pasarse de ningún saldo', async () => {
+    const ambos = await prisma.client.create({ data: { razon_social: `Cliente y proveedor ${stamp}`, esProveedor: true } });
+    const [a, b] = await prisma.quotation.findMany({ where: { consecutivo: { not: null }, tesoreriaAnulada: false }, take: 2, select: { id: true, consecutivo: true } });
+    const doc = (cuerpo) => como(adminCookie, 'post', '/api/tesoreria/documentos').send({ fecha: '2026-04-01', terceroId: ambos.id, ...cuerpo });
+    expect((await doc({ tipo: 'FV', quotationId: a.id, subtotal: 500, tipoCobro: 'R' })).status).toBe(201);
+    expect((await doc({ tipo: 'FC', tipoImputacion: 'proyecto', quotationId: b.id, subtotal: 300, total: 300, detalle: 'Alquiler' })).status).toBe(201);
+    const ruta = `/api/tesoreria/cxc/${ambos.id}/cruce`;
+    const antes = (await como(adminCookie, 'get', ruta)).body;
+    expect(antes).toMatchObject({ totalCxC: 500, totalCxP: 300, cxc: [{ id: a.id, saldo: 500 }], cxp: [{ id: b.id, saldo: 300 }] });
+    const cruzar = (cuerpo) => como(adminCookie, 'post', ruta).send({ ordenCxC: a.id, ordenCxP: b.id, fecha: '2026-04-30', ...cuerpo });
+    expect((await cruzar({ monto: 0 })).body.error).toBe('El monto debe ser mayor que 0');
+    expect((await cruzar({ monto: 301 })).body.error).toMatch(/excede el CxP de la SS/);
+    expect((await cruzar({ monto: 100, ordenCxC: b.id })).body.error).toBe('Órdenes no válidas');
+    const hecho = await cruzar({ monto: 300, detalle: 'Acuerdo de abril' });
+    expect(hecho.status).toBe(201);
+    expect(hecho.body.detalle).toBe(`Cruce CxC SS ${String(a.consecutivo).padStart(6, '0')} ↔ CxP SS ${String(b.consecutivo).padStart(6, '0')} — Acuerdo de abril`);
+    const lineas = await prisma.lineaAsiento.findMany({ where: { documentoId: hecho.body.id }, orderBy: { cuenta: 'asc' }, select: { cuenta: true, debito: true, credito: true, quotationId: true } });
+    expect(lineas).toEqual([{ cuenta: '1305', debito: 0, credito: 300, quotationId: a.id }, { cuenta: '2335', debito: 300, credito: 0, quotationId: b.id }]);
+    expect((await como(adminCookie, 'get', ruta)).body).toMatchObject({ totalCxC: 200, totalCxP: 0, cxp: [] });
+    // El cruce se ve desde las dos órdenes, cada una con su efecto y su contraparte.
+    const deA = (await como(adminCookie, 'get', `/api/tesoreria/eventos/${a.id}`)).body.ventanas.cruces.find((c) => c.id === hecho.body.id);
+    const deB = (await como(adminCookie, 'get', `/api/tesoreria/eventos/${b.id}`)).body.ventanas.cruces.find((c) => c.id === hecho.body.id);
+    expect(deA).toMatchObject({ efecto: 'Reduce CxC', contraparte: String(b.consecutivo).padStart(6, '0') });
+    expect(deB).toMatchObject({ efecto: 'Reduce CxP', contraparte: String(a.consecutivo).padStart(6, '0') });
+  });
+
   it('cuentas por pagar de un proveedor: paga dos órdenes con un solo egreso ligado a cada factura', async () => {
     const proveedor = await prisma.client.create({ data: { razon_social: `Proveedor CxP ${stamp}`, esProveedor: true } });
     const ordenes = await prisma.quotation.findMany({ where: { consecutivo: { not: null } }, take: 2, select: { id: true } });
