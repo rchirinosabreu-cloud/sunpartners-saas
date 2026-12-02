@@ -3,7 +3,7 @@ import axios from 'axios';
 import Dialog from '../ui/Dialog';
 import Buscador from './Buscador';
 import { FichaTercero } from './Terceros';
-import { dinero, hoyColombia, TIPOS_NUEVO, TITULOS_NUEVO, AYUDA_IMPUTACION, IMPUTACIONES } from './formato';
+import { dinero, hoyColombia, TIPOS_NUEVO, TITULOS_NUEVO, AYUDA_IMPUTACION, IMPUTACIONES, deducirFacturaPagada, formatoSS } from './formato';
 
 const IVA = 0.19;
 const CON_CUENTA = ['CI', 'CE', 'OT', 'GAR', 'ADV', 'DIV', 'TR'];
@@ -89,7 +89,10 @@ const NuevoDocumento = ({ onClose, onSaved, cuentas, terceros: tercerosBase, ord
       tipoCajaMenor: cajaMenor ? form.tipoCajaMenor || null : null,
       cuentaDestino: tipo === 'TR' ? form.cuentaDestino : null,
       anticipoRef: tipo === 'FC' ? (imputacion === 'reembolsable' ? form.proveedorId : form.legalizacion ? form.anticipoRef : null) : null,
-      lineas: tipo === 'CG' ? lineas : undefined
+      lineas: tipo === 'CG' ? lineas : undefined,
+      // El egreso nace sabiendo qué factura paga, solo si el tercero sigue siendo el de esa factura.
+      pagaDocumentoId: tipo === 'CE' && inicial.vinculo && form.terceroId === inicial.vinculo.terceroId
+        ? inicial.vinculo.pagaDocumentoId || deducirFacturaPagada(inicial.vinculo.candidatas, detalle, total) || null : null
     };
     setGuardando(true);
     try {
@@ -141,7 +144,7 @@ const NuevoDocumento = ({ onClose, onSaved, cuentas, terceros: tercerosBase, ord
         {tipo !== 'TR' && tipo !== 'CG' && (
           <>
             <Campo label={`Orden de servicio${tipo === 'FV' || (tipo === 'CI' && imputacion === 'recaudo') ? ' *' : ''}`} ancho="md:col-span-3">
-              <Buscador opciones={ordenes} valor={form.quotationId} onElegir={elegirOrden} etiqueta={(o) => `${o.consecutivo} — ${o.evento}`} placeholder="Buscar por SS o evento..." testid="tes-orden" />
+              <Buscador opciones={ordenes} valor={form.quotationId} onElegir={elegirOrden} etiqueta={(o) => `${formatoSS(o.consecutivo)} — ${o.evento}`} placeholder="Buscar por SS o evento..." testid="tes-orden" />
             </Campo>
             <Campo label={`${tipo === 'FC' && imputacion === 'reembolsable' ? 'Tercero (quien reembolsa)' : 'Tercero'}${tipo !== 'OT' && tipo !== 'DIV' ? ' *' : ''}`} ancho="md:col-span-3">
               <div className="flex gap-2">

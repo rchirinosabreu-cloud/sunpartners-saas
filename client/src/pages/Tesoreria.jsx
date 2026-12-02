@@ -18,7 +18,8 @@ import ResumenFinanciero from '../components/tesoreria/ResumenFinanciero';
 import Columna from '../components/tesoreria/Columna';
 import { ordenarFilas, siguienteOrden } from '../components/tesoreria/orden';
 import NuevoDocumento from '../components/tesoreria/NuevoDocumento';
-import { dinero, fechaCorta, numeroDocumento, formularioDe } from '../components/tesoreria/formato';
+import DetalleCxP from '../components/tesoreria/DetalleCxP';
+import { dinero, fechaCorta, numeroDocumento, formularioDe, formatoSS } from '../components/tesoreria/formato';
 import { matchesSearch, toTitleCase } from '../utils/formatters';
 
 // Las cuatro secciones de siempre; dentro de Tesorería, sus vistas.
@@ -118,7 +119,7 @@ const DetalleDocumento = ({ doc, cuentas, onClose, onChanged, onEditar }) => {
         <div><dt className="ui-label">Subtotal</dt><dd className="mt-1 tabular-nums">{dinero(doc.subtotal)}</dd></div>
         <div><dt className="ui-label">IVA</dt><dd className="mt-1 tabular-nums">{dinero(doc.iva)}</dd></div>
         <div><dt className="ui-label">Total</dt><dd className="mt-1 font-semibold tabular-nums">{dinero(doc.total)}</dd></div>
-        {doc.quotation && <div className="col-span-2"><dt className="ui-label">Evento</dt><dd className="mt-1">{doc.quotation.consecutivo} · {doc.quotation.nombre_evento}</dd></div>}
+        {doc.quotation && <div className="col-span-2"><dt className="ui-label">Evento</dt><dd className="mt-1">{formatoSS(doc.quotation.consecutivo)} · {doc.quotation.nombre_evento}</dd></div>}
         {doc.tipoImputacion && <div><dt className="ui-label">Imputación</dt><dd className="mt-1 capitalize">{doc.tipoImputacion}</dd></div>}
         {doc.retencion > 0 && <div><dt className="ui-label">Retención</dt><dd className="mt-1 tabular-nums">{dinero(doc.retencion)}</dd></div>}
         {doc.detalle && <div className="col-span-2 md:col-span-4"><dt className="ui-label">Detalle</dt><dd className="mt-1">{doc.detalle}</dd></div>}
@@ -269,7 +270,7 @@ const ExtractoTercero = ({ terceroId, cuentas, onClose, onDocumento, onChanged }
                   <tr key={m.id}>
                     <td className="whitespace-nowrap">{fechaCorta(m.fecha)}</td>
                     <td className="ui-cell-strong whitespace-nowrap">{numeroDocumento(m.documento)}</td>
-                    <td>{m.documento.quotation?.consecutivo || ''}</td>
+                    <td>{m.documento.quotation?.consecutivo ? formatoSS(m.documento.quotation.consecutivo) : ''}</td>
                     <td className="ui-cell-muted">{m.documento.detalle || m.descripcion}</td>
                     <td className="ui-cell-num">{m.sube ? dinero(m.sube) : ''}</td>
                     <td className="ui-cell-num">{m.baja ? dinero(m.baja) : ''}</td>
@@ -363,7 +364,7 @@ const pagoDe = (doc, terceros) => {
   const detalle = reembolsable
     ? `Pago a ${nombre(pagaA)}${doc.terceroId ? ` · reembolsable de ${nombre(doc.terceroId)}` : ''}${doc.detalle ? ` — ${doc.detalle}` : ''}`
     : `Pago de ${doc.numeroExterno ? `FC ${doc.numeroExterno}` : 'obligación'}${doc.detalle ? ` — ${doc.detalle}` : ''}`;
-  return { tipo: 'CE', terceroId: pagaA, quotationId: reembolsable ? '' : doc.quotationId || '', total: String(doc.total || ''), imputacion: 'proveedor', detalle };
+  return { tipo: 'CE', terceroId: pagaA, quotationId: reembolsable ? '' : doc.quotationId || '', total: String(doc.total || ''), imputacion: 'proveedor', detalle, vinculo: { pagaDocumentoId: doc.id, terceroId: pagaA } };
 };
 
 // "Ver listado" de Qoda: órdenes de meses vencidos que siguen abiertas y qué le falta a cada una.
@@ -382,7 +383,7 @@ const OrdenesSinCerrar = ({ onClose, onAbrir }) => {
                 <tbody>{filas.map((o) => { const dia = diaLocal(o.fechaEvento); return (
                   <tr key={o.id}>
                     <td>{dia.slice(0, 4)}</td><td>{MESES[Number(dia.slice(5, 7)) - 1] || ''}</td>
-                    <td><button type="button" className="font-semibold underline" onClick={() => onAbrir(o.id)}>{o.consecutivo}</button></td>
+                    <td><button type="button" className="font-semibold underline" onClick={() => onAbrir(o.id)}>{formatoSS(o.consecutivo)}</button></td>
                     <td>{String(o.evento || '').slice(0, 40)}</td><td>{toTitleCase(o.cliente || '')}</td>
                     <td className={`text-xs ${o.bloqueado ? 'text-brand-alert' : 'text-text-muted'}`}>{o.falta.length ? o.falta.join(' · ') : 'solo declarar el cierre'}</td>
                   </tr>
@@ -471,7 +472,7 @@ const Eventos = ({ datos, busqueda, onDetalle, onNueva, onAnular }) => {
             {filas.length === 0 && <tr><td colSpan="9" className="ui-table-empty">Aquí aparecen las cotizaciones aprobadas y las que ya tienen documentos.</td></tr>}
             {filas.slice((actual - 1) * POR_PAGINA, actual * POR_PAGINA).map((f) => (
               <tr key={f.id}>
-                <td className="ui-cell-strong"><button type="button" className="hover:underline" data-testid="tes-evento" onClick={() => onDetalle(f.id)}>{f.consecutivo}</button></td>
+                <td className="ui-cell-strong"><button type="button" className="hover:underline" data-testid="tes-evento" onClick={() => onDetalle(f.id)}>{formatoSS(f.consecutivo)}</button></td>
                 <td>{toTitleCase(f.cliente)}</td>
                 <td><button type="button" className="text-left hover:underline" onClick={() => onDetalle(f.id)}>{f.evento}</button></td>
                 <td>{f.anulada ? <StatusBadge tone="bad">ANULADA</StatusBadge> : <StatusBadge tone={ESTADOS_EVENTO[f.estado]}>{f.estado}</StatusBadge>}</td>
@@ -609,6 +610,7 @@ const Tesoreria = () => {
   const [pagina, setPagina] = useState(1);
   const [nuevo, setNuevo] = useState(null);
   const [extracto, setExtracto] = useState(null);
+  const [cxp, setCxp] = useState(null);
   const [cierre, setCierre] = useState(null);
   const [ordenNueva, setOrdenNueva] = useState(false);
   const [editarOrden, setEditarOrden] = useState(false);
@@ -653,6 +655,7 @@ const Tesoreria = () => {
       {ordenAnular && <AnularOrden orden={ordenAnular} onClose={() => setOrdenAnular(null)} onDone={() => { setOrdenAnular(null); cargar(); }} />}
       {detalle && <DetalleEvento eventoId={detalle} editarAlAbrir={editarOrden} vendedores={datos.terceros.filter((t) => t.esVendedor)} onClose={() => setDetalle(null)} onChanged={cargar} onCierre={(id) => { setDetalle(null); setCierre(id); }} onDocumento={(inicial) => { setDetalle(null); setNuevo({ inicial }); }} onAbrirDocumento={(d) => { setDetalle(null); abrir(d); }} />}
       {cierre && <CierreOrden eventoId={cierre} onClose={() => setCierre(null)} onChanged={() => { setCierre(null); cargar(); }} />}
+      {cxp && <DetalleCxP terceroId={cxp} cuentas={datos.cuentas} onClose={() => setCxp(null)} onChanged={() => { setCxp(null); cargar(); }} onDocumento={(inicial) => { setCxp(null); setNuevo({ clave: `cxp-${Date.now()}`, inicial }); }} />}
       {extracto && <ExtractoTercero terceroId={extracto} cuentas={datos.cuentas} onChanged={() => { setExtracto(null); cargar(); }} onClose={() => setExtracto(null)} onDocumento={(inicial) => { setExtracto(null); setNuevo({ inicial }); }} />}
       {fechaDe && <EditarFecha doc={fechaDe} onClose={() => setFechaDe(null)} onSaved={() => { setFechaDe(null); cargar(); }} />}
       {abierto && <DetalleDocumento doc={abierto} cuentas={datos.cuentas} onClose={() => setAbierto(null)} onChanged={() => { setAbierto(null); cargar(); }} onEditar={() => { setNuevo({ inicial: formularioDe(abierto), editarId: abierto.id }); setAbierto(null); }} />}
@@ -726,7 +729,7 @@ const Tesoreria = () => {
                     <tr key={d.id} className="cursor-pointer" onClick={() => abrir(d)}>
                       <td><span className="ui-badge ui-badge-info" title={d.nombreTipo}>{d.tipo === 'FV' && d.iva === 0 && d.quotation ? 'R' : d.tipo}</span></td>
                       <td className="ui-cell-strong whitespace-nowrap">{d.numeroExterno || numeroDocumento(d)}{d.numeroExterno && <span className="block text-xs font-normal text-text-muted">{numeroDocumento(d)}</span>}</td>
-                      <td>{d.quotation ? d.quotation.consecutivo : d.ordenRef || '—'}</td>
+                      <td>{formatoSS(d.quotation ? d.quotation.consecutivo : d.ordenRef)}</td>
                       <td>{toTitleCase(d.tercero?.razon_social || '')}</td>
                       <td className="whitespace-nowrap">{fechaCorta(d.fecha)}</td>
                       <td className="ui-cell-num">{dinero(d.subtotal)}</td>
@@ -753,7 +756,7 @@ const Tesoreria = () => {
 
         {pestana === 'eventos' && <Eventos datos={datos.eventos} busqueda={busqueda} onDetalle={(id, editar = false) => { setEditarOrden(editar); setDetalle(id); }} onNueva={() => setOrdenNueva(true)} onAnular={setOrdenAnular} />}
         {pestana === 'cobrar' && <Cartera lado="cobrar" datos={datos.cobrar} onAbrir={setExtracto} />}
-        {pestana === 'pagar' && <Cartera lado="pagar" datos={datos.pagar} onAbrir={setExtracto} depositos={datos.depositos} />}
+        {pestana === 'pagar' && <Cartera lado="pagar" datos={datos.pagar} onAbrir={setCxp} depositos={datos.depositos} />}
         {pestana === 'bancos' && <Bancos cuentas={datos.cuentas} resumen={datos.resumen} onNuevaCuenta={() => setNuevaCuenta(true)} onChanged={cargar} />}
 
         {pestana === 'terceros' && (

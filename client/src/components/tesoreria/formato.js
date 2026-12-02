@@ -65,3 +65,17 @@ export const formularioDe = (doc) => ({
   proveedorId: doc.tipoImputacion === 'reembolsable' ? doc.anticipoRef || '' : '', tipoCajaMenor: doc.tipoCajaMenor || '',
   lineas: doc.tipo === 'CG' ? doc.lineas.map((l) => ({ cuenta: l.cuenta, debito: l.debito || '', credito: l.credito || '', descripcion: l.descripcion || '' })) : undefined
 });
+
+// Como _deducirFacturaPagada de Qoda: de las facturas escritas en el detalle del egreso, cuál se pagó.
+// Solo si es inequívoco: queda un único renglón de factura y el valor no excede lo que se le debe,
+// o el valor es exactamente lo pendiente de una sola. Si no, queda sin vínculo.
+export const deducirFacturaPagada = (candidatas, detalle, monto) => {
+  if (!candidatas?.length || !(monto > 0)) return '';
+  const quedan = candidatas.filter((c) => c.linea && String(detalle || '').includes(c.linea));
+  if (quedan.length === 1 && monto <= quedan[0].pendiente + 0.01) return quedan[0].facturaId;
+  const exactas = candidatas.filter((c) => Math.abs(c.pendiente - monto) <= 0.01);
+  return exactas.length === 1 ? exactas[0].facturaId : '';
+};
+
+// La SS se escribe como en Qoda: seis cifras con ceros a la izquierda.
+export const formatoSS = (consecutivo) => (consecutivo === null || consecutivo === undefined || consecutivo === '' ? '—' : String(consecutivo).padStart(6, '0'));

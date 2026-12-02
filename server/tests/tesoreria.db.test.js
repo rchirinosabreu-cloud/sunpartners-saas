@@ -611,4 +611,31 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     const inactivo = await como(adminCookie, 'put', `/api/tesoreria/terceros/${vendedor.body.id}`).send({ activo: false, comisionPct: 7 });
     expect(inactivo.body).toMatchObject({ activoTesoreria: false, comisionPct: 7 });
   });
+
+  it('cuentas por pagar de un proveedor: paga dos órdenes con un solo egreso ligado a cada factura', async () => {
+    const proveedor = await prisma.client.create({ data: { razon_social: `Proveedor CxP ${stamp}`, esProveedor: true } });
+    const ordenes = await prisma.quotation.findMany({ where: { consecutivo: { not: null } }, take: 2, select: { id: true } });
+    expect(ordenes).toHaveLength(2);
+    const facturas = [];
+    for (const [i, o] of ordenes.entries()) {
+      const r = await como(adminCookie, 'post', '/api/tesoreria/documentos').send({ tipo: 'FC', tipoImputacion: 'proyecto', fecha: '2026-03-01', terceroId: proveedor.id, quotationId: o.id, subtotal: 100 * (i + 1), total: 100 * (i + 1), detalle: 'Logísticos' });
+      expect(r.status).toBe(201);
+      facturas.push(r.body);
+    }
+    const antes = (await como(adminCookie, 'get', `/api/tesoreria/cxp/${proveedor.id}`)).body;
+    expect(antes.total).toBe(300);
+    expect(antes.grupos.map((g) => g.pendiente).sort()).toEqual([100, 200]);
+    const egreso = await como(adminCookie, 'post', '/api/tesoreria/cxp/pagar').send({ terceroId: proveedor.id, cuentaCaja: '1105', fecha: '2026-03-05', numero: '9001', detalle: 'Pago de facturas', items: antes.grupos.map((g) => ({ quotationId: g.quotationId, monto: g.pendiente, etiqueta: `SS ${g.consecutivo}`, desglose: g.facturas.filter((f) => f.pendiente).map((f) => ({ facturaId: f.id, monto: f.pendiente, etiqueta: 'FC' })) })) });
+    expect(egreso.status).toBe(201);
+    expect(egreso.body.total).toBe(300);
+    expect(egreso.body.numeroExterno).toBe('9001');
+    expect(egreso.body.lineas.filter((l) => l.cuenta === '2335').map((l) => l.pagaDocumentoId).sort()).toEqual(facturas.map((f) => f.id).sort());
+    const despues = (await como(adminCookie, 'get', `/api/tesoreria/cxp/${proveedor.id}`)).body;
+    expect(despues.total).toBe(0);
+    expect(despues.grupos).toEqual([]);
+    // Un egreso suelto que nace de una factura queda ligado a ella.
+    const otra = (await como(adminCookie, 'post', '/api/tesoreria/documentos').send({ tipo: 'FC', tipoImputacion: 'proyecto', fecha: '2026-03-06', terceroId: proveedor.id, quotationId: ordenes[0].id, subtotal: 50, total: 50 })).body;
+    const pago = (await como(adminCookie, 'post', '/api/tesoreria/documentos').send({ tipo: 'CE', tipoImputacion: 'proveedor', fecha: '2026-03-07', terceroId: proveedor.id, quotationId: ordenes[0].id, cuentaCaja: '1105', total: 50, numeroExterno: '9002', pagaDocumentoId: otra.id })).body;
+    expect(pago.lineas.find((l) => l.cuenta === '2335').pagaDocumentoId).toBe(otra.id);
+  });
 });

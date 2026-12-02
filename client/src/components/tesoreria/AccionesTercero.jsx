@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import axios from 'axios';
 import Dialog from '../ui/Dialog';
-import { dinero, hoyColombia } from './formato';
+import { dinero, hoyColombia, formatoSS } from './formato';
 
-const nombreEvento = (e) => (e.consecutivo ? `${e.consecutivo} · ${e.evento}` : e.evento);
+const nombreEvento = (e) => (e.consecutivo ? `${formatoSS(e.consecutivo)} · ${e.evento}` : e.evento);
 
 // Usa el saldo a favor que el cliente tiene en un evento para bajar lo que debe en otro. No mueve dinero.
 export const AplicarBono = ({ terceroId, eventos, onClose, onSaved }) => {

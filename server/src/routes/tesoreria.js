@@ -72,6 +72,8 @@ router.get('/informes/cierre-mes', authMiddleware, puede, ruta((req) => cierreMe
 router.post('/conciliacion/:cuenta/conciliar', authMiddleware, puede, ruta((req) => conciliacion.conciliar(req.params.cuenta, req.body || {}, req.userId)));
 router.post('/conciliacion/:cuenta/eliminar-mes', authMiddleware, puede, ruta((req) => conciliacion.eliminarMes(req.params.cuenta, req.body?.mes)));
 router.post('/conciliaciones/:id/deshacer', authMiddleware, puede, ruta((req) => conciliacion.deshacer(req.params.id)));
+router.get('/cxp/:terceroId', authMiddleware, puede, ruta((req) => require('../tesoreria/cxp').detalleCxP(req.params.terceroId)));
+router.post('/cxp/pagar', authMiddleware, puede, ruta((req) => require('../tesoreria/cxp').pagarCxP(req.body || {}, req.userId)));
 router.get('/depositos', authMiddleware, puede, ruta(() => tesoreria.depositos()));
 router.get('/eventos', authMiddleware, puede, ruta(() => tesoreria.eventos()));
 router.get('/cartera/:lado', authMiddleware, puede, ruta((req) => tesoreria.cartera(req.params.lado === 'pagar' ? 'pagar' : 'cobrar', null, null, ['F', 'R'].includes(req.query.cobro) ? req.query.cobro : '')));

@@ -165,12 +165,17 @@ const importarQoda = async (entrada, userId) => {
 
     // ── Documentos y asientos ──
     const lineasDe = new Map();
+    const posicion = new Map(d.lineasAsiento.map((l, i) => [l, i]));
     for (const l of d.lineasAsiento) { const k = String(l.DocumentoID); if (!lineasDe.has(k)) lineasDe.set(k, []); lineasDe.get(k).push(l); }
     const ordenados = d.documentos.filter((doc) => TIPOS_DOCUMENTO.includes(doc.Tipo) && diaDe(doc.Fecha)).sort((a, b) => new Date(a.Fecha) - new Date(b.Fecha));
     if (ordenados.length !== d.documentos.length) avisos.push(`${d.documentos.length - ordenados.length} documento(s) con tipo o fecha no reconocidos quedaron fuera.`);
     const consecutivo = {};
     const idNuevo = new Map(ordenados.map((doc) => [String(doc.ID), crypto.randomUUID()]));
     const documentos = []; const lineas = [];
+    // Qoda liga un pago a su factura de dos maneras que no pesan igual en sus saldos: el campo
+    // PagaDocumentoID (vínculo) y la marca "FC-<id>" en la SS (atribución a una factura sin orden).
+    const facturaPagada = (l) => idNuevo.get(String(l.PagaDocumentoID || '')) || null;
+    const facturaAtribuida = (l) => (String(l.SS || '').startsWith('FC-') ? idNuevo.get(String(l.SS).slice(3)) || null : null);
     for (const doc of ordenados) {
       const id = idNuevo.get(String(doc.ID));
       const propias = lineasDe.get(String(doc.ID)) || [];
@@ -200,10 +205,13 @@ const importarQoda = async (entrada, userId) => {
       for (const l of propias) {
         const cuenta = String(l.CuentaPUC);
         if (!cuentas.has(cuenta)) throw new TesoreriaError(`Un asiento usa la cuenta ${cuenta}, que no está en el plan de cuentas.`);
-        lineas.push({ documentoId: id, cuenta, terceroId: tercero.get(String(l.TerceroID)) || null, quotationId: l.SS === '' || huerfano ? null : cotizacionDeSS.get(String(Number(l.SS))) || null, debito: numero(l.Debito), credito: numero(l.Credito), descripcion: texto(l.Descripcion, 200), fecha: diaDe(l.Fecha) || diaDe(doc.Fecha) });
+        lineas.push({ _pos: posicion.get(l), documentoId: id, cuenta, terceroId: tercero.get(String(l.TerceroID)) || null, quotationId: l.SS === '' || huerfano ? null : cotizacionDeSS.get(String(Number(l.SS))) || null, pagaDocumentoId: facturaPagada(l), atribucionFactura: facturaAtribuida(l), debito: numero(l.Debito), credito: numero(l.Credito), descripcion: texto(l.Descripcion, 200), fecha: diaDe(l.Fecha) || diaDe(doc.Fecha) });
       }
     }
     await porLotes(documentos, 1000, (lote) => tx.documentoContable.createMany({ data: lote }));
+    // Se guardan en el orden de la hoja de Qoda: sus ventanas listan las órdenes según ese orden.
+    lineas.sort((a, b) => a._pos - b._pos);
+    for (const l of lineas) delete l._pos;
     await porLotes(lineas, 3000, (lote) => tx.lineaAsiento.createMany({ data: lote }));
 
     // ── Aclaraciones de caja menor: la clave nombra el documento, que aquí tiene otro identificador ──

@@ -29,3 +29,18 @@ describe('orden de las tablas de tesorería', () => {
     expect(siguienteOrden({ campo: 'total', asc: true }, 'total')).toEqual({ campo: 'total', asc: false });
   });
 });
+
+import { deducirFacturaPagada, formatoSS } from '../src/components/tesoreria/formato';
+describe('egreso que nace de la ventana de cuentas por pagar', () => {
+  const candidatas = [{ facturaId: 'a', pendiente: 100, linea: '01/02/2026 | Evento | $ 100' }, { facturaId: 'b', pendiente: 250, linea: '02/02/2026 | Evento | $ 250' }];
+  it('deduce la factura pagada solo cuando es inequívoco', () => {
+    expect(deducirFacturaPagada(candidatas, 'Pago de facturas:\n02/02/2026 | Evento | $ 250', 200)).toBe('b');
+    expect(deducirFacturaPagada(candidatas, 'Pago', 100)).toBe('a');
+    expect(deducirFacturaPagada(candidatas, 'Pago', 350)).toBe('');
+    expect(deducirFacturaPagada([], 'Pago', 100)).toBe('');
+  });
+  it('escribe la SS con seis cifras', () => {
+    expect(formatoSS(2323)).toBe('002323');
+    expect(formatoSS(null)).toBe('—');
+  });
+});

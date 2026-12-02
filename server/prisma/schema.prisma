@@ -479,6 +479,10 @@ model LineaAsiento {
   cuenta      String
   terceroId   String?
   quotationId String?
+  // Factura de compra que esta línea paga, cuando el pago se hizo contra una factura puntual.
+  pagaDocumentoId String?
+  // Factura sin orden a la que se atribuye la línea (la marca "FC-<id>" que Qoda pone en la SS).
+  atribucionFactura String?
   debito      Float             @default(0)
   credito     Float             @default(0)
   descripcion String?

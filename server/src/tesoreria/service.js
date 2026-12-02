@@ -167,6 +167,12 @@ const prepararDocumento = async (input) => {
 const crearDocumento = async (input, userId) => {
   const { tipo, documento, lineas, quotation, ordenRef } = await prepararDocumento(input);
 
+  // El egreso que nace de una factura ("Guardar y pagar" o la ventana de cuentas por pagar) queda ligado
+  // a ella, solo si hay una única línea de cuentas por pagar al débito.
+  const paga = tipo === 'CE' ? texto(input.pagaDocumentoId, 60) : '';
+  const deCxP = lineas.filter((l) => l.cuenta === '2335' && l.debito > 0);
+  if (paga && deCxP.length === 1 && (await prisma.documentoContable.findFirst({ where: { id: paga, tipo: 'FC' }, select: { id: true } }))) deCxP[0].pagaDocumentoId = paga;
+
   // El consecutivo se toma dentro de la transacción; si dos personas guardan a la vez, la segunda reintenta.
   for (let intento = 0; intento < 3; intento += 1) {
     try {
