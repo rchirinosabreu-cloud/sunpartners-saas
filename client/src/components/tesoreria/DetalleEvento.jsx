@@ -41,13 +41,23 @@ const Documentos = ({ filas, onAbrirDocumento }) => (
   </div>
 );
 
-const DetalleEvento = ({ eventoId, vendedores, onClose, onChanged, onDocumento, onAbrirDocumento, onCierre }) => {
+const DetalleEvento = ({ eventoId, vendedores, onClose, onChanged, onDocumento, onAbrirDocumento, onCierre, editarAlAbrir = false }) => {
   const [datos, setDatos] = useState(null);
   const [seccion, setSeccion] = useState('');
   const [editando, setEditando] = useState(false);
   const [form, setForm] = useState({});
   const [error, setError] = useState('');
-  useEffect(() => { axios.get(`/api/tesoreria/eventos/${eventoId}`, { withCredentials: true }).then((r) => setDatos(r.data)); }, [eventoId]);
+  useEffect(() => {
+    axios.get(`/api/tesoreria/eventos/${eventoId}`, { withCredentials: true }).then((r) => {
+      setDatos(r.data);
+      // Abierto desde el lápiz de la lista: entra directo a corregir.
+      if (editarAlAbrir) {
+        const ev = r.data.evento;
+        setForm({ vendedorId: ev.vendedorId || '', fechaEvento: dia(ev.fechaEvento), fechaSolicitud: dia(ev.fechaSolicitud), tipoCobro: ev.tipoCobro });
+        setEditando(true);
+      }
+    });
+  }, [eventoId, editarAlAbrir]);
 
   const e = datos?.evento; const r = datos?.resumen;
   const editar = () => { setForm({ vendedorId: e.vendedorId || '', fechaEvento: dia(e.fechaEvento), fechaSolicitud: dia(e.fechaSolicitud), tipoCobro: e.tipoCobro }); setError(''); setEditando(true); };
