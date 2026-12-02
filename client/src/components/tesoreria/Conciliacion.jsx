@@ -111,9 +111,9 @@ const Cargos = ({ url, enviar }) => {
   );
 };
 
-const Conciliacion = ({ cuenta, onClose, onChanged }) => {
+const Conciliacion = ({ cuenta, onClose, onChanged, vistaInicial = 'conciliar' }) => {
   const [datos, setDatos] = useState(null);
-  const [vista, setVista] = useState('conciliar');
+  const [vista, setVista] = useState(vistaInicial);
   const [movs, setMovs] = useState(new Set());
   const [docs, setDocs] = useState(new Set());
   const [lectura, setLectura] = useState(null);

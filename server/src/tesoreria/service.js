@@ -337,13 +337,13 @@ const movimientosCuenta = async (codigo) => {
   if (!cuenta || !esCuentaCaja(cuenta.codigo)) throw new TesoreriaError('La cuenta no existe.', 404);
   const lineas = await prisma.lineaAsiento.findMany({
     where: { cuenta: cuenta.codigo, documento: { anulado: false } },
-    orderBy: [{ fecha: 'asc' }, { id: 'asc' }],
-    select: { id: true, fecha: true, debito: true, credito: true, descripcion: true, documento: { select: { id: true, tipo: true, numero: true, detalle: true, tercero: { select: { razon_social: true } } } } }
+    orderBy: [{ fecha: 'asc' }, { orden: 'asc' }],
+    select: { id: true, fecha: true, debito: true, credito: true, descripcion: true, quotation: { select: { consecutivo: true } }, documento: { select: { id: true, tipo: true, numero: true, detalle: true, tercero: { select: { razon_social: true } } } } }
   });
   let saldo = 0;
   const movimientos = lineas.map((l) => {
     saldo = redondear(saldo + l.debito - l.credito);
-    return { id: l.id, fecha: l.fecha, entra: l.debito, sale: l.credito, saldo, descripcion: l.descripcion, documento: l.documento };
+    return { id: l.id, fecha: l.fecha, entra: l.debito, sale: l.credito, saldo, descripcion: l.descripcion, consecutivo: l.quotation?.consecutivo ?? null, documento: l.documento };
   }).reverse();
   return { cuenta, saldo, movimientos };
 };

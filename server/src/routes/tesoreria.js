@@ -72,6 +72,7 @@ router.get('/informes/cierre-mes', authMiddleware, puede, ruta((req) => cierreMe
 router.post('/conciliacion/:cuenta/conciliar', authMiddleware, puede, ruta((req) => conciliacion.conciliar(req.params.cuenta, req.body || {}, req.userId)));
 router.post('/conciliacion/:cuenta/eliminar-mes', authMiddleware, puede, ruta((req) => conciliacion.eliminarMes(req.params.cuenta, req.body?.mes)));
 router.post('/conciliaciones/:id/deshacer', authMiddleware, puede, ruta((req) => conciliacion.deshacer(req.params.id)));
+router.get('/bancos', authMiddleware, puede, ruta(() => require('../tesoreria/bancos').bancos()));
 router.get('/cxc/:terceroId', authMiddleware, puede, ruta((req) => require('../tesoreria/cxc').detalleCxC(req.params.terceroId)));
 router.get('/cxc/:terceroId/recaudos', authMiddleware, puede, ruta((req) => require('../tesoreria/cxc').recaudosTercero(req.params.terceroId)));
 router.get('/cxp/:terceroId', authMiddleware, puede, ruta((req) => require('../tesoreria/cxp').detalleCxP(req.params.terceroId)));

@@ -21,6 +21,7 @@ import NuevoDocumento from '../components/tesoreria/NuevoDocumento';
 import DetalleCxP from '../components/tesoreria/DetalleCxP';
 import DetalleCxC from '../components/tesoreria/DetalleCxC';
 import Cartera from '../components/tesoreria/Cartera';
+import Bancos from '../components/tesoreria/Bancos';
 import { dinero, fechaCorta, numeroDocumento, formularioDe, formatoSS } from '../components/tesoreria/formato';
 import { matchesSearch } from '../utils/formatters';
 
@@ -417,77 +418,6 @@ const Eventos = ({ datos, busqueda, onDetalle, onNueva, onAnular }) => {
   );
 };
 
-const Bancos = ({ cuentas, resumen, onNuevaCuenta, onChanged }) => {
-  const [conciliando, setConciliando] = useState(null);
-  const [negativos, setNegativos] = useState(false);
-  const cajas = cuentas.filter((c) => (c.codigo === '1105' || c.codigo.startsWith('111')) && !c.esPadre && c.activa);
-  const [elegida, setElegida] = useState(null);
-  const [detalle, setDetalle] = useState(null);
-  const codigo = elegida || cajas[0]?.codigo;
-  useEffect(() => {
-    if (!codigo) return;
-    setDetalle(null);
-    api(`cuentas/${codigo}/movimientos`).then(setDetalle).catch(() => setDetalle({ movimientos: [] }));
-  }, [codigo, cuentas]);
-  const total = cajas.filter((c) => !c.personal).reduce((s, c) => s + c.saldo, 0);
-  const deTerceros = resumen ? Math.max(resumen.ivaPorPagar, 0) + resumen.custodia + resumen.garantias : 0;
-
-  return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[340px_1fr]">
-      <div className="ui-card p-2 self-start">
-        {cajas.map((c) => (
-          <button key={c.codigo} type="button" onClick={() => setElegida(c.codigo)} className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left text-sm ${c.codigo === codigo ? 'bg-background-light font-semibold' : ''}`}>
-            <span className="min-w-0">
-              <span className="block truncate text-text-dark">{c.nombre}</span>
-              <span className="block text-xs font-normal text-text-muted">{c.codigo === '1105' ? 'Efectivo, no se concilia' : c.personal ? 'Cuenta personal' : c.numero || c.banco || 'Banco'}</span>
-            </span>
-            <span className={`tabular-nums ${c.saldo < 0 ? 'text-brand-alert' : 'text-text-dark'}`}>{dinero(c.saldo)}</span>
-          </button>
-        ))}
-        <div className="mt-2 space-y-1 border-t border-border-color px-3 py-3 text-sm">
-          <p className="flex justify-between"><span className="text-text-muted">Total en cuentas</span><b className="tabular-nums">{dinero(total)}</b></p>
-          <p className="flex justify-between"><span className="text-text-muted">De terceros (IVA, custodia, garantías)</span><span className="tabular-nums">{dinero(deTerceros)}</span></p>
-          <p className="flex justify-between"><span className="text-text-muted">Disponible libre</span><b className="tabular-nums">{dinero(total - deTerceros)}</b></p>
-        </div>
-        <button type="button" className="mx-3 mb-1 block text-left text-sm font-semibold text-text-dark underline" onClick={() => setNegativos(true)} data-testid="tes-ver-negativos">Ver cuentas en negativo</button>
-        {negativos && <CuentasNegativo onClose={() => setNegativos(false)} />}
-        <button type="button" className="ui-btn ui-btn-secondary m-2" onClick={onNuevaCuenta}><span className="material-symbols-outlined text-[18px]">add</span>Nueva cuenta</button>
-      </div>
-      <div className="self-start">
-        {conciliando && <Conciliacion cuenta={conciliando} onClose={() => setConciliando(null)} onChanged={onChanged} />}
-        {detalle?.cuenta && detalle.cuenta.codigo !== '1105' && !detalle.cuenta.personal && (
-          <div className="ui-card mb-3 flex flex-wrap items-center justify-between gap-3 p-4">
-            <div>
-              <p className="font-semibold text-text-dark">{detalle.cuenta.nombre}</p>
-              <p className="text-sm text-text-muted">Carga el extracto del banco y empareja cada movimiento con su documento.</p>
-            </div>
-            <button type="button" className="ui-btn ui-btn-primary" onClick={() => setConciliando(detalle.cuenta)} data-testid="tes-conciliar"><span className="material-symbols-outlined text-[18px]">compare_arrows</span>Conciliar</button>
-          </div>
-        )}
-      <div className="ui-table-wrap">
-        <table className="ui-table">
-          <thead><tr><th>Fecha</th><th>Documento</th><th>Tercero / detalle</th><th className="ui-cell-num">Entra</th><th className="ui-cell-num">Sale</th><th className="ui-cell-num">Saldo</th></tr></thead>
-          <tbody>
-            {!detalle && <tr><td colSpan="6" className="ui-table-empty">Cargando movimientos…</td></tr>}
-            {detalle && detalle.movimientos.length === 0 && <tr><td colSpan="6" className="ui-table-empty">Esta cuenta todavía no tiene movimientos.</td></tr>}
-            {detalle?.movimientos.slice(0, 200).map((m) => (
-              <tr key={m.id}>
-                <td className="whitespace-nowrap">{fechaCorta(m.fecha)}</td>
-                <td className="ui-cell-strong whitespace-nowrap">{numeroDocumento(m.documento)}</td>
-                <td>{(m.documento.tercero?.razon_social || '') || m.documento.detalle || m.descripcion}</td>
-                <td className="ui-cell-num">{m.entra ? dinero(m.entra) : ''}</td>
-                <td className="ui-cell-num">{m.sale ? dinero(m.sale) : ''}</td>
-                <td className="ui-cell-num ui-cell-strong">{dinero(m.saldo)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      </div>
-    </div>
-  );
-};
-
 const NuevaCuenta = ({ onClose, onSaved }) => {
   const [form, setForm] = useState({ nombre: '', banco: '', numero: '', personal: false });
   const [error, setError] = useState('');
@@ -679,7 +609,7 @@ const Tesoreria = () => {
         {pestana === 'eventos' && <Eventos datos={datos.eventos} busqueda={busqueda} onDetalle={(id, editar = false) => { setEditarOrden(editar); setDetalle(id); }} onNueva={() => setOrdenNueva(true)} onAnular={setOrdenAnular} />}
         {pestana === 'cobrar' && <Cartera lado="cobrar" datos={datos.cobrar} onAbrir={setCxc} />}
         {pestana === 'pagar' && <Cartera lado="pagar" datos={datos.pagar} onAbrir={setCxp} onExtracto={setExtracto} onDocumento={(inicial) => setNuevo({ clave: `dep-${Date.now()}`, inicial })} depositos={datos.depositos} />}
-        {pestana === 'bancos' && <Bancos cuentas={datos.cuentas} resumen={datos.resumen} onNuevaCuenta={() => setNuevaCuenta(true)} onChanged={cargar} />}
+        {pestana === 'bancos' && <Bancos version={datos.documentos} onNuevaCuenta={() => setNuevaCuenta(true)} onChanged={cargar} />}
 
         {pestana === 'terceros' && (
           <Terceros terceros={datos.terceros} busqueda={busqueda} onExtracto={setExtracto} onChanged={cargar} />
