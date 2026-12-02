@@ -502,9 +502,12 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     expect((await como(adminCookie, 'post', '/api/tesoreria/eventos').send({ clienteId: cliente.id, evento: 'Sin fecha' })).status).toBe(400);
     const creada = await como(adminCookie, 'post', '/api/tesoreria/eventos').send({ clienteId: cliente.id, evento: `Boda ${stamp}`, fechaEvento: '2026-12-20', fechaSolicitud: '2026-12-01', tipoCobro: 'R' });
     expect(creada.status).toBe(201);
-    expect(creada.body.evento).toMatchObject({ consecutivo: ultimo + 1, tipoCobro: 'R' });
+    // Otras pruebas crean cotizaciones a la vez: basta con que tome un número nuevo, mayor al último visto.
+    expect(creada.body.evento.tipoCobro).toBe('R');
+    const numero = creada.body.evento.consecutivo;
+    expect(numero).toBeGreaterThan(ultimo);
     const id = creada.body.evento.id;
-    expect((await como(adminCookie, 'post', '/api/tesoreria/eventos').send({ clienteId: cliente.id, evento: 'Repetida', fechaEvento: '2026-12-20', consecutivo: ultimo + 1 })).body.error).toMatch(/Ya existe/);
+    expect((await como(adminCookie, 'post', '/api/tesoreria/eventos').send({ clienteId: cliente.id, evento: 'Repetida', fechaEvento: '2026-12-20', consecutivo: numero })).body.error).toMatch(/Ya existe/);
 
     const fv = (await como(adminCookie, 'post', '/api/tesoreria/documentos').send({ tipo: 'FV', fecha: '2026-12-20', terceroId: cliente.id, quotationId: id, subtotal: 1000 })).body;
     const antesDeAnular = await eventos();
@@ -515,7 +518,7 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     let despues = await eventos();
     expect(despues.filas.find((f) => f.id === id)).toMatchObject({ anulada: true, ingreso: 0 });
     expect(despues.totales.eventos).toBe(antesDeAnular.totales.eventos - 1);
-    expect(await prisma.documentoContable.findUnique({ where: { id: fv.id }, select: { anulado: true, quotationId: true, ordenRef: true } })).toEqual({ anulado: false, quotationId: null, ordenRef: String(ultimo + 1) });
+    expect(await prisma.documentoContable.findUnique({ where: { id: fv.id }, select: { anulado: true, quotationId: true, ordenRef: true } })).toEqual({ anulado: false, quotationId: null, ordenRef: String(numero) });
     expect((await como(adminCookie, 'post', `/api/tesoreria/eventos/${id}/anular`).send({})).status).toBe(400);
 
     expect((await como(adminCookie, 'post', `/api/tesoreria/eventos/${id}/reactivar`).send({})).status).toBe(201);
