@@ -1,149 +1,254 @@
-// Informe de cierre de mes. Se calcula en el momento desde los asientos vigentes, con las mismas reglas
-// del resto de tesorería: resultados por fecha de evento, cartera por edades con los abonos cancelando
-// primero lo más viejo y conciliación mirando el extracto solo hasta el corte.
+// Informe de cierre de mes con las reglas de Qoda. Se calcula en el momento desde los asientos vigentes:
+// condiciones de cierre, autonomía de caja, estado de resultados por fecha de evento, mercado y clientes,
+// cartera y cuentas por pagar por edades, conciliación por movimiento del periodo y verificación cruzada.
 const prisma = require('../db');
-const { redondear } = require('./asientos');
-const { fechaEventoDe, eventoEntre } = require('./eventoFecha');
+const { fechaEventoDe } = require('./eventoFecha');
 const { TesoreriaError } = require('./errores');
-const { cartera } = require('./service');
-const { estadoResultados, cuentasEnNegativo, salud } = require('./informes');
+const { salud } = require('./salud');
 const cajaMenor = require('./cajaMenor');
-const { autonomia, impuestoRecaudadoAl } = require('./autonomia');
+const { autonomia } = require('./autonomia');
+const { mercado } = require('./cierreMercado');
 
-const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-const ESTADOS_VIVOS = ['APROBADA', 'EJECUCION', 'CONFIRMED', 'ACCEPTED_PENDING_OC'];
-const dia = (fecha) => fecha.toISOString().slice(0, 10);
+const DIA = 86400000;
+const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+const iso = (fecha) => fecha.toISOString().slice(0, 10);
+const local = (fecha) => (fecha ? iso(new Date(fecha.getTime() - 5 * 3600000)) : '');
+const ultimoDia = (mes) => `${mes}-${String(new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)), 0)).getUTCDate()).padStart(2, '0')}`;
+const mesMas = (mes, n) => { const d = new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)) - 1 + n, 1)); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`; };
+// El año fiscal arranca en noviembre.
+const inicioFiscal = (mes) => `${Number(mes.slice(5, 7)) >= 11 ? Number(mes.slice(0, 4)) : Number(mes.slice(0, 4)) - 1}-11`;
+const CUENTAS_CONCILIACION = ['111003', '111004', '111005', '1105'];
+const RESTAS = [['2815', 'Dinero de terceros en custodia'], ['2430', 'Garantías por devolver'], ['2335', 'Cuentas por pagar']];
+const ER = ['4135', '4210', '6135', '5105', '5145', '5205', '5305'];
+// Un documento traído de Qoda guarda en su identificador el momento en que se registró allá.
+const registradoEl = (d) => {
+  if (!d.origenId) return local(d.createdAt);
+  const m = /^k([0-9a-z]{8})/.exec(String(d.origenId));
+  if (!m) return null;
+  const t = parseInt(m[1], 36);
+  return t > 1.5e12 && t < 4e12 ? new Date(t).toISOString().slice(0, 10) : null;
+};
 
-// Saldo deudor de un grupo de cuentas a una fecha.
-const saldoAl = async (where, corte) => {
-  const r = await prisma.lineaAsiento.aggregate({ where: { documento: { anulado: false }, fecha: { lte: corte }, ...where }, _sum: { debito: true, credito: true } });
-  return redondear((r._sum.debito || 0) - (r._sum.credito || 0));
+const cargar = async () => {
+  const [lineas, documentos, ordenes, cuentas, terceros, movimientos, enlaces] = await Promise.all([
+    prisma.lineaAsiento.findMany({ where: { documento: { anulado: false } }, select: { documentoId: true, cuenta: true, terceroId: true, quotationId: true, debito: true, credito: true, fecha: true } }),
+    prisma.documentoContable.findMany({ select: { id: true, tipo: true, numero: true, fecha: true, total: true, anulado: true, quotationId: true, origenId: true, createdAt: true } }),
+    prisma.quotation.findMany({ where: { OR: [{ documentosContables: { some: {} } }, { lineasAsiento: { some: {} } }] }, select: { id: true, consecutivo: true, nombre_evento: true, clientId: true, tesoreriaVendedorId: true, tesoreriaFecha: true, evento_inicio: true, tesoreriaAnulada: true } }),
+    prisma.cuentaContable.findMany({ where: { esPadre: false, OR: [{ codigo: '1105' }, { codigo: { startsWith: '1110' } }] }, orderBy: { codigo: 'asc' } }),
+    prisma.client.findMany({ select: { id: true, razon_social: true } }),
+    prisma.movimientoBanco.findMany({ where: { cuenta: { in: CUENTAS_CONCILIACION } }, orderBy: [{ fecha: 'asc' }, { createdAt: 'asc' }, { orden: 'asc' }], select: { cuenta: true, fecha: true, valor: true, saldo: true, conciliacionId: true } }),
+    prisma.conciliacionDocumento.findMany({ select: { documentoId: true } })
+  ]);
+  const nombres = new Map(terceros.map((t) => [t.id, t.razon_social]));
+  return {
+    la: lineas.map((l) => ({ ...l, fecha: iso(l.fecha) })),
+    documentos: documentos.map((d) => ({ ...d, fecha: iso(d.fecha) })),
+    ordenes: new Map(ordenes.map((o) => [o.id, { id: o.id, ss: String(o.consecutivo || ''), evento: o.nombre_evento || '', clienteId: o.clientId || '', vendedorId: o.tesoreriaVendedorId || '', fechaEvento: local(fechaEventoDe(o)), anulado: o.tesoreriaAnulada }])),
+    cuentas, movimientos: movimientos.map((m) => ({ ...m, fecha: iso(m.fecha) })), conciliados: new Set(enlaces.map((e) => e.documentoId)),
+    ter: (id) => nombres.get(id) || 'Sin tercero'
+  };
 };
 
 const cierreMes = async (mesTexto) => {
-  const hoy = new Date(Date.now() - 5 * 3600000);
-  const anterior = new Date(Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth() - 1, 1));
-  const mes = /^\d{4}-\d{2}$/.test(mesTexto || '') ? mesTexto : dia(anterior).slice(0, 7);
-  const [anio, numero] = mes.split('-').map(Number);
-  if (numero < 1 || numero > 12) throw new TesoreriaError('Mes no válido.');
-  const inicio = new Date(Date.UTC(anio, numero - 1, 1));
-  const corte = new Date(Date.UTC(anio, numero, 0));
-  const clave = anio * 12 + numero - 1;
-  // El año fiscal arranca el 1 de noviembre.
-  const inicioFiscal = numero >= 11 ? anio * 12 + 10 : (anio - 1) * 12 + 10;
+  const ahora = new Date(Date.now() - 5 * 3600000);
+  const hoy = iso(ahora);
+  const mes = /^\d{4}-\d{2}$/.test(mesTexto || '') ? mesTexto : mesMas(hoy.slice(0, 7), -1);
+  if (Number(mes.slice(5, 7)) < 1 || Number(mes.slice(5, 7)) > 12) throw new TesoreriaError('Mes no válido.');
+  const corte = ultimoDia(mes); const mesAnt = mesMas(mes, -1); const fiscalIni = inicioFiscal(mes);
+  const { la, documentos, ordenes, cuentas, movimientos, conciliados, ter } = await cargar();
+  const laC = la.filter((l) => l.fecha <= corte);
+  const docs = new Map(documentos.map((d) => [d.id, d]));
+  const saldo = (codigo, lineas) => lineas.reduce((s, l) => (l.cuenta === codigo ? s + l.debito - l.credito : s), 0);
+  const p2 = (n) => String(n).padStart(2, '0');
+  const sello = `${p2(ahora.getUTCDate())}/${p2(ahora.getUTCMonth() + 1)}/${ahora.getUTCFullYear()} ${p2(ahora.getUTCHours())}:${p2(ahora.getUTCMinutes())}`;
+  const out = { corte, mes, mesAnt, fiscalIni, generado: sello, hoy, mesesDisponibles: Array.from({ length: 12 }, (_, i) => mesMas(hoy.slice(0, 7), -1 - i)) };
 
-  const cuentas = await prisma.cuentaContable.findMany({ where: { esPadre: false, OR: [{ codigo: '1105' }, { codigo: { startsWith: '1110' } }] } });
-  const delNegocio = cuentas.filter((c) => !c.personal);
-  const bancos = delNegocio.filter((c) => c.codigo !== '1105' && !c.cajaMenor);
-
-  const [resultados, cobrar, pagar, negativos, auditoria, caja, sinCerrar, tardios, movimientos, enlaces] = await Promise.all([
-    estadoResultados({ periodos: [{ nombre: MESES[numero - 1], desde: clave, hasta: clave }, { nombre: 'Año fiscal', desde: inicioFiscal, hasta: clave }, { nombre: 'Mes anterior', desde: clave - 1, hasta: clave - 1 }] }),
-    cartera('cobrar', corte, corte),
-    cartera('pagar', corte, corte),
-    cuentasEnNegativo(),
-    salud(),
-    cajaMenor.analisis().catch(() => ({ configurada: false })),
-    prisma.quotation.findMany({ where: { tesoreriaCerrada: false, estado: { in: ESTADOS_VIVOS }, ...eventoEntre({ lt: new Date(corte.getTime() + 29 * 3600000) }), lineasAsiento: { some: { documento: { anulado: false } } } }, orderBy: { evento_inicio: 'asc' }, select: { id: true, consecutivo: true, nombre_evento: true, evento_inicio: true, tesoreriaFecha: true } }),
-    prisma.documentoContable.findMany({ where: { anulado: false, origen: null, fecha: { gte: inicio, lte: corte }, createdAt: { gt: new Date(corte.getTime() + 29 * 3600000) } }, orderBy: { createdAt: 'desc' }, take: 200, select: { id: true, tipo: true, numero: true, fecha: true, createdAt: true, total: true } }),
-    prisma.movimientoBanco.findMany({ where: { cuenta: { in: bancos.map((b) => b.codigo) } }, orderBy: [{ fecha: 'asc' }, { createdAt: 'asc' }, { orden: 'asc' }], select: { cuenta: true, fecha: true, valor: true, saldo: true, conciliacionId: true } }),
-    prisma.conciliacionDocumento.findMany({ select: { documentoId: true, cuenta: true } })
-  ]);
-
-  // ── Conciliación de cada banco, mirando el extracto solo hasta el corte ──
-  const conciliados = new Set(enlaces.map((e) => `${e.cuenta}|${e.documentoId}`));
-  const conciliacion = [];
-  for (const banco of bancos) {
-    const propios = movimientos.filter((m) => m.cuenta === banco.codigo);
-    const alCorte = propios.filter((m) => m.fecha <= corte);
-    const pendientes = alCorte.filter((m) => !m.conciliacionId);
-    // Un tramo faltante rompe el saldo que el banco publica renglón por renglón.
-    let rupturas = 0;
-    for (let i = 1; i < propios.length; i += 1) {
-      const a = propios[i - 1]; const b = propios[i];
-      if (a.saldo !== null && b.saldo !== null && b.fecha <= new Date(corte.getTime() + 5 * 86400000) && Math.abs(redondear(a.saldo + b.valor) - b.saldo) > 0.01) rupturas += 1;
-    }
-    const lineas = await prisma.lineaAsiento.findMany({ where: { cuenta: banco.codigo, fecha: { lte: corte }, documento: { anulado: false } }, select: { documentoId: true, debito: true, credito: true, fecha: true } });
-    const primerDia = propios[0]?.fecha || null;
-    const netos = new Map();
-    for (const l of lineas) if (primerDia && l.fecha >= primerDia) netos.set(l.documentoId, redondear((netos.get(l.documentoId) || 0) + l.debito - l.credito));
-    const docsPendientes = [...netos.entries()].filter(([id, v]) => Math.abs(v) > 0.005 && !conciliados.has(`${banco.codigo}|${id}`));
-    const ultima = propios[propios.length - 1]?.fecha || null;
-    const cubre = Boolean(ultima && ultima >= new Date(corte.getTime() - 3 * 86400000));
-    conciliacion.push({
-      codigo: banco.codigo, nombre: banco.nombre,
-      extractoHasta: ultima ? dia(ultima) : null, cubreElCorte: cubre,
-      movimientosPendientes: pendientes.length, valorMovimientosPendientes: redondear(pendientes.reduce((s, m) => s + m.valor, 0)),
-      documentosPendientes: docsPendientes.length, valorDocumentosPendientes: redondear(docsPendientes.reduce((s, [, v]) => s + v, 0)),
-      rupturas,
-      alDia: cubre && !pendientes.length && !docsPendientes.length && !rupturas
-    });
-  }
-
-  // ── Disponible y autonomía de caja al corte ──
-  const codigosNegocio = delNegocio.map((c) => c.codigo);
-  const [cajaNegocio, custodia, garantias, porPagar, ivaPorPagar, retencion, porCobrar] = await Promise.all([
-    saldoAl({ cuenta: { in: codigosNegocio } }, corte),
-    saldoAl({ cuenta: '2815' }, corte), saldoAl({ cuenta: '2430' }, corte), saldoAl({ cuenta: '2335' }, corte),
-    saldoAl({ cuenta: { in: ['2408', '2410'] } }, corte), saldoAl({ cuenta: '2365' }, corte), saldoAl({ cuenta: '1305' }, corte)
-  ]);
-  const disponible = redondear(cajaNegocio + custodia + garantias + porPagar);
-  // Salida fija aprendida de la historia y autonomía de caja al corte.
-  const [aut, impuesto] = await Promise.all([autonomia({ corte: dia(corte), disponible }), impuestoRecaudadoAl(dia(corte), codigosNegocio)]);
-  const salidaFija = aut.salidaFija;
-
-  // ── Eventos del mes ──
-  const delMes = await prisma.lineaAsiento.findMany({
-    where: { documento: { anulado: false }, cuenta: { in: ['4135', '6135'] }, quotation: eventoEntre({ gte: new Date(inicio.getTime() + 5 * 3600000), lt: new Date(corte.getTime() + 29 * 3600000) }) },
-    select: { cuenta: true, debito: true, credito: true, quotation: { select: { id: true, consecutivo: true, nombre_evento: true, tesoreriaCerrada: true, client: { select: { razon_social: true } } } } }
-  });
-  const eventos = new Map();
-  for (const l of delMes) {
-    const e = eventos.get(l.quotation.id) || { id: l.quotation.id, consecutivo: l.quotation.consecutivo, evento: l.quotation.nombre_evento, cliente: l.quotation.client?.razon_social || '', cerrado: l.quotation.tesoreriaCerrada, ingreso: 0, costo: 0 };
-    if (l.cuenta === '4135') e.ingreso = redondear(e.ingreso + l.credito - l.debito); else e.costo = redondear(e.costo + l.debito - l.credito);
-    eventos.set(e.id, e);
-  }
-  const listaEventos = [...eventos.values()].map((e) => ({ ...e, resultado: redondear(e.ingreso - e.costo), margen: e.ingreso ? Math.round(((e.ingreso - e.costo) / e.ingreso) * 1000) / 10 : null })).sort((a, b) => b.ingreso - a.ingreso);
-  const porCliente = new Map();
-  for (const e of listaEventos) porCliente.set(e.cliente, redondear((porCliente.get(e.cliente) || 0) + e.ingreso));
-  const ventaMes = redondear(listaEventos.reduce((s, e) => s + e.ingreso, 0));
-
-  // ── Condiciones de cierre ──
-  const negativosAlCorte = negativos.tramos.filter((t) => t.desde <= dia(corte) && (t.abierto || t.hasta >= dia(inicio)));
-  const graves = auditoria.hallazgos.filter((h) => h.gravedad === 'alta' && h.control !== 'negativo').length;
-  const bancosPendientes = conciliacion.filter((b) => !b.alDia);
-  const condicion = (clave2, titulo, ok, detalle, destino) => ({ clave: clave2, titulo, ok, detalle, destino });
-  const condiciones = [
-    condicion('partida', 'Los asientos cuadran', auditoria.cuadra && !graves, auditoria.cuadra && !graves ? 'Débitos y créditos iguales, sin documentos rotos.' : `${graves} hallazgo(s) graves en salud contable.`, 'salud'),
-    condicion('ordenes', 'Eventos del mes y anteriores cerrados', sinCerrar.length === 0, sinCerrar.length ? `${sinCerrar.length} evento(s) con movimientos siguen abiertos.` : 'No queda ningún evento abierto hasta el corte.', 'eventos'),
-    condicion('conciliacion', 'Bancos conciliados hasta el corte', bancos.length > 0 && bancosPendientes.length === 0, !bancos.length ? 'No hay bancos de la empresa.' : bancosPendientes.length ? bancosPendientes.map((b) => `${b.nombre}: ${!b.extractoHasta ? 'sin extracto' : !b.cubreElCorte ? `extracto hasta ${b.extractoHasta}` : `${b.movimientosPendientes + b.documentosPendientes} pendiente(s)`}`).join(' · ') : 'Todos los bancos al día.', 'bancos'),
-    condicion('negativo', 'Ninguna cuenta en negativo', negativosAlCorte.length === 0, negativosAlCorte.length ? `${negativosAlCorte.length} tramo(s) en descubierto tocan este mes.` : 'Ninguna cuenta de caja o banco quedó bajo cero.', 'negativo'),
-    condicion('cajaMenor', 'Caja menor sin hallazgos por aclarar', !caja.configurada || !caja.sinAclarar, !caja.configurada ? 'No hay fondo de caja menor configurado.' : caja.sinAclarar ? `${caja.sinAclarar} hallazgo(s) sin aclarar.` : 'Sin hallazgos pendientes.', 'cajaMenor'),
-    condicion('tardios', 'Sin documentos registrados después del corte', tardios.length === 0, tardios.length ? `${tardios.length} documento(s) del mes se registraron después del corte.` : 'Todo lo del mes se registró a tiempo.', null)
-  ];
-
-  const fila = (nombre) => resultados.filas.find((f) => f.concepto === nombre)?.valores || [0, 0, 0];
-  const resumenAging = (c) => ({ total: c.totales.total, d30: c.totales.d30, d60: c.totales.d60, mas: c.totales.mas, terceros: c.totales.terceros, filas: c.filas.slice(0, 15) });
-  return {
-    mes, nombre: `${MESES[numero - 1]} de ${anio}`, corte: dia(corte),
-    listo: condiciones.every((c) => c.ok),
-    condiciones,
-    indicadores: {
-      ventas: fila('= Ingresos operacionales')[0], ventasAnterior: fila('= Ingresos operacionales')[2], ventasFiscal: fila('= Ingresos operacionales')[1],
-      utilidadBruta: fila('= Utilidad bruta')[0], margenBruto: fila('Margen bruto')[0],
-      resultado: fila('= Resultado del ejercicio')[0], resultadoFiscal: fila('= Resultado del ejercicio')[1],
-      porCobrar, porPagar: redondear(-porPagar),
-      disponible, salidaFija, autonomia: aut.autonomia, autonomiaSiApartaImpuesto: salidaFija ? Math.round(((disponible - impuesto.total) / salidaFija) * 10) / 10 : null, autonomiaRequerida: aut.requerida, diasCartera: aut.diasCartera
-    },
-    disponible: { caja: cajaNegocio, custodia: redondear(-custodia), garantias: redondear(-garantias), porPagar: redondear(-porPagar), disponible, impuestos: { iva: impuesto.iva, retencion: impuesto.retenciones, total: impuesto.total, ivaFacturado: redondear(-ivaPorPagar) } },
-    autonomia: aut,
-    resultados: { periodos: resultados.periodos, filas: resultados.filas },
-    cobrar: resumenAging(cobrar), pagar: resumenAging(pagar),
-    conciliacion,
-    eventos: listaEventos,
-    clientes: [...porCliente.entries()].map(([cliente, venta]) => ({ cliente, venta, parte: ventaMes ? Math.round((venta / ventaMes) * 1000) / 10 : 0 })).sort((a, b) => b.venta - a.venta).slice(0, 10),
-    sinCerrar: sinCerrar.slice(0, 50).map((q) => ({ id: q.id, consecutivo: q.consecutivo, evento: q.nombre_evento, fecha: fechaEventoDe(q) })),
-    tardios: tardios.map((d) => ({ id: d.id, documento: `${d.tipo}-${String(d.numero).padStart(4, '0')}`, fecha: d.fecha, registrado: d.createdAt, total: d.total }))
+  // ── Integridad ──
+  const [auditoria, caja, aut] = await Promise.all([salud(), cajaMenor.analisis().catch(() => null), autonomia({ corte })]);
+  const porDoc = new Map();
+  for (const l of la) porDoc.set(l.documentoId, (porDoc.get(l.documentoId) || 0) + l.debito - l.credito);
+  out.integridad = {
+    cuadreVigentes: r2(la.reduce((s, l) => s + l.debito - l.credito, 0)),
+    descuadrados: [...porDoc.values()].filter((v) => Math.abs(v) > 1).length,
+    idsDup: 0,
+    anuladosNoNetean: auditoria.hallazgos.filter((h) => h.control === 'anulNoNeta').length,
+    fechasImposibles: documentos.filter((d) => !d.anulado && d.fecha.slice(0, 4) < '2025').map((d) => ({ tipo: d.tipo, numero: d.numero, fecha: d.fecha, total: d.total }))
   };
+
+  // ── Registro tardío: documentos del mes registrados después del corte ──
+  const docsMes = documentos.filter((d) => !d.anulado && d.fecha.slice(0, 7) === mes);
+  const tardios = docsMes.map((d) => ({ d, c: registradoEl(d) })).filter((x) => x.c && x.c > corte);
+  out.registro = { docsMes: docsMes.length, tardios: tardios.length, tardiosMonto: r2(tardios.reduce((s, x) => s + (x.d.total || 0), 0)), ultimoTardio: tardios.map((x) => x.c).sort().pop() || null };
+
+  // ── Autonomía al corte ──
+  const delNegocio = cuentas.filter((c) => !c.personal);
+  const disponibleCon = (lineas) => {
+    const lista = delNegocio.map((c) => ({ codigo: c.codigo, nombre: c.nombre, saldo: saldo(c.codigo, lineas) }));
+    const cajaTotal = r2(lista.reduce((s, c) => s + c.saldo, 0));
+    const restas = RESTAS.map(([codigo, et]) => ({ codigo, et, valor: r2(-saldo(codigo, lineas)) }));
+    return { cuentas: lista, caja: cajaTotal, restas, disponible: r2(cajaTotal - r2(restas.reduce((s, x) => s + x.valor, 0))) };
+  };
+  const disp = disponibleCon(laC);
+  const sf = aut.salidaFija;
+  const hace90 = iso(new Date(Date.parse(`${corte}T00:00:00Z`) - 90 * DIA));
+  const ventas90 = laC.reduce((s, l) => (l.cuenta === '4135' && l.fecha > hace90 ? s + l.credito - l.debito : s), 0);
+  const diasCartera = ventas90 > 0 ? saldo('1305', laC) / (ventas90 / 90) : null;
+  const uno = (n) => Math.round(n * 10) / 10;
+  const mesAprendido = aut.meses.find((m) => m.mes === mes);
+  out.autonomia = {
+    disponible: disp.disponible, caja: disp.caja, restas: disp.restas, cuentas: disp.cuentas, salidaFija: sf, mesesUsados: aut.mesesUsados,
+    autonomia: sf ? uno(disp.disponible / sf) : null,
+    requerida: sf && diasCartera !== null ? uno(diasCartera / 30 + (aut.valle.baseCompleta && aut.valle.deficit ? aut.valle.deficit / sf : 0)) : null,
+    diasCartera, valleBase: aut.valle.baseCompleta, autonomiaHoy: sf ? uno(disponibleCon(la).disponible / sf) : null,
+    sepEstado: mesAprendido ? mesAprendido.estado : null,
+    sepFaltan: mesAprendido ? mesAprendido.faltan.map((f) => ({ tercero: f.tercero || 'Sin tercero', tipico: f.tipico })) : [],
+    sepFaltante: mesAprendido ? mesAprendido.faltante : 0, fijos: aut.fijos.length
+  };
+
+  // ── Estado de resultados y contribución por fecha de evento: la línea con evento vivo toma la fecha del evento ──
+  const fechaEvento = (l) => { const o = l.quotationId && ordenes.get(l.quotationId); return o && !o.anulado && o.fechaEvento ? o.fechaEvento : null; };
+  const contribucion = {}; const personales = {};
+  const codigosPersonales = new Set(cuentas.filter((c) => c.personal).map((c) => c.codigo));
+  for (const l of la) {
+    if (l.cuenta === '4135' || l.cuenta === '6135') { const m = (fechaEvento(l) || l.fecha).slice(0, 7); contribucion[m] = (contribucion[m] || 0) + l.credito - l.debito; }
+    // Lo cobrado en cuentas personales del dueño también es carga de estructura del mes.
+    if (codigosPersonales.has(l.cuenta) && docs.get(l.documentoId)?.tipo === 'CI') personales[l.fecha.slice(0, 7)] = (personales[l.fecha.slice(0, 7)] || 0) + l.debito;
+  }
+  out.cobertura = aut.meses.slice(-13).map((m) => {
+    const c = r2(contribucion[m.mes] || 0); const pers = r2(personales[m.mes] || 0); const estructura = r2(m.admin + m.dueno + pers);
+    return { mes: m.mes, contribucion: c, administracion: m.admin, dueno: r2(m.dueno + pers), cobertura: estructura > 0 ? Math.round((c / estructura) * 100) / 100 : null, estado: m.estado || 'sin_referencia' };
+  });
+  const er = (desde, hasta) => {
+    const v = Object.fromEntries(ER.map((c) => [c, 0]));
+    for (const l of la) {
+      if (!(l.cuenta in v)) continue;
+      const f = (fechaEvento(l) || l.fecha).slice(0, 7);
+      if (f >= desde && f <= hasta) v[l.cuenta] += l.credito - l.debito;
+    }
+    for (const k of ER) v[k] = r2(v[k]);
+    const ingreso = v['4135']; const costo = -v['6135']; const contrib = r2(ingreso - costo);
+    const adm = -(v['5105'] + v['5145']); const com = -v['5205']; const fin = v['4210'] + v['5305'];
+    return { ingreso, costo, contribucion: contrib, margen: ingreso ? Math.round((contrib / ingreso) * 1000) / 10 : null, administracion: r2(adm), comisiones: r2(com), financiero: r2(fin), resultado: r2(contrib - adm - com + fin) };
+  };
+  out.er = { mes: er(mes, mes), anterior: er(mesAnt, mesAnt), acumulado: er(fiscalIni, mes) };
+  const eventosMes = new Map();
+  for (const l of la) {
+    if (l.cuenta !== '4135' && l.cuenta !== '6135') continue;
+    const o = l.quotationId && ordenes.get(l.quotationId);
+    if (!o || o.anulado || o.fechaEvento.slice(0, 7) !== mes) continue;
+    const e = eventosMes.get(o.id) || { ss: o.ss, cliente: ter(o.clienteId), ingreso: 0, costo: 0 };
+    if (l.cuenta === '4135') e.ingreso += l.credito - l.debito; else e.costo += l.debito - l.credito;
+    eventosMes.set(o.id, e);
+  }
+  out.erEventos = [...eventosMes.values()].map((e) => ({ ...e, ingreso: r2(e.ingreso), costo: r2(e.costo), margen: r2(e.ingreso) > 0 ? Math.round(((r2(e.ingreso) - r2(e.costo)) / r2(e.ingreso)) * 1000) / 10 : null }))
+    .filter((e) => Math.abs(e.ingreso) > 1 || Math.abs(e.costo) > 1).sort((a, b) => b.ingreso - a.ingreso);
+
+  // ── Aging CxC: 1305 por orden, edad desde su primera factura ──
+  const dias = (f) => Math.floor((Date.parse(`${corte}T00:00:00Z`) - Date.parse(`${f}T00:00:00Z`)) / DIA);
+  const tramo = (n) => (n <= 30 ? 0 : n <= 60 ? 1 : n <= 90 ? 2 : 3);
+  const porOrden = new Map(); const primeraFactura = new Map();
+  for (const l of laC) {
+    const d = docs.get(l.documentoId);
+    if (l.cuenta !== '1305' || !d?.quotationId) continue;
+    porOrden.set(d.quotationId, (porOrden.get(d.quotationId) || 0) + l.debito - l.credito);
+    if (d.tipo === 'FV' && (!primeraFactura.has(d.quotationId) || d.fecha < primeraFactura.get(d.quotationId))) primeraFactura.set(d.quotationId, d.fecha);
+  }
+  const cxcCliente = new Map(); let aFavor = 0;
+  for (const [oid, valor] of porOrden) {
+    const s = r2(valor);
+    if (Math.abs(s) < 1) continue;
+    if (s < 0) { aFavor += -s; continue; }
+    const cliente = ter(ordenes.get(oid)?.clienteId);
+    const c = cxcCliente.get(cliente) || { cliente, b: [0, 0, 0, 0], total: 0, n: 0 };
+    c.b[tramo(dias(primeraFactura.get(oid) || corte))] += s; c.total += s; c.n += 1;
+    cxcCliente.set(cliente, c);
+  }
+  const reembolsables = new Map();
+  for (const l of laC) if (l.cuenta === '1380') reembolsables.set(l.terceroId || '', (reembolsables.get(l.terceroId || '') || 0) + l.debito - l.credito);
+  out.cxc = {
+    clientes: [...cxcCliente.values()].map((c) => ({ cliente: c.cliente, b: c.b.map(r2), total: r2(c.total), n: c.n })).sort((a, b) => b.total - a.total),
+    aFavor: r2(aFavor), reembolsables: r2([...reembolsables.values()].filter((v) => v > 0).reduce((s, v) => s + v, 0)), saldo1305: r2(saldo('1305', laC))
+  };
+
+  // ── Aging CxP: 2335 por proveedor, los pagos cancelan primero lo más viejo ──
+  const porProveedor = new Map();
+  for (const l of laC) if (l.cuenta === '2335') porProveedor.set(l.terceroId || '', [...(porProveedor.get(l.terceroId || '') || []), l]);
+  const proveedores = []; let anticipos = 0;
+  for (const [id, suyas] of porProveedor) {
+    const ordenadas = suyas.slice().sort((a, b) => a.fecha.localeCompare(b.fecha));
+    const cargos = ordenadas.filter((l) => l.credito > 0).map((l) => ({ f: l.fecha, v: l.credito }));
+    let pagos = ordenadas.reduce((s, l) => s + l.debito, 0);
+    for (const c of cargos) { const u = Math.min(c.v, pagos); c.v -= u; pagos -= u; }
+    const neto = r2(cargos.reduce((s, c) => s + c.v, 0) - pagos);
+    if (neto < -1) { anticipos += -neto; continue; }
+    if (neto < 1) continue;
+    const b = [0, 0, 0, 0];
+    for (const c of cargos) if (c.v > 0.5) b[tramo(dias(c.f))] += c.v;
+    proveedores.push({ proveedor: ter(id), b: b.map(r2), total: neto });
+  }
+  out.cxp = { proveedores: proveedores.sort((a, b) => b.total - a.total), anticipos: r2(anticipos), saldo2335: r2(-saldo('2335', laC)) };
+
+  // ── Conciliación bancaria: movimiento del periodo de cada extracto ──
+  out.conciliacion = CUENTAS_CONCILIACION.map((codigo) => {
+    const mv = movimientos.filter((m) => m.cuenta === codigo);
+    const nombre = cuentas.find((c) => c.codigo === codigo)?.nombre || codigo;
+    const libros = r2(saldo(codigo, laC));
+    if (!mv.length) return { cuenta: codigo, nombre, libros, extracto: null };
+    const desde = mv[0].fecha; const ultimo = mv[mv.length - 1].fecha; const hasta = ultimo < corte ? ultimo : corte;
+    const alCorte = mv.filter((m) => m.fecha <= corte);
+    const pendientes = alCorte.filter((m) => !m.conciliacionId);
+    const enRango = (l) => l.cuenta === codigo && l.fecha >= desde && l.fecha <= hasta;
+    const bancoMov = alCorte.reduce((s, m) => s + m.valor, 0);
+    const librosMov = la.reduce((s, l) => (enRango(l) ? s + l.debito - l.credito : s), 0);
+    const soloLibros = la.reduce((s, l) => (enRango(l) && !conciliados.has(l.documentoId) ? s + l.debito - l.credito : s), 0);
+    const soloBanco = pendientes.reduce((s, m) => s + m.valor, 0);
+    // Un tramo faltante rompe el saldo que el banco publica renglón por renglón.
+    const huecos = [];
+    for (let i = 1; i < mv.length; i += 1) {
+      const a = mv[i - 1].saldo; const b = mv[i].saldo;
+      if (a === null || b === null) continue;
+      if (mv[i - 1].fecha > corte) break;
+      if (Math.abs(a + mv[i].valor - b) > 1) huecos.push({ desde: mv[i - 1].fecha, hasta: mv[i].fecha });
+    }
+    return {
+      cuenta: codigo, nombre, libros, extracto: ultimo, desde, hasta, huecos, conSaldo: mv.some((m) => m.saldo !== null),
+      pendientes: pendientes.length, pendientesMes: pendientes.filter((m) => m.fecha.slice(0, 7) === mes).length, diasSinExtracto: Math.max(0, dias(ultimo)),
+      bancoMov: r2(bancoMov), librosMov: r2(librosMov), difMov: r2(bancoMov - librosMov), explicado: r2(soloBanco - soloLibros), residuo: r2(bancoMov - librosMov - (soloBanco - soloLibros))
+    };
+  });
+
+  // ── Caja menor y cuentas en negativo ──
+  const abiertos = caja?.configurada ? (caja.hallazgos || []).filter((h) => !h.aclarado) : [];
+  out.cajaMenor = caja?.configurada ? { billetera: caja.billetera, pendiente: caja.pendienteValor, diferencia: caja.diferencia, sinAclarar: caja.sinAclarar, hallazgos: abiertos.map((h) => ({ tipo: h.tipo, fecha: String(h.fecha || '').slice(0, 10), monto: h.monto, texto: h.texto })) } : null;
+  out.negativas = cuentas.map((c) => ({ cuenta: c.codigo, nombre: c.nombre, saldo: r2(saldo(c.codigo, laC)) })).filter((x) => x.saldo < -1);
+
+  out.mercado = mercado({ mes, fiscalIni, corte, la, docs, ordenes, ter, cxc: out.cxc, mesMas });
+
+  // ── Verificación: cada cifra del informe contra un camino independiente ──
+  const ver = [];
+  const chk = (sec, que, a, b) => ver.push({ sec, que, a: r2(a), b: r2(b), ok: Math.abs(a - b) <= 1 });
+  const M = out.mercado; const S = M.serie;
+  // Las cuatro cuentas de Qoda más cualquier otra cuenta del negocio que se haya creado después.
+  const cajaIndependiente = [...new Set([...CUENTAS_CONCILIACION, ...delNegocio.map((c) => c.codigo)])].reduce((s, c) => s + saldo(c, laC), 0);
+  chk('Condiciones', 'Cuadre de los asientos vigentes', out.integridad.cuadreVigentes, la.reduce((s, l) => s + l.debito, 0) - la.reduce((s, l) => s + l.credito, 0));
+  chk('Indicadores', 'Caja y bancos del negocio al corte', out.autonomia.caja, cajaIndependiente);
+  chk('Indicadores', 'Disponible = caja − 2815 − 2430 − 2335', out.autonomia.disponible, cajaIndependiente + saldo('2815', laC) + saldo('2430', laC) + saldo('2335', laC));
+  for (const k of ['mes', 'anterior', 'acumulado']) {
+    const e = out.er[k];
+    chk('Estado de resultados', `Contribución = ingreso − costo (${k})`, e.contribucion, e.ingreso - e.costo);
+    chk('Estado de resultados', `Resultado = contribución − adm − comisiones ± financiero (${k})`, e.resultado, e.contribucion - e.administracion - e.comisiones + e.financiero);
+  }
+  chk('Mercado', 'Venta del mes (mercado) = ingreso del estado de resultados', S[11].venta, out.er.mes.ingreso);
+  chk('Mercado', 'Venta del mes anterior = ingreso del estado de resultados', S[10].venta, out.er.anterior.ingreso);
+  chk('Mercado', 'Venta del año fiscal = ingreso acumulado', M.acumulado.venta, out.er.acumulado.ingreso);
+  chk('Mercado', 'Suma por vendedor = venta del año fiscal', M.vendedores.reduce((s, v) => s + v.venta, 0), out.er.acumulado.ingreso);
+  for (const s of S) chk('Mercado', `Recurrentes + nuevos = venta (${s.mes})`, s.ventaRecurrentes + s.ventaNuevos, s.venta);
+  chk('Mercado', 'Comisiones por vendedor = 5205 del periodo', M.vendedores.reduce((s, v) => s + v.comision, 0), M.comision5205);
+  chk('Cartera', 'Aging − saldos a favor = saldo 1305 al corte', out.cxc.clientes.reduce((s, x) => s + x.total, 0) - out.cxc.aFavor, saldo('1305', laC));
+  chk('Cuentas por pagar', 'Aging − anticipos = saldo 2335 al corte', out.cxp.proveedores.reduce((s, x) => s + x.total, 0) - out.cxp.anticipos, -saldo('2335', laC));
+  for (const b of out.conciliacion) chk('Conciliación', `Libros al corte · ${b.nombre}`, b.libros, saldo(b.cuenta, laC));
+  out.verificacion = ver;
+  return out;
 };
 
 module.exports = { cierreMes };

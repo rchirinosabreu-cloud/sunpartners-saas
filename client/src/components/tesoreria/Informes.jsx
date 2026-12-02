@@ -293,7 +293,7 @@ const Balance = () => {
   );
 };
 
-const Informes = ({ eventos, onDocumento, onEvento, onBancos }) => {
+const Informes = ({ eventos, onDocumento, onEvento, onBancos, onIr }) => {
   const [informe, setInforme] = useState('resultados');
   return (
     <>
@@ -309,7 +309,7 @@ const Informes = ({ eventos, onDocumento, onEvento, onBancos }) => {
       {informe === 'retiros' && <Retiros />}
       {informe === 'balance' && <Balance />}
       {informe === 'semana' && <CxpSemana onDocumento={onDocumento} onEvento={onEvento} />}
-      {informe === 'cierre' && <CierreMes />}
+      {informe === 'cierre' && <CierreMes onIr={(destino) => { if (destino === 'auditoria') setInforme('salud'); else onIr(destino); window.scrollTo(0, 0); }} />}
     </>
   );
 };

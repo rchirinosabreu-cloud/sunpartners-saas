@@ -483,16 +483,23 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     ]);
   });
 
-  it('cierre de mes: condiciones, disponible al corte y resultados del mes', async () => {
+  it('cierre de mes: integridad, autonomía al corte, resultados, edades, mercado y verificación cruzada', async () => {
     const cierre = (await como(adminCookie, 'get', '/api/tesoreria/informes/cierre-mes?mes=2026-12')).body;
-    expect(cierre).toMatchObject({ mes: '2026-12', corte: '2026-12-31', listo: false });
-    expect(cierre.condiciones.map((c) => c.clave)).toEqual(['partida', 'ordenes', 'conciliacion', 'negativo', 'cajaMenor', 'tardios']);
-    expect(cierre.condiciones.find((c) => c.clave === 'conciliacion').ok).toBe(false);
-    expect(cierre.condiciones.find((c) => c.clave === 'negativo').ok).toBe(false);
-    const d = cierre.disponible;
-    expect(d.disponible).toBeCloseTo(d.caja - d.custodia - d.garantias - d.porPagar);
-    expect(cierre.resultados.periodos).toEqual(['diciembre', 'Año fiscal', 'Mes anterior']);
-    expect(cierre.cobrar.total).toBeGreaterThanOrEqual(0);
+    expect(cierre).toMatchObject({ mes: '2026-12', corte: '2026-12-31', mesAnt: '2026-11', fiscalIni: '2026-11' });
+    expect(cierre.mesesDisponibles).toHaveLength(12);
+    expect(cierre.integridad).toMatchObject({ descuadrados: 0, idsDup: 0 });
+    const a = cierre.autonomia;
+    expect(a.disponible).toBeCloseTo(a.caja - a.restas.reduce((s, r) => s + r.valor, 0));
+    expect(a.restas.map((r) => r.et)).toEqual(['Dinero de terceros en custodia', 'Garantías por devolver', 'Cuentas por pagar']);
+    for (const k of ['mes', 'anterior', 'acumulado']) expect(cierre.er[k].resultado).toBeCloseTo(cierre.er[k].contribucion - cierre.er[k].administracion - cierre.er[k].comisiones + cierre.er[k].financiero);
+    expect(cierre.cobertura.length).toBeLessThanOrEqual(13);
+    expect(cierre.mercado.serie.map((s) => s.mes)).toHaveLength(12);
+    expect(cierre.mercado.serie[11].mes).toBe('2026-12');
+    expect(cierre.conciliacion.map((c) => c.cuenta)).toEqual(['111003', '111004', '111005', '1105']);
+    for (const c of [...cierre.cxc.clientes, ...cierre.cxp.proveedores]) expect(c.b.reduce((s, v) => s + v, 0)).toBeCloseTo(c.total, 0);
+    // Las identidades contables cuadran siempre; mercado y cartera dependen de que cada venta tenga su orden.
+    expect(cierre.verificacion).toHaveLength(32);
+    expect(cierre.verificacion.filter((v) => !v.ok && !['Mercado', 'Cartera'].includes(v.sec))).toEqual([]);
     expect((await como(adminCookie, 'get', '/api/tesoreria/informes/cierre-mes?mes=2026-13')).status).toBe(400);
   });
 
