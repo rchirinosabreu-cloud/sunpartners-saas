@@ -7,7 +7,7 @@ import SearchInput from '../components/ui/SearchInput';
 import StatusBadge from '../components/ui/StatusBadge';
 import Dialog from '../components/ui/Dialog';
 import { confirmDialog } from '../components/ui/ConfirmDialog';
-import { AplicarBono, PagoEnLote } from '../components/tesoreria/AccionesTercero';
+import ExtractoTercero from '../components/tesoreria/ExtractoTercero';
 import CajaMenor from '../components/tesoreria/CajaMenor';
 import Informes from '../components/tesoreria/Informes';
 import DetalleEvento from '../components/tesoreria/DetalleEvento';
@@ -144,64 +144,6 @@ const DetalleDocumento = ({ doc, cuentas, onClose, onChanged, onEditar }) => {
           </tbody>
         </table>
       </div>
-    </Dialog>
-  );
-};
-
-// Todo lo de un tercero: cuánto debe, cuánto se le debe y los documentos que lo explican.
-const ExtractoTercero = ({ terceroId, cuentas, onClose, onDocumento, onChanged }) => {
-  const [datos, setDatos] = useState(null);
-  const [accion, setAccion] = useState(null);
-  useEffect(() => { api(`terceros/${terceroId}/extracto`).then(setDatos).catch(() => setDatos({ tercero: {}, conceptos: [] })); }, [terceroId]);
-  const saldo = (cuenta) => datos?.conceptos.find((c) => c.cuenta === cuenta)?.saldo || 0;
-  const debe = saldo('1305');
-  const leDebemos = saldo('2335');
-  const reembolsable = saldo('1380');
-  const base = { terceroId };
-  return (
-    <Dialog onClose={onClose} title={datos ? (datos.tercero.razon_social || 'Tercero') : 'Cargando…'} subtitle={datos?.tercero.nit_id || 'Extracto del tercero'} icon="person_search" size="xl"
-      footer={datos && (
-        <>
-          {debe > 0 && leDebemos > 0 && <button type="button" className="ui-btn ui-btn-secondary mr-auto" onClick={() => onDocumento({ ...base, tipo: 'CC', total: String(Math.min(debe, leDebemos)) })}>Cruzar cuentas ({dinero(Math.min(debe, leDebemos))})</button>}
-          {datos.cobrarPorEvento.some((e) => e.saldo < 0 && e.quotationId) && datos.cobrarPorEvento.some((e) => e.saldo > 0 && e.quotationId) && <button type="button" className="ui-btn ui-btn-secondary" onClick={() => setAccion('bono')}>Aplicar bono</button>}
-          {datos.pagarPorEvento.filter((e) => e.saldo > 0).length > 1 && <button type="button" className="ui-btn ui-btn-secondary" onClick={() => setAccion('lote')}>Pago en lote</button>}
-          {leDebemos > 0 && <button type="button" className="ui-btn ui-btn-secondary" onClick={() => onDocumento({ ...base, tipo: 'CE', total: String(leDebemos) })}>Registrar pago</button>}
-          {reembolsable > 0 && <button type="button" className="ui-btn ui-btn-secondary" onClick={() => onDocumento({ ...base, tipo: 'CI', imputacion: 'reembolsable', total: String(reembolsable), detalle: 'Cobro reembolsable' })}>Registrar cobro reembolsable ({dinero(reembolsable)})</button>}
-          {datos.cobrarPorEvento.filter((e) => e.saldo > 0).length > 1 && <button type="button" className="ui-btn ui-btn-secondary" data-testid="tes-recaudar-lote" onClick={() => setAccion('recaudo')}>Recaudar seleccionadas</button>}
-          {debe > 0 && <button type="button" className="ui-btn ui-btn-primary" onClick={() => onDocumento({ ...base, tipo: 'CI', total: String(debe) })}>Registrar recaudo</button>}
-        </>
-      )}>
-      {accion === 'bono' && <AplicarBono terceroId={terceroId} eventos={datos.cobrarPorEvento} onClose={() => setAccion(null)} onSaved={onChanged} />}
-      {accion === 'lote' && <PagoEnLote terceroId={terceroId} eventos={datos.pagarPorEvento} cuentas={cuentas} onClose={() => setAccion(null)} onSaved={onChanged} />}
-      {accion === 'recaudo' && <PagoEnLote recaudo terceroId={terceroId} eventos={datos.cobrarPorEvento} cuentas={cuentas} onClose={() => setAccion(null)} onSaved={onChanged} />}
-      {!datos && <p className="ui-table-empty">Cargando…</p>}
-      {datos && datos.conceptos.length === 0 && <p className="ui-table-empty">Este tercero todavía no tiene movimientos.</p>}
-      {datos?.conceptos.map((c) => (
-        <section key={c.cuenta} className="mb-6 last:mb-0">
-          <div className="mb-2 flex items-baseline justify-between">
-            <h4 className="ui-label">{c.nombre}</h4>
-            <span className="text-base font-semibold tabular-nums">{dinero(c.saldo)}</span>
-          </div>
-          <div className="ui-table-wrap">
-            <table className="ui-table ui-table-dense">
-              <thead><tr><th>Fecha</th><th>Documento</th><th>Evento</th><th>Concepto</th><th className="ui-cell-num">Sube</th><th className="ui-cell-num">Baja</th><th className="ui-cell-num">Saldo</th></tr></thead>
-              <tbody>
-                {c.movimientos.map((m) => (
-                  <tr key={m.id}>
-                    <td className="whitespace-nowrap">{fechaCorta(m.fecha)}</td>
-                    <td className="ui-cell-strong whitespace-nowrap">{numeroDocumento(m.documento)}</td>
-                    <td>{m.documento.quotation?.consecutivo ? formatoSS(m.documento.quotation.consecutivo) : ''}</td>
-                    <td className="ui-cell-muted">{m.documento.detalle || m.descripcion}</td>
-                    <td className="ui-cell-num">{m.sube ? dinero(m.sube) : ''}</td>
-                    <td className="ui-cell-num">{m.baja ? dinero(m.baja) : ''}</td>
-                    <td className="ui-cell-num ui-cell-strong">{dinero(m.saldo)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      ))}
     </Dialog>
   );
 };
@@ -507,7 +449,7 @@ const Tesoreria = () => {
       {cierre && <CierreOrden eventoId={cierre} onClose={() => setCierre(null)} onChanged={() => { setCierre(null); cargar(); }} />}
       {cxc && <DetalleCxC terceroId={cxc} onClose={() => setCxc(null)} onChanged={() => { setCxc(null); cargar(); }} onDocumento={(inicial) => { setCxc(null); setNuevo({ clave: `cxc-${Date.now()}`, inicial }); }} />}
       {cxp && <DetalleCxP terceroId={cxp} cuentas={datos.cuentas} onClose={() => setCxp(null)} onChanged={() => { setCxp(null); cargar(); }} onDocumento={(inicial) => { setCxp(null); setNuevo({ clave: `cxp-${Date.now()}`, inicial }); }} />}
-      {extracto && <ExtractoTercero terceroId={extracto} cuentas={datos.cuentas} onChanged={() => { setExtracto(null); cargar(); }} onClose={() => setExtracto(null)} onDocumento={(inicial) => { setExtracto(null); setNuevo({ inicial }); }} />}
+      {extracto && <ExtractoTercero terceroId={extracto} onClose={() => setExtracto(null)} />}
       {fechaDe && <EditarFecha doc={fechaDe} onClose={() => setFechaDe(null)} onSaved={() => { setFechaDe(null); cargar(); }} />}
       {abierto && <DetalleDocumento doc={abierto} cuentas={datos.cuentas} onClose={() => setAbierto(null)} onChanged={() => { setAbierto(null); cargar(); }} onEditar={() => { setNuevo({ inicial: formularioDe(abierto), editarId: abierto.id }); setAbierto(null); }} />}
       {nuevo && <NuevoDocumento key={nuevo.clave || 'nuevo'} onClose={() => setNuevo(null)} onSaved={(doc, extra) => { cargar(); setNuevo(extra?.pagar && doc ? { clave: `pago-${doc.id}`, inicial: pagoDe(doc, datos.terceros) } : null); }} cuentas={datos.cuentas} terceros={datos.terceros} ordenes={datos.ordenes} inicial={nuevo.inicial} editarId={nuevo.editarId} />}

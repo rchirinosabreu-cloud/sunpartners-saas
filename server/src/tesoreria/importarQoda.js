@@ -84,8 +84,8 @@ const importarQoda = async (entrada, userId) => {
       const papeles = { activoTesoreria: t.Activo !== false, esCliente: t.EsCliente === true, esProveedor: t.EsProveedor === true, esVendedor: t.EsVendedor === true, esComunidad: t.EsComunidad === true };
       let ficha = porQoda.get(String(t.ID)) || libre(nit.length >= 5 && porNit.get(nit)) || libre(porNombre.get(normal(nombre)));
       if (ficha) {
-        // A una ficha que ya existía solo se le suman papeles; nunca se le quitan.
-        const suma = { activoTesoreria: papeles.activoTesoreria, esCliente: ficha.esCliente || papeles.esCliente, esProveedor: ficha.esProveedor || papeles.esProveedor, esVendedor: ficha.esVendedor || papeles.esVendedor, esComunidad: ficha.esComunidad || papeles.esComunidad };
+        // Los papeles de tesorería son los que dice Qoda, también en una ficha que ya existía.
+        const suma = { ...papeles };
         // Si la ficha no tiene NIT y Qoda sí, se le pone el de Qoda.
         if (!ficha.email) { const correo = tomarCorreo(t); if (correo) suma.email = correo; }
         if (!ficha.nit_id) { const suyo = await tomarNit(t, nombre); if (suyo) { suma.nit_id = suyo; porNit.set(nit, ficha); } }

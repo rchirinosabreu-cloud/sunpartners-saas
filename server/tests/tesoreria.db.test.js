@@ -83,12 +83,18 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     }
   });
 
-  it('marca a un cliente como proveedor sin tocar el resto de su ficha', async () => {
-    const res = await como(adminCookie, 'put', `/api/tesoreria/terceros/${cliente.id}`).send({ esProveedor: true, razon_social: 'Otro nombre' });
-    expect(res.status).toBe(200);
-    const guardado = await prisma.client.findUnique({ where: { id: cliente.id } });
+  it('marca a un cliente como proveedor sin tocar el resto, y corrige la ficha completa como en Qoda', async () => {
+    const ruta = `/api/tesoreria/terceros/${cliente.id}`;
+    expect((await como(adminCookie, 'put', ruta).send({ esProveedor: true })).status).toBe(200);
+    let guardado = await prisma.client.findUnique({ where: { id: cliente.id } });
     expect(guardado.esProveedor).toBe(true);
     expect(guardado.razon_social).toBe(`Cliente tesorería ${stamp}`);
+    expect((await como(adminCookie, 'put', ruta).send({ razon_social: '' })).status).toBe(400);
+    expect((await como(adminCookie, 'put', ruta).send({ razon_social: `OTRO NOMBRE ${stamp}`, telefono: '3001234567' })).status).toBe(200);
+    guardado = await prisma.client.findUnique({ where: { id: cliente.id } });
+    expect(guardado.razon_social).toBe(`OTRO NOMBRE ${stamp}`);
+    expect(guardado.telefono).toBe('3001234567');
+    await como(adminCookie, 'put', ruta).send({ razon_social: `Cliente tesorería ${stamp}` });
   });
 
   it('la cartera reparte lo pendiente por edades y aplica los abonos a lo más viejo', async () => {
@@ -139,6 +145,11 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     const { body } = await como(adminCookie, 'get', `/api/tesoreria/terceros/${tercero.id}/extracto`);
     expect(body.conceptos).toHaveLength(1);
     expect(body.conceptos[0]).toMatchObject({ cuenta: '1305', saldo: 400 });
+    // Como en Qoda: un renglón por documento, con sus saldos por concepto y el neto.
+    expect(body.movimientos).toHaveLength(1);
+    expect(body.movimientos[0]).toMatchObject({ tipo: 'FV', grupo: 'CxC', debito: 400, credito: 0 });
+    expect(body.saldos).toMatchObject({ cxc: 400, cxp: 0 });
+    expect(body.neto).toBe(400);
     await como(adminCookie, 'post', `/api/tesoreria/documentos/${factura.id}/anular`).send({ motivo: 'Prueba' });
     expect((await como(adminCookie, 'put', `/api/tesoreria/documentos/${factura.id}`).send({ fecha: '2026-12-07', subtotal: 1, total: 1 })).status).toBe(400);
   });

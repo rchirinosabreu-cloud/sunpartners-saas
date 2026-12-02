@@ -350,6 +350,8 @@ const movimientosCuenta = async (codigo) => {
 
 const CUENTAS_TERCERO = { 1305: 'Nos debe', 2335: 'Le debemos', 1330: 'Anticipos por legalizar', 1380: 'Reembolsables por cobrar', 2815: 'Depósitos en custodia', 2430: 'Garantías recibidas' };
 
+const GRUPO_TERCERO = { 1305: 'CxC', 1380: 'Reembolsable', 1330: 'Anticipos', 2335: 'CxP', 2430: 'Garantías', 2815: 'Custodia' };
+
 // Todo lo que ha pasado con un tercero: sus saldos por concepto y los documentos que los explican.
 const extractoTercero = async (id) => {
   const tercero = await prisma.client.findFirst({ where: { id }, select: { id: true, razon_social: true, nit_id: true, nitTesoreria: true, esCliente: true, esProveedor: true } });
@@ -357,7 +359,7 @@ const extractoTercero = async (id) => {
   const lineas = await prisma.lineaAsiento.findMany({
     where: { terceroId: id, cuenta: { in: Object.keys(CUENTAS_TERCERO) }, documento: { anulado: false } },
     orderBy: [{ fecha: 'asc' }, { id: 'asc' }],
-    select: { id: true, cuenta: true, fecha: true, debito: true, credito: true, descripcion: true, quotationId: true, documento: { select: { id: true, tipo: true, numero: true, detalle: true, quotation: { select: { consecutivo: true, nombre_evento: true } } } } }
+    select: { id: true, cuenta: true, fecha: true, debito: true, credito: true, descripcion: true, quotationId: true, documento: { select: { id: true, tipo: true, numero: true, numeroExterno: true, detalle: true, fecha: true, quotation: { select: { consecutivo: true, nombre_evento: true } } } } }
   });
   const conceptos = Object.entries(CUENTAS_TERCERO).map(([cuenta, nombre]) => {
     const pasivo = cuenta.startsWith('2');
@@ -382,7 +384,26 @@ const extractoTercero = async (id) => {
     }
     return [...saldos].map(([id, saldo]) => ({ quotationId: id || null, consecutivo: deEvento.get(id)?.consecutivo || null, evento: deEvento.get(id)?.nombre_evento || 'Sin evento', saldo: redondear(saldo) })).filter((e) => Math.abs(e.saldo) > 0.005);
   };
-  return { tercero, conceptos, cobrarPorEvento: porEvento('1305', false), pagarPorEvento: porEvento('2335', true) };
+  // El extracto como lo muestra Qoda: un renglón por documento, con el neto de sus cuentas de tercero.
+  const porDoc = new Map();
+  for (const l of lineas) {
+    const d = porDoc.get(l.documento.id) || { documento: l.documento, deb: 0, cred: 0, fecha: null, grupos: [] };
+    d.deb += l.debito || 0;
+    d.cred += l.credito || 0;
+    if (!d.grupos.includes(GRUPO_TERCERO[l.cuenta])) d.grupos.push(GRUPO_TERCERO[l.cuenta]);
+    const dia = (l.fecha || l.documento.fecha).toISOString().slice(0, 10);
+    if (!d.fecha || dia < d.fecha) d.fecha = dia;
+    porDoc.set(l.documento.id, d);
+  }
+  const movimientos = [...porDoc.values()].map((d, orden) => ({
+    id: d.documento.id, orden, fecha: d.fecha, tipo: d.documento.tipo,
+    ref: d.documento.numeroExterno ? `N° ${d.documento.numeroExterno}` : (d.documento.quotation?.consecutivo ? `SS ${String(d.documento.quotation.consecutivo).padStart(6, '0')}` : ''),
+    detalle: d.documento.detalle || '', grupo: d.grupos.join(' · '), debito: redondear(d.deb), credito: redondear(d.cred)
+  })).sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : a.orden - b.orden));
+  const saldoDe = (cuenta) => redondear(lineas.filter((l) => l.cuenta === cuenta).reduce((t, l) => t + (cuenta.startsWith('2') ? l.credito - l.debito : l.debito - l.credito), 0));
+  const saldos = { cxc: saldoDe('1305'), reembolsable: saldoDe('1380'), anticipos: saldoDe('1330'), cxp: saldoDe('2335'), garantias: saldoDe('2430'), custodia: saldoDe('2815') };
+  const neto = redondear(saldos.cxc + saldos.reembolsable + saldos.anticipos - saldos.cxp - saldos.garantias - saldos.custodia);
+  return { tercero, conceptos, movimientos, saldos, neto, cobrarPorEvento: porEvento('1305', false), pagarPorEvento: porEvento('2335', true) };
 };
 
 // Resultado de cada evento: lo que se vendió, lo que costó y lo que falta por cobrar y por pagar.
@@ -588,9 +609,9 @@ const datosTercero = async (input, id = null) => {
 const actualizarPapeles = async (id, input) => {
   const existe = await prisma.client.findFirst({ where: { id }, select: { id: true } });
   if (!existe) throw new TesoreriaError('El tercero no existe.', 404);
-  // El nombre, el NIT y el contacto se corrigen en Clientes: desde aquí solo papeles, comisión y si está activo.
-  const { esCliente, esProveedor, esVendedor, esComunidad, comisionPct, activo } = input;
-  return prisma.client.update({ where: { id }, data: await datosTercero({ esCliente, esProveedor, esVendedor, esComunidad, comisionPct, activo }, id) });
+  // Como en Qoda, la ficha se corrige completa desde tesorería.
+  const { esCliente, esProveedor, esVendedor, esComunidad, comisionPct, activo, razon_social, nit_id, telefono, email } = input;
+  return prisma.client.update({ where: { id }, data: await datosTercero({ esCliente, esProveedor, esVendedor, esComunidad, comisionPct, activo, razon_social, nit_id, telefono, email }, id) });
 };
 
 const crearTercero = async (input) => {
