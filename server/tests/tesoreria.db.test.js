@@ -644,17 +644,18 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     const antesDeAnular = await eventos();
     expect(antesDeAnular.filas.find((f) => f.id === id)).toMatchObject({ anulada: false, ingreso: 1000 });
 
-    // Sin tocar los documentos: la factura sigue viva pero deja de contar para el evento.
+    // Sin anular los documentos: la factura sigue en su orden pero no cuenta en ningún saldo mientras la orden esté anulada, como en Qoda.
     expect((await como(adminCookie, 'post', `/api/tesoreria/eventos/${id}/anular`).send({ cascada: false })).status).toBe(201);
     let despues = await eventos();
     expect(despues.filas.find((f) => f.id === id)).toMatchObject({ anulada: true, ingreso: 0 });
     expect(despues.totales.eventos).toBe(antesDeAnular.totales.eventos - 1);
-    expect(await prisma.documentoContable.findUnique({ where: { id: fv.id }, select: { anulado: true, quotationId: true, ordenRef: true } })).toEqual({ anulado: false, quotationId: null, ordenRef: String(numero) });
+    expect(await prisma.documentoContable.findUnique({ where: { id: fv.id }, select: { anulado: true, quotationId: true, ordenRef: true, motivoAnulacion: true } })).toEqual({ anulado: true, quotationId: id, ordenRef: null, motivoAnulacion: 'Su orden está anulada' });
     expect((await como(adminCookie, 'post', `/api/tesoreria/eventos/${id}/anular`).send({})).status).toBe(400);
 
     expect((await como(adminCookie, 'post', `/api/tesoreria/eventos/${id}/reactivar`).send({})).status).toBe(201);
     despues = await eventos();
     expect(despues.filas.find((f) => f.id === id)).toMatchObject({ anulada: false, ingreso: 1000 });
+    expect((await prisma.documentoContable.findUnique({ where: { id: fv.id } })).anulado).toBe(false);
 
     // Con sus documentos: se anulan con la orden y vuelven con ella.
     expect((await como(adminCookie, 'post', `/api/tesoreria/eventos/${id}/anular`).send({ cascada: true })).body.documentos).toBe(1);

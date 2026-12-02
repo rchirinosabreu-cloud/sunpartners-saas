@@ -177,6 +177,9 @@ const crearOrden = async (entrada = {}) => {
 };
 
 const MOTIVO_ORDEN = 'Orden anulada';
+// Documento que no se anuló con su orden: en Qoda no cuenta en ningún saldo mientras la orden siga anulada, y vuelve con ella.
+const MOTIVO_EN_ESPERA = 'Su orden está anulada';
+const MOTIVO_QODA = 'Orden anulada en Qoda';
 
 // Anular una orden la saca de los eventos. Con sus documentos, se anulan también; sin ellos, siguen vivos
 // pero dejan de contar para el evento, igual que en la tesorería anterior.
@@ -187,11 +190,7 @@ const anularOrden = async (id, { cascada = false } = {}) => {
   return prisma.$transaction(async (tx) => {
     const vivos = await tx.documentoContable.findMany({ where: { quotationId: id, anulado: false }, select: { id: true } });
     const ids = vivos.map((d) => d.id);
-    if (cascada) await tx.documentoContable.updateMany({ where: { id: { in: ids } }, data: { anulado: true, motivoAnulacion: MOTIVO_ORDEN } });
-    else if (q.consecutivo) {
-      await tx.lineaAsiento.updateMany({ where: { documentoId: { in: ids }, quotationId: id }, data: { quotationId: null } });
-      await tx.documentoContable.updateMany({ where: { id: { in: ids } }, data: { quotationId: null, ordenRef: String(q.consecutivo) } });
-    }
+    await tx.documentoContable.updateMany({ where: { id: { in: ids } }, data: { anulado: true, motivoAnulacion: cascada ? MOTIVO_ORDEN : MOTIVO_EN_ESPERA } });
     await tx.quotation.update({ where: { id }, data: { tesoreriaAnulada: true } });
     return { id, anulada: true, documentos: ids.length, cascada: Boolean(cascada) };
   });
@@ -212,10 +211,9 @@ const reactivarOrden = async (id, { cascada = false } = {}) => {
       await tx.documentoContable.updateMany({ where: { id: { in: ids } }, data: { quotationId: id, ordenRef: null } });
       documentos += ids.length;
     }
-    if (cascada) {
-      const r = await tx.documentoContable.updateMany({ where: { quotationId: id, anulado: true, motivoAnulacion: MOTIVO_ORDEN }, data: { anulado: false, motivoAnulacion: null } });
-      documentos += r.count;
-    }
+    // Vuelven los que solo esperaban a su orden; con la cascada, todos los anulados de la orden, como en Qoda.
+    const r = await tx.documentoContable.updateMany({ where: { quotationId: id, anulado: true, ...(cascada ? {} : { motivoAnulacion: { in: [MOTIVO_EN_ESPERA, MOTIVO_QODA] } }) }, data: { anulado: false, motivoAnulacion: null } });
+    documentos = Math.max(documentos, r.count);
     await tx.quotation.update({ where: { id }, data: { tesoreriaAnulada: false } });
     return { id, anulada: false, documentos, cascada: Boolean(cascada) };
   });

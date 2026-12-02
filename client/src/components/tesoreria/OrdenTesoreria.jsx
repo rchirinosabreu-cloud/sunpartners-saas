@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import axios from 'axios';
 import Dialog from '../ui/Dialog';
-import { hoyColombia } from './formato';
+import { formatoSS, hoyColombia } from './formato';
 
 // Una orden que nace en tesorería, para un evento que no pasó por una cotización.
 export const NuevaOrden = ({ terceros, onClose, onSaved }) => {
@@ -100,7 +100,7 @@ export const AnularOrden = ({ orden, onClose, onDone }) => {
   return (
     <Dialog
       onClose={onClose}
-      title={`${anular ? 'Anular' : 'Reactivar'} la orden ${orden.consecutivo}`}
+      title={`¿Confirma ${anular ? 'anular' : 'reactivar'} la orden ${formatoSS(orden.consecutivo)}?`}
       subtitle={`${orden.cliente} · ${orden.evento}`}
       icon={anular ? 'block' : 'undo'}
       size="md"
@@ -116,8 +116,8 @@ export const AnularOrden = ({ orden, onClose, onDone }) => {
       <label className="mt-4 flex items-start gap-2 text-sm text-text-dark">
         <input type="checkbox" className="mt-0.5" checked={cascada} onChange={(e) => setCascada(e.target.checked)} />
         <span>
-          {anular ? 'Anular también sus documentos y su contabilidad' : 'Reactivar también los documentos que se anularon con ella'}
-          <span className="block text-xs text-text-muted">{anular ? 'Recomendado: mantiene la contabilidad coherente. Sin marcar, los documentos siguen vivos pero ya no cuentan para el evento.' : 'Los documentos que quedaron sueltos vuelven al evento en cualquier caso.'}</span>
+          {anular ? 'Anular también los documentos asociados (FV, CI, FC) y sus asientos' : 'Reactivar también los documentos asociados (FV, CI, FC) y sus asientos'}
+          <span className="block text-xs text-text-muted">{anular ? 'Recomendado: mantiene la contabilidad coherente. Sin marcar, solo cambia el estado de la orden y sus documentos no cuentan mientras siga anulada.' : 'Recomendado: mantiene la contabilidad coherente. Sin marcar, solo vuelven los documentos que esperaban a la orden.'}</span>
         </span>
       </label>
     </Dialog>
