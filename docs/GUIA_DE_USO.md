@@ -93,6 +93,8 @@ El servidor aplica lo mismo: aunque alguien llegue a un botón que no le corresp
 
 El detalle de cada orden trae además una sección de **Logística**: el renglón «Remisión» dice cuántos renglones y unidades salen al evento según su Mesa de trabajo, y al abrirlo muestra la lista por bloques, igual que la remisión impresa, sin costos. Desde ahí se salta a la Mesa de trabajo. Las órdenes viejas traídas de la tesorería anterior no tienen esta sección.
 
+La **campana** de arriba avisa, solo a quien tiene Tesorería, tres pendientes: clientes con cartera de más de 60 días, órdenes de meses vencidos que siguen abiertas y el reembolso de caja menor cuando venció su plazo o el fondo llegó al tope. Los avisos cuentan y no muestran valores; cada uno lleva a la vista donde se resuelve. A quien no tiene Tesorería la campana no le muestra nada de esto.
+
 En el detalle de una cotización con orden, quien tiene Tesorería ve una tarjeta con lo facturado, lo que falta por cobrar, los costos y el resultado. Si además puede registrar y queda valor por facturar, la tarjeta ofrece «Registrar factura de venta» con los datos ya puestos.
 
 ## Equipo

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import { ImportarQoda, CuentasNegativo } from '../components/tesoreria/Herramientas';
@@ -30,6 +31,7 @@ import { SiRegistra, SiAnula, usePermisosTesoreria } from '../components/tesorer
 const SECCIONES = [['eventos', 'Eventos'], ['tesoreria', 'Tesorería'], ['terceros', 'Terceros'], ['informes', 'Informes']];
 const VISTAS_TESORERIA = [['documentos', 'Documentos'], ['cobrar', 'CxC Clientes'], ['pagar', 'Cuentas por Pagar'], ['bancos', 'Bancos'], ['caja', 'Caja menor'], ['cuentas', 'Plan de cuentas']];
 const ES_DE_TESORERIA = VISTAS_TESORERIA.map(([clave]) => clave);
+const PESTANAS = ['eventos', 'terceros', 'informes', ...ES_DE_TESORERIA];
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 const POR_PAGINA = 15;
 // Día en hora de Colombia, como texto AAAA-MM-DD.
@@ -413,7 +415,12 @@ const NuevaCuenta = ({ onClose, onSaved }) => {
 };
 
 const Tesoreria = () => {
-  const [pestana, setPestana] = useState('eventos');
+  // Un aviso de la campana llega con ?seccion=… y abre esa vista, también si ya se estaba en Tesorería.
+  const [parametros] = useSearchParams();
+  const pedida = PESTANAS.includes(parametros.get('seccion')) ? parametros.get('seccion') : null;
+  const [pestana, setPestana] = useState(pedida || 'eventos');
+  const [atendida, setAtendida] = useState(pedida);
+  if (pedida !== atendida) { setAtendida(pedida); if (pedida) setPestana(pedida); }
   const [datos, setDatos] = useState({ documentos: [], cuentas: [], terceros: [], ordenes: [], tipos: {}, resumen: null, cobrar: null, pagar: null, eventos: null, depositos: [] });
   const [cargando, setCargando] = useState(true);
   const [filtros, setFiltros] = useState({ tipo: '', anio: '', mes: '', estado: '' });

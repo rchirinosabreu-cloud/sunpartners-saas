@@ -37,7 +37,7 @@ Este documento se genera solo (`npm run permisos:matriz`) a partir de `server/sr
 - **Foto de perfil.** Cada persona cambia la suya; la de otra persona, solo un administrador.
 - **Rol propio.** Un administrador no puede quitarse a sí mismo el rol de administrador.
 
-## Rutas de la API (131)
+## Rutas de la API (132)
 
 `a o b`: basta una de las dos casillas. `a + b`: hacen falta las dos.
 
@@ -104,6 +104,7 @@ Este documento se genera solo (`npm run permisos:matriz`) a partir de `server/sr
 | PUT | `/api/tasks/:id` | `tareas` |
 | GET | `/api/tasks/dashboard-stats` | Todo el equipo |
 | GET | `/api/tasks/history` | `tareas` |
+| GET | `/api/tesoreria/avisos` | `tesoreria` |
 | GET | `/api/tesoreria/bancos` | `tesoreria` |
 | GET | `/api/tesoreria/caja-menor` | `tesoreria` |
 | POST | `/api/tesoreria/caja-menor/aclaraciones` | `tesoreria` + `tesoreria-registrar` |

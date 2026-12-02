@@ -223,6 +223,12 @@ describe.skipIf(!database)('tesorería contra la base real', () => {
     const { body, status } = await como(adminCookie, 'get', '/api/tesoreria/eventos/sin-cerrar');
     expect(status).toBe(200);
     expect(body.find((o) => o.id === cotizacion.id)).toMatchObject({ evento: `Abierta ${stamp}`, cliente: `Abierta ${stamp}`, falta: ['Costos del evento', 'Cartera del cliente'], bloqueado: false });
+    // La campana lo avisa a quien tiene Tesorería, contando y sin valores; quien no la tiene no recibe nada.
+    const avisos = (await como(adminCookie, 'get', '/api/tesoreria/avisos')).body.avisos;
+    expect(avisos.find((x) => x.clave === 'ordenes')).toMatchObject({ titulo: 'Órdenes sin cerrar', destino: '/tesoreria?seccion=eventos' });
+    expect(avisos.find((x) => x.clave === 'cartera')).toMatchObject({ titulo: 'Cartera vencida' });
+    expect(JSON.stringify(avisos)).not.toMatch(/\$|1000/);
+    expect((await como(consultorCookie, 'get', '/api/tesoreria/avisos')).status).toBe(403);
     // Van de la más vieja a la más nueva.
     expect(body.map((o) => new Date(o.fechaEvento).getTime())).toEqual(body.map((o) => new Date(o.fechaEvento).getTime()).sort((a, b) => a - b));
   });

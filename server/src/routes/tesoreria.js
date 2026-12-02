@@ -53,6 +53,7 @@ router.get('/informes/anios', authMiddleware, puede, ruta(() => informes.aniosDi
 router.get('/informes/retiros', authMiddleware, puede, ruta(() => informes.retiros()));
 router.get('/informes/cxp-semana', authMiddleware, puede, ruta((req) => require('../tesoreria/cxpSemana').cxpSemana({ semana: req.query.semana, desde: req.query.desde })));
 router.get('/informes/salud', authMiddleware, puede, ruta(() => informes.salud()));
+router.get('/avisos', authMiddleware, puede, ruta(() => require('../tesoreria/avisos').avisosTesoreria()));
 router.get('/eventos/sin-cerrar', authMiddleware, puede, ruta(() => tesoreria.ordenesSinCerrar()));
 router.get('/eventos/:id', authMiddleware, puede, ruta((req) => evento.detalleEvento(req.params.id)));
 router.put('/eventos/:id', authMiddleware, puede, registra, ruta((req) => evento.actualizarEvento(req.params.id, req.body || {})));
